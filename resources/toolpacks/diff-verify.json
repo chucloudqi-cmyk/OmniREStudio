@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "toolPackId": "org.omnire.diff-verify",
+  "name": "Diff & Verification",
+  "version": "1.0.0",
+  "description": "Built-in binary/API/behavior/GUI diff + test harness. Optional user-supplied commercial diff adapters are never bundled.",
+  "publisher": {
+    "id": "omnire",
+    "displayName": "OmniRE Studio",
+    "keyFingerprint": "ed25519:0000000000000000000000000000000000000000000="
+  },
+  "distributionClass": "bundled-open-source",
+  "redistributionAllowed": true,
+  "license": {
+    "spdx": "Apache-2.0",
+    "name": "Apache License 2.0",
+    "textPath": "licenses/LICENSE.txt",
+    "acceptanceRequired": false
+  },
+  "guestCompatibility": {
+    "os": "windows-x64",
+    "minBuild": 19041,
+    "arch": "x64"
+  },
+  "capabilities": [
+    {
+      "id": "diff",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "behavior-trace",
+        "gui-snapshot"
+      ],
+      "outputSchemas": [
+        "diff-result/v1"
+      ],
+      "costHint": "medium"
+    },
+    {
+      "id": "test.generate",
+      "inputKinds": [
+        "behavior-spec",
+        "diff-result"
+      ],
+      "outputSchemas": [
+        "test-spec/v1"
+      ],
+      "costHint": "low"
+    }
+  ],
+  "entrypoints": {
+    "diff": {
+      "argv": [
+        "diff-verify.exe",
+        "--original",
+        "{originalPath}",
+        "--candidate",
+        "{candidatePath}",
+        "--out",
+        "{outputDir}"
+      ],
+      "timeoutMs": 180000,
+      "shell": false
+    }
+  },
+  "permissions": [
+    "sample.read",
+    "fs.guest.write"
+  ],
+  "limits": {
+    "maxOutputBytes": 268435456,
+    "maxMemoryMb": 2048,
+    "timeoutMs": 300000,
+    "maxProcesses": 4
+  },
+  "adapter": {
+    "kind": "cli",
+    "protocolVersion": 1
+  },
+  "artifacts": [
+    {
+      "kind": "diff-result",
+      "mime": "application/json",
+      "schemaRef": "diff-result/v1",
+      "maxBytes": 67108864
+    }
+  ],
+  "healthCheck": {
+    "command": "diff-verify.exe",
+    "args": [
+      "--version"
+    ],
+    "expectRegex": "diff-verify",
+    "timeoutMs": 5000
+  }
+}

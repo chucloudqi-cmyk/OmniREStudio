@@ -1,0 +1,130 @@
+use goblin::Object;
+use serde_json::json;
+use std::collections::BTreeSet;
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use studio_core::ir::AnalysisIR;
+use studio_core::util::{now_iso, sha256_hex};
+
+const VERSION: &str = "1.0.0";
+const TOOL_PACK_ID: &str = "org.omnire.diff-verify";
+
+fn arg_value(args: &[String], key: &str) -> Option<String> {
+    args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).cloned()
+}
+
+fn set_diff(a: &BTreeSet<String>, b: &BTreeSet<String>) -> (Vec<String>, Vec<String>) {
+    let added = b.difference(a).cloned().collect();
+    let removed = a.difference(b).cloned().collect();
+    (added, removed)
+}
+
+#[derive(Default)]
+struct PeSummary { sections: BTreeSet<String>, libraries: BTreeSet<String>, imports: BTreeSet<String> }
+
+fn pe_summary(bytes: &[u8]) -> Option<PeSummary> {
+    match Object::parse(bytes).ok()? {
+        Object::PE(pe) => {
+            let mut s = PeSummary::default();
+            for sec in &pe.sections { s.sections.insert(sec.name().unwrap_or("?").to_string()); }
+            for lib in &pe.libraries { s.libraries.insert(lib.to_ascii_lowercase()); }
+            for imp in &pe.imports { s.imports.insert(format!("{}!{}", imp.dll.to_ascii_lowercase(), imp.name)); }
+            Some(s)
+        }
+        _ => None,
+    }
+}
+
+fn detect(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(b"MZ") { "pe" } else if bytes.starts_with(b"\x7fELF") { "elf" } else if bytes.starts_with(&[0xfe, 0xed, 0xfa, 0xce]) || bytes.starts_with(&[0xfe, 0xed, 0xfa, 0xcf]) { "macho" } else { "unknown" }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_diff_finds_added_and_removed() {
+        let a: BTreeSet<String> = ["a", "b"].iter().map(|s| s.to_string()).collect();
+        let b: BTreeSet<String> = ["b", "c"].iter().map(|s| s.to_string()).collect();
+        let (added, removed) = set_diff(&a, &b);
+        assert_eq!(added, vec!["c".to_string()]);
+        assert_eq!(removed, vec!["a".to_string()]);
+    }
+}
+
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--version" || a == "-V") { println!("diff-verify {}", VERSION); return; }
+    let (Some(orig_arg), Some(cand_arg)) = (arg_value(&args, "--original"), arg_value(&args, "--candidate")) else {
+        eprintln!("usage: diff-verify --original <path> --candidate <path> --out <dir>"); std::process::exit(2);
+    };
+    let out_dir = arg_value(&args, "--out").unwrap_or_else(|| ".".into());
+    let orig_path = PathBuf::from(&orig_arg);
+    let cand_path = PathBuf::from(&cand_arg);
+    let orig = match fs::read(&orig_path) { Ok(b) => b, Err(e) => { eprintln!("read original failed: {}", e); std::process::exit(1); } };
+    let cand = match fs::read(&cand_path) { Ok(b) => b, Err(e) => { eprintln!("read candidate failed: {}", e); std::process::exit(1); } };
+    let sha_o = sha256_hex(&orig);
+    let sha_c = sha256_hex(&cand);
+    let mut details = serde_json::Map::new();
+    let mut identical = sha_o == sha_c && orig.len() == cand.len();
+    let mut mode = "raw-bytes";
+
+    // Analysis IR diff (JSON) if both parse as AnalysisIR
+    let ir_o = serde_json::from_slice::<AnalysisIR>(&orig).ok();
+    let ir_c = serde_json::from_slice::<AnalysisIR>(&cand).ok();
+    if let (Some(a), Some(b)) = (ir_o, ir_c) {
+        mode = "analysis-ir";
+        let sig = |ir: &AnalysisIR| -> BTreeSet<String> { ir.claims.iter().map(|c| format!("{}|{}|{}", c.category, c.state.as_str(), c.statement)).collect() };
+        let (claims_added, claims_removed) = set_diff(&sig(&a), &sig(&b));
+        let ent = |ir: &AnalysisIR| -> BTreeSet<String> { ir.entities.iter().map(|e| format!("{}|{}", e.kind, e.name)).collect() };
+        let (ents_added, ents_removed) = set_diff(&ent(&a), &ent(&b));
+        identical = claims_added.is_empty() && claims_removed.is_empty() && ents_added.is_empty() && ents_removed.is_empty();
+        details.insert("ir".into(), json!({
+            "originalAnalysisId": a.analysis_id, "candidateAnalysisId": b.analysis_id,
+            "claimsAdded": claims_added, "claimsRemoved": claims_removed,
+            "entitiesAdded": ents_added, "entitiesRemoved": ents_removed,
+            "unknownsOriginal": a.unknowns.len(), "unknownsCandidate": b.unknowns.len(),
+            "evidenceOriginal": a.evidence.len(), "evidenceCandidate": b.evidence.len()
+        }));
+    } else if let (Some(a), Some(b)) = (pe_summary(&orig), pe_summary(&cand)) {
+        mode = "pe-structure";
+        let (sec_a, sec_r) = set_diff(&a.sections, &b.sections);
+        let (lib_a, lib_r) = set_diff(&a.libraries, &b.libraries);
+        let (imp_a, imp_r) = set_diff(&a.imports, &b.imports);
+        identical = sha_o == sha_c && sec_a.is_empty() && sec_r.is_empty() && lib_a.is_empty() && lib_r.is_empty() && imp_a.is_empty() && imp_r.is_empty();
+        details.insert("pe".into(), json!({
+            "sectionsAdded": sec_a, "sectionsRemoved": sec_r,
+            "librariesAdded": lib_a, "librariesRemoved": lib_r,
+            "importsAddedCount": imp_a.len(), "importsRemovedCount": imp_r.len(),
+            "importsAdded": imp_a.iter().take(80).collect::<Vec<_>>(), "importsRemoved": imp_r.iter().take(80).collect::<Vec<_>>()
+        }));
+    }
+
+    let result = json!({
+        "schema": "diff-result/v1",
+        "toolPackId": TOOL_PACK_ID,
+        "version": VERSION,
+        "generatedAt": now_iso(),
+        "trustDomain": "tool_derived",
+        "mode": mode,
+        "original": { "path": orig_path.to_string_lossy(), "bytes": orig.len(), "sha256": sha_o, "format": detect(&orig) },
+        "candidate": { "path": cand_path.to_string_lossy(), "bytes": cand.len(), "sha256": sha_c, "format": detect(&cand) },
+        "summary": {
+            "identical": identical,
+            "hashChanged": sha_o != sha_c,
+            "sizeDeltaBytes": cand.len() as i64 - orig.len() as i64
+        },
+        "details": details,
+        "limitations": [
+            "This MVP compares file identity and PE/IR structure; it does not prove behavioral equivalence.",
+            "Runtime behavior, GUI visuals, and shader output require dynamic capture in an isolated guest."
+        ]
+    });
+    let dir = PathBuf::from(&out_dir);
+    if let Err(e) = fs::create_dir_all(&dir) { eprintln!("create out dir failed: {}", e); std::process::exit(1); }
+    let out_path = dir.join("diff-result.json");
+    if let Err(e) = fs::write(&out_path, serde_json::to_vec_pretty(&result).unwrap_or_default()) { eprintln!("write diff-result failed: {}", e); std::process::exit(1); }
+    println!("diff-verify: mode={} identical={} -> {}", mode, identical, out_path.display());
+}

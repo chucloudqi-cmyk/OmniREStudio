@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "toolPackId": "org.omnire.gui-uia",
+  "name": "GUI Automation & UI Snapshot (UIA)",
+  "version": "1.0.0",
+  "description": "Windows UI Automation window/control tree, screenshots, input playback and state timeline. Guest-only.",
+  "publisher": {
+    "id": "omnire",
+    "displayName": "OmniRE Studio",
+    "keyFingerprint": "ed25519:0000000000000000000000000000000000000000000="
+  },
+  "distributionClass": "bundled-open-source",
+  "redistributionAllowed": true,
+  "license": {
+    "spdx": "Apache-2.0",
+    "name": "Apache License 2.0",
+    "textPath": "licenses/LICENSE.txt",
+    "acceptanceRequired": false
+  },
+  "guestCompatibility": {
+    "os": "windows-x64",
+    "minBuild": 19041,
+    "arch": "x64"
+  },
+  "capabilities": [
+    {
+      "id": "gui.snapshot",
+      "inputKinds": [
+        "pe-gui",
+        "window"
+      ],
+      "outputSchemas": [
+        "gui-snapshot/v1"
+      ],
+      "costHint": "low"
+    },
+    {
+      "id": "gui.input",
+      "inputKinds": [
+        "window"
+      ],
+      "outputSchemas": [
+        "gui-action/v1"
+      ],
+      "costHint": "low"
+    }
+  ],
+  "entrypoints": {
+    "snapshot": {
+      "argv": [
+        "gui-uia.exe",
+        "--snapshot",
+        "--out",
+        "{outputDir}"
+      ],
+      "timeoutMs": 60000,
+      "shell": false
+    }
+  },
+  "permissions": [
+    "sample.read",
+    "gui.screenshot",
+    "gui.input",
+    "fs.guest.write"
+  ],
+  "limits": {
+    "maxOutputBytes": 268435456,
+    "maxMemoryMb": 2048,
+    "timeoutMs": 300000,
+    "maxProcesses": 4
+  },
+  "adapter": {
+    "kind": "gui-automation",
+    "protocolVersion": 1
+  },
+  "artifacts": [
+    {
+      "kind": "gui-snapshot",
+      "mime": "application/json",
+      "schemaRef": "gui-snapshot/v1",
+      "maxBytes": 16777216
+    },
+    {
+      "kind": "image",
+      "mime": "image/png",
+      "schemaRef": "image-rgba8/v1",
+      "maxBytes": 33554432
+    }
+  ],
+  "healthCheck": {
+    "command": "gui-uia.exe",
+    "args": [
+      "--version"
+    ],
+    "expectRegex": "gui-uia",
+    "timeoutMs": 5000
+  }
+}

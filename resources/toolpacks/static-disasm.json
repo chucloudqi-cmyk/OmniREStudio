@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "toolPackId": "org.omnire.static-disasm",
+  "name": "Static Disassembly & Decompilation",
+  "version": "1.0.0",
+  "description": "Ghidra / Rizin / objdump adapters with built-in structure fallback. Guest-only.",
+  "publisher": {
+    "id": "omnire",
+    "displayName": "OmniRE Studio",
+    "keyFingerprint": "ed25519:0000000000000000000000000000000000000000000="
+  },
+  "distributionClass": "bundled-open-source",
+  "redistributionAllowed": true,
+  "license": {
+    "spdx": "Apache-2.0",
+    "name": "Apache License 2.0",
+    "textPath": "licenses/LICENSE.txt",
+    "acceptanceRequired": false
+  },
+  "guestCompatibility": {
+    "os": "windows-x64",
+    "minBuild": 19041,
+    "arch": "x64"
+  },
+  "capabilities": [
+    {
+      "id": "disassemble",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "dotnet"
+      ],
+      "outputSchemas": [
+        "disassembly/v1"
+      ],
+      "costHint": "medium"
+    },
+    {
+      "id": "decompile",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "dotnet"
+      ],
+      "outputSchemas": [
+        "decompiled-function/v1",
+        "function-semantics/v1"
+      ],
+      "costHint": "high"
+    },
+    {
+      "id": "scan",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "dotnet"
+      ],
+      "outputSchemas": [
+        "capability-signal/v1"
+      ],
+      "costHint": "low"
+    }
+  ],
+  "entrypoints": {
+    "decompile": {
+      "argv": [
+        "static-disasm.exe",
+        "--sample",
+        "{samplePath}",
+        "--out",
+        "{outputDir}"
+      ],
+      "timeoutMs": 300000,
+      "shell": false
+    }
+  },
+  "permissions": [
+    "sample.read",
+    "fs.guest.write"
+  ],
+  "limits": {
+    "maxOutputBytes": 268435456,
+    "maxMemoryMb": 2048,
+    "timeoutMs": 300000,
+    "maxProcesses": 4
+  },
+  "adapter": {
+    "kind": "cli",
+    "protocolVersion": 1
+  },
+  "artifacts": [
+    {
+      "kind": "disassembly",
+      "mime": "application/json",
+      "schemaRef": "disassembly/v1",
+      "maxBytes": 134217728
+    }
+  ],
+  "healthCheck": {
+    "command": "static-disasm.exe",
+    "args": [
+      "--version"
+    ],
+    "expectRegex": "static-disasm",
+    "timeoutMs": 5000
+  }
+}

@@ -1,0 +1,548 @@
+#![recursion_limit = "512"]
+mod ui;
+
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use studio_core::analysis::{add_model_review, analyze_target, AnalysisRequest, AnalysisSummary};
+use studio_core::broker::{probe_qemu, ActionConstraints, ActionEnvelope, ExecutionBroker, SandboxProfile, TargetRef};
+use studio_core::ir::AnalysisIR;
+use studio_core::guest_runner::{find_linux_guest_assets, find_qemu_binary, find_windows_guest_image, run_guest_capability, run_guest_image_probe, run_linux_guest_selftest, run_minimal_sample_loop, SampleLoopReport};
+use studio_core::model::LlamaCppGateway;
+use studio_core::testrun::run_static_test_suite;
+use studio_core::reconstruction::run_reconstruction;
+use studio_core::assistant::{ask_workstation_assistant, load_baidu_policy, save_study_note, WORKSTATION_GUIDE};
+use studio_core::model_deploy::{deploy_models, find_models_dir, load_deployment, scan_model_candidates};
+use studio_core::selfrepair::run_self_repair;
+use studio_core::sample_disk::create_sample_fat_disk;
+use studio_core::util::sha256_hex;
+use studio_core::knowledge::{kb_stats, load_kb, record_frida_behavior, record_ir, record_verified_behavior, search_kb};
+use studio_core::frida_bridge::{run_guest_frida_loop, FridaHookReport};
+use studio_core::pipeline::run_model_pipeline;
+use studio_core::router::CapabilityRouter;
+use studio_core::toolpack::{find_plugin_executable, validate_tool_pack, ToolCatalog};
+use studio_core::{PRODUCT, RULES_VERSION, VERSION};
+use ui::{default_data_dir, find_gguf_model, find_llama_server, run_gui};
+
+fn arg_value(args: &[String], key: &str) -> Option<String> {
+    args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).cloned()
+}
+
+fn usage() -> String {
+    format!(
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--json]\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static dossier + runnable verification scaffold\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        PRODUCT, VERSION
+    )
+}
+
+fn run_self_test(data_dir: &Path) -> Result<String, String> {
+    use std::fmt::Write as _;
+    let mut out = String::new();
+    let _ = writeln!(out, "OmniRE Studio self-test (v{})", VERSION);
+    let catalog = ToolCatalog::builtin().map_err(|e| format!("catalog: {}", e))?;
+    for p in &catalog.packs {
+        let errs = validate_tool_pack(p);
+        if !errs.is_empty() { return Err(format!("toolpack {} invalid: {}", p.tool_pack_id, errs.join("; "))); }
+    }
+    let _ = writeln!(out, "[ok] {} builtin tool packs validated (schema + license policy + guest-only permissions)", catalog.packs.len());
+    let built: Vec<String> = catalog.packs.iter().filter_map(|p| find_plugin_executable(p, &[]).map(|path| format!("{} -> {}", p.tool_pack_id, path.file_name().unwrap_or_default().to_string_lossy()))).collect();
+    let _ = writeln!(out, "[info] bundled adapter executables found: {}{}", built.len(), if built.is_empty() { " (manifest-only routing)".into() } else { format!(" ({})", built.join(", ")) });
+    let mut router = CapabilityRouter::from_catalog(&catalog);
+    for p in catalog.installed_packs() { if find_plugin_executable(p, &[]).is_none() { router.mark_unavailable(&p.tool_pack_id, "adapter executable missing"); } }
+    let route = router.route("decompile", None);
+    if route.selected.is_none() { return Err("capability router returned no selection for decompile".into()); }
+    let _ = writeln!(out, "[ok] capability router: decompile -> {}", route.selected.unwrap_or_default());
+    let bad = router.route("decompile", Some("user.hexrays.ida-adapter"));
+    if bad.selected.is_some() { return Err("explicit missing commercial adapter must not silently fallback".into()); }
+    let _ = writeln!(out, "[ok] explicit missing user-supplied adapter refuses silent fallback");
+    let profile = SandboxProfile::offline_default();
+    profile.validate().map_err(|e| format!("sandbox profile: {}", e))?;
+    let mut broker = ExecutionBroker::new(profile.clone());
+    let action = ActionEnvelope {
+        schema_version: 1, action_id: "selftest".into(), analysis_id: "an_selftest".into(), experiment_id: "exp_selftest".into(),
+        capability: "render.capture".into(), tool_pack_id: None,
+        target_ref: TargetRef { kind: "sample".into(), artifact_key: "selftest".into() }, args: serde_json::json!({"backend": "warp"}),
+        constraints: ActionConstraints { timeout_ms: 1000, max_memory_mb: 256, max_output_bytes: 65536, network: "none".into() }, evidence_requirements: vec![],
+    };
+    let err = broker.dispatch(&action).err().ok_or("dynamic action should fail closed without guest")?;
+    if !err.code.starts_with("VM_") { return Err(format!("unexpected fail-closed code: {}", err.code)); }
+    let _ = writeln!(out, "[ok] dynamic execution fail-closed: {} ({})", err.code, err.message);
+    let probe = probe_qemu();
+    let _ = writeln!(out, "[probe] qemu_available={} guest_image_ready={} ready={} whpx={}", probe.qemu_available, probe.guest_image_ready, probe.ready, probe.whpx_acceleration);
+    let model = LlamaCppGateway::default_local().status();
+    let _ = writeln!(out, "[probe] model reachable={} mode={} endpoint={}", model.reachable, model.mode, model.endpoint);
+
+    let tmp = env::temp_dir().join(format!("omni-studio-selftest-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    fs::write(tmp.join("package.json"), "{\"name\":\"selftest\",\"main\":\"index.js\"}").map_err(|e| e.to_string())?;
+    fs::write(tmp.join("index.js"), "app.get('/api/ping', handler); fetch('https://example.com/x?token=secret');\n").map_err(|e| e.to_string())?;
+    let req = AnalysisRequest { target: tmp.clone(), data_dir: data_dir.to_path_buf(), catalog, profile };
+    let summary = analyze_target(&req)?;
+    if !Path::new(&summary.report_path).exists() || !Path::new(&summary.ir_path).exists() { return Err("analysis artifacts missing".into()); }
+    let ir: AnalysisIR = serde_json::from_str(&fs::read_to_string(&summary.ir_path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    if ir.claims.is_empty() || !ir.unknowns.iter().any(|u| u.question.contains("动态行为未观测")) { return Err("expected static claims and dynamic-unobserved unknown".into()); }
+    if serde_json::to_string(&ir).unwrap_or_default().contains("secret") { return Err("raw query token leaked into IR".into()); }
+    let _ = writeln!(out, "[ok] static analysis: id={} claims={} evidence={} unknowns={}", summary.analysis_id, summary.claims, summary.evidence, summary.unknowns);
+    let _ = writeln!(out, "[ok] report={}", summary.report_path);
+    let _ = fs::remove_dir_all(&tmp);
+    let _ = writeln!(out, "SELF-TEST PASS");
+    Ok(out)
+}
+
+fn doctor_json(data_dir: &Path) -> serde_json::Value {
+    let catalog = ToolCatalog::builtin().unwrap_or_else(|_| ToolCatalog::default());
+    let probe = probe_qemu();
+    let model = LlamaCppGateway::default_local().status();
+    serde_json::json!({
+        "product": PRODUCT, "version": VERSION, "rulesVersion": RULES_VERSION,
+        "platform": std::env::consts::OS, "arch": std::env::consts::ARCH,
+        "dataDir": data_dir.to_string_lossy(),
+        "offline": true, "networkPolicy": "none",
+        "assistant": { "localModelOnly": true, "defaultNetwork": false, "noExternalApi": true, "noModelLogin": true, "noTelemetry": true, "boundaryFallback": load_baidu_policy(&data_dir), "workstationGuideChars": WORKSTATION_GUIDE.len() },
+        "modelDeployment": { "configured": load_deployment(&data_dir).is_some(), "modelsDir": find_models_dir().map(|p| p.to_string_lossy().to_string()), "retainModels": "1..2", "hostProfilePersisted": false },
+        "selfRepair": { "scope": "workstation-data-dir-only", "modelAdvisoryOnly": true, "command": "--self-repair [--apply]" },
+        "guestRuntime": { "runnerImplemented": true, "linuxGuestVerifiedScope": "QEMU TCG + Linux initramfs + omni-guest-agent + QMP snapshot rollback (--guest-selftest)", "linuxGuestAssets": find_linux_guest_assets().is_ok(), "qemuBinary": find_qemu_binary().map(|p| p.to_string_lossy().to_string()), "whpxAcceleration": probe.whpx_acceleration, "windowsImageReady": find_windows_guest_image().is_some(), "windowsImagePath": find_windows_guest_image().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "not found; build or set OMNI_QEMU_IMAGE".into()), "windowsCapabilityOps": ["proc_list", "module_list", "window_list", "screen_capture"] }, "telemetry": "none",
+        "executionLevel": "L0 static default; L2 guest auto-allow when backend ready",
+        "gui": "native egui; glow OpenGL default; wgpu optional; zero WebView2/Electron",
+        "toolPacks": catalog.packs.iter().map(|p| {
+            let exe = find_plugin_executable(p, &[]);
+            serde_json::json!({
+                "id": p.tool_pack_id, "version": p.version, "distributionClass": p.distribution_class,
+                "license": p.license.spdx, "adapterExecutable": exe.as_ref().map(|x| x.to_string_lossy().to_string()),
+                "adapterFound": exe.is_some(),
+                "capabilities": p.capabilities.iter().map(|c| c.id.clone()).collect::<Vec<_>>()
+            })
+        }).collect::<Vec<_>>(),
+        "vm": probe,
+        "model": model,
+        "runtime": {
+            "llamaServer": find_llama_server().map(|p| p.to_string_lossy().to_string()),
+            "model": find_gguf_model().map(|p| p.to_string_lossy().to_string()),
+            "qemu": probe.qemu_path.clone()
+        },
+        "implementationStatus": {
+            "coreIr": true, "toolPackSchemaAndValidation": true, "capabilityRouter": true,
+            "evidenceCas": true, "brokerFailClosed": true, "agentStateMachine": true,
+            "staticAnalysisPipeline": true, "binaryStringsExtraction": true, "nativeGuiShell": true,
+            "staticDisasmAdapter": find_plugin_executable(catalog.packs.iter().find(|p| p.tool_pack_id == "org.omnire.static-disasm").unwrap_or(&catalog.packs[0]), &[]).is_some(),
+            "diffVerifyAdapter": catalog.packs.iter().any(|p| p.tool_pack_id == "org.omnire.diff-verify" && find_plugin_executable(p, &[]).is_some()),
+            "localModelEightRolePipeline": true,
+            "qemuGuestRunner": true, "qemuGuestRunnerScope": "linux-tcg-verified + windows-whpx image boot verified via --guest-image-probe (agent, proc/module/window inventory, GDI screenshot)", "guestAgent": true, "guestSnapshotRollback": true, "linuxTcgGuestVerified": true, "windowsGuestImage": find_windows_guest_image().is_some(), "windowsGuestImageBootVerified": true, "windowsGuestCapabilityOps": true,
+            "fridaAdapter": "partial: bundled frida-server 17.32.1 + host Frida client; manual diagnostic captured 796 API calls with args (SteamAPI_Init=0x0 etc); automated --guest-frida loop still pending reliable guest firewall/UAC acceptance", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": false, "fridaPartialNativeProbe": true, "guiUiaAdapter": "partial: Win32 EnumWindows window inventory (no full UIA action tree)", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
+            "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static 8-stage dossier; dynamic/render stages blocked", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
+            "referenceUiAligned": "partial: 9 native views mapped to the 10 reference images"
+        }
+    })
+}
+
+fn print_doctor(data_dir: &Path, json: bool) -> String {
+    let v = doctor_json(data_dir);
+    if json { return serde_json::to_string_pretty(&v).unwrap_or_else(|_| "{}".into()); }
+    let packs = v["toolPacks"].as_array().cloned().unwrap_or_default();
+    let adapters = packs.iter().filter(|p| p["adapterFound"].as_bool().unwrap_or(false)).count();
+    format!(
+        "OmniRE Studio {}\n  platform: {} / {}\n  data dir: {}\n  offline: yes (network=none, no telemetry)\n  tool packs: {} bundled · {} adapter executables found\n  VM: qemu={} guest_image={} ready={} whpx={}\n  model: {} (roles={}; {})\n  GUI: native egui/wgpu-capable, glow default, zero WebView\n  status: static pipeline + 8-role local model pipeline + native GUI + 2 adapter exes; guest runner/render capture/full orchestration pending",
+        VERSION, std::env::consts::OS, std::env::consts::ARCH, data_dir.display(), packs.len(), adapters,
+        v["vm"]["qemuAvailable"], v["vm"]["guestImageReady"], v["vm"]["ready"], v["vm"]["whpxAcceleration"],
+        v["model"]["mode"].as_str().unwrap_or("?"), v["model"]["roles"], v["model"]["note"].as_str().unwrap_or("")
+    )
+}
+
+fn refresh_summary_from_ir(mut summary: AnalysisSummary) -> AnalysisSummary {
+    if let Ok(text) = fs::read_to_string(&summary.ir_path) {
+        if let Ok(ir) = serde_json::from_str::<AnalysisIR>(&text) {
+            summary.claims = ir.claims.len(); summary.evidence = ir.evidence.len(); summary.unknowns = ir.unknowns.len();
+            summary.capability_counts = ir.capability_states.counts.clone();
+        }
+    }
+    summary
+}
+
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let data_dir = arg_value(&args, "--data-dir").map(PathBuf::from).unwrap_or_else(default_data_dir);
+    if args.iter().any(|a| a == "--help" || a == "-h") { print!("{}", usage()); return; }
+    if args.iter().any(|a| a == "--version") { println!("{} {}", PRODUCT, VERSION); return; }
+    if args.iter().any(|a| a == "--doctor") { println!("{}", print_doctor(&data_dir, args.iter().any(|a| a == "--json"))); return; }
+    if args.iter().any(|a| a == "--self-test") {
+        match run_self_test(&data_dir) { Ok(r) => println!("{}", r), Err(e) => { eprintln!("SELF-TEST FAIL: {}", e); std::process::exit(1); } }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--reconstruct") {
+        let Some(ir_path) = args.get(i + 1) else { eprintln!("--reconstruct requires <analysis-ir.json>"); std::process::exit(2); };
+        let out_dir = arg_value(&args, "--out").map(PathBuf::from);
+        let json = args.iter().any(|a| a == "--json");
+        match run_reconstruction(&data_dir, Path::new(ir_path), out_dir.as_deref()) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio 8-stage reconstruction dossier");
+                    for st in &rep.stages { println!("[{:02}] {} — {} :: {}", st.index, st.name, st.status, st.detail); }
+                    println!("overall={} claims={} confirmed={} unknowns={} planned_guest_experiments={}", rep.overall, rep.claims, rep.confirmed, rep.unknowns, rep.planned_guest_experiments);
+                    println!("output: {}", rep.output_dir);
+                    println!("NOTE: static dossier only; not original source and not a behavioral reimplementation. Dynamic/render stages are blocked.");
+                }
+            }
+            Err(e) => { eprintln!("reconstruction failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--testgen-run") {
+        let Some(ir_path) = args.get(i + 1) else { eprintln!("--testgen-run requires <analysis-ir.json>"); std::process::exit(2); };
+        let json = args.iter().any(|a| a == "--json");
+        match run_static_test_suite(&data_dir, Path::new(ir_path)) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio TestGen execution (static deterministic suite)");
+                    for r in &rep.results { println!("[{}] {} — {} ({} ms)", r.status, r.name, r.detail, r.duration_ms); }
+                    println!("overall={} passed={} failed={} skipped={} model_planned_guest_tests={} (planned_not_executed)", rep.overall, rep.passed, rep.failed, rep.skipped, rep.model_plan.len());
+                    println!("artifact: {}", rep.run_artifact);
+                }
+                if rep.failed > 0 { std::process::exit(1); }
+            }
+            Err(e) => { eprintln!("testgen run failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--knowledge") {
+        let json = args.iter().any(|a| a == "--json");
+        if let Some(i) = args.iter().position(|a| a == "--record") {
+            let Some(ir_path) = args.get(i + 1) else { eprintln!("--knowledge --record requires <analysis-ir.json>"); std::process::exit(2); };
+            let txt = match fs::read_to_string(ir_path) { Ok(t) => t, Err(e) => { eprintln!("read IR: {}", e); std::process::exit(2); } };
+            let ir: AnalysisIR = match serde_json::from_str(&txt) { Ok(ir) => ir, Err(e) => { eprintln!("parse IR: {}", e); std::process::exit(2); } };
+            if let Err(e) = record_ir(&data_dir, &ir) { eprintln!("knowledge record failed: {}", e); std::process::exit(1); }
+        }
+        if let Some(i) = args.iter().position(|a| a == "--record-sample") {
+            let Some(p) = args.get(i + 1) else { eprintln!("--knowledge --record-sample requires <sample-loop-report.json>"); std::process::exit(2); };
+            let txt = match fs::read_to_string(p) { Ok(t) => t, Err(e) => { eprintln!("read sample report: {}", e); std::process::exit(2); } };
+            let rep: SampleLoopReport = match serde_json::from_str(&txt) { Ok(r) => r, Err(e) => { eprintln!("parse sample report: {}", e); std::process::exit(2); } };
+            if let Err(e) = record_verified_behavior(&data_dir, &rep) { eprintln!("verified behavior record failed: {}", e); std::process::exit(1); }
+        }
+        if let Some(i) = args.iter().position(|a| a == "--record-frida") {
+            let Some(p) = args.get(i + 1) else { eprintln!("--knowledge --record-frida requires <frida-hook-report.json>"); std::process::exit(2); };
+            let txt = match fs::read_to_string(p) { Ok(t) => t, Err(e) => { eprintln!("read frida report: {}", e); std::process::exit(2); } };
+            let rep: FridaHookReport = match serde_json::from_str(&txt) { Ok(r) => r, Err(e) => { eprintln!("parse frida report: {}", e); std::process::exit(2); } };
+            if let Err(e) = record_frida_behavior(&data_dir, &rep) { eprintln!("frida behavior record failed: {}", e); std::process::exit(1); }
+        }
+        let kb = load_kb(&data_dir);
+        let query = arg_value(&args, "--search").unwrap_or_default();
+        let hits = search_kb(&kb, &query);
+        if json {
+            let out = serde_json::json!({ "stats": kb_stats(&kb), "query": query, "matches": hits });
+            println!("{}", serde_json::to_string_pretty(&out).unwrap_or_else(|_| "{}".into()));
+        } else {
+            let st = kb_stats(&kb);
+            println!("OmniRE Studio local knowledge base");
+            println!("  entries: {} · patterns: {} · samples: {} · updated: {}", st["entries"], st["patterns"], st["samples"], st["updatedAt"]);
+            for e in hits.iter().take(40) { println!("  [{}] {} (obs={}, samples={})", e.category, e.title, e.observations, e.samples.len()); }
+            if hits.is_empty() { println!("  (no matching entries)"); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--deploy-models") {
+        let models_dir = arg_value(&args, "--models-dir").map(PathBuf::from).or_else(find_models_dir).ok_or_else(|| "models directory not found (set OMNI_MODELS_DIR)".to_string());
+        let models_dir = match models_dir { Ok(d) => d, Err(e) => { eprintln!("{}", e); std::process::exit(2); } };
+        let cands = scan_model_candidates(&models_dir);
+        let keep: Vec<String> = if let Some(k) = arg_value(&args, "--keep") { k.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() }
+            else { cands.iter().filter(|c| c.recommended).map(|c| c.file_name.clone()).take(2).collect() };
+        let json = args.iter().any(|a| a == "--json");
+        if keep.is_empty() { eprintln!("no GGUF model candidates found in {}", models_dir.display()); std::process::exit(2); }
+        match deploy_models(&data_dir, &models_dir, &keep) {
+            Ok(dep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "deployment": dep, "candidates": cands.iter().map(|c| serde_json::json!({"fileName": c.file_name, "sizeMb": c.size_mb, "quantHint": c.quant_hint, "recommended": c.recommended})).collect::<Vec<_>>() })).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio model deployment complete");
+                    println!("  selected (kept): {}", dep.selected.iter().map(|s| format!("{} ({})", s.file_name, s.quant_hint)).collect::<Vec<_>>().join(", "));
+                    println!("  compatibilityClass: {} · hostProfilePersisted: {}", dep.compatibility_class, dep.host_profile_persisted);
+                    println!("  unselected models removed; transient host probe zeroized; no host configuration cached");
+                }
+            }
+            Err(e) => { eprintln!("model deployment failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--self-repair") {
+        let apply = args.iter().any(|a| a == "--apply");
+        let include_model = !args.iter().any(|a| a == "--no-model");
+        let json = args.iter().any(|a| a == "--json");
+        let gateway = LlamaCppGateway::default_local();
+        match run_self_repair(&data_dir, apply, include_model, &gateway) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio self-repair (apply={} · overall={})", rep.apply, rep.overall);
+                    for d in &rep.diagnostics { println!("  [{}] {} — {} ({})", if d.ok { "ok" } else { "issue" }, d.id, d.detail, d.severity); }
+                    for r in &rep.repairs { println!("  [{}] {} — {}", if r.applied { "applied" } else { "skipped" }, r.description, r.detail); }
+                    if let Some(a) = &rep.model_advisory { println!("  model advisory (non-executing): {}", a); }
+                    println!("  NOTE: repairs are limited to the workstation data directory; model advice is advisory only.");
+                }
+            }
+            Err(e) => { eprintln!("self-repair failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--assistant") {
+        let prompt_parts: Vec<String> = args[i + 1..].iter().filter(|a| !a.starts_with("--")).cloned().collect();
+        let prompt = prompt_parts.join(" ");
+        if prompt.trim().is_empty() { eprintln!("--assistant requires a prompt"); std::process::exit(2); }
+        let json = args.iter().any(|a| a == "--json");
+        let allow_web = !args.iter().any(|a| a == "--no-web");
+        let gateway = LlamaCppGateway::default_local();
+        match ask_workstation_assistant(&data_dir, &gateway, &prompt, allow_web) {
+            Ok(mut rep) => {
+                if args.iter().any(|a| a == "--study") {
+                    if let Ok(id) = save_study_note(&data_dir, &prompt.chars().take(60).collect::<String>(), &rep.answer) { rep.saved_note = Some(id); }
+                }
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("{}", rep.answer);
+                    println!("--- model={} usedNetwork={} boundary={} policy={} ---", rep.model, rep.used_network, rep.boundary_detected, rep.policy_note);
+                    for s in &rep.sources { println!("source: {}", s); }
+                    if let Some(n) = &rep.saved_note { println!("saved study note: {}", n); }
+                }
+            }
+            Err(e) => { eprintln!("assistant failed: {}", e); std::process::exit(3); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--ask") {
+        let prompt = args[i + 1..].join(" ");
+        if prompt.trim().is_empty() { eprintln!("--ask requires a prompt"); std::process::exit(2); }
+        let system = format!("{}\n\nYou are the built-in local assistant of OmniRE Studio. Only use provided evidence for claims about samples; state uncertainty explicitly. No external API, no login.", WORKSTATION_GUIDE);
+        match LlamaCppGateway::default_local().chat_once(&system, &prompt, 400) {
+            Ok(text) => println!("{}", text),
+            Err(e) => { eprintln!("local model call failed: {}", e); std::process::exit(3); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--model-pipeline") {
+        let Some(ir_path) = args.get(i + 1) else { eprintln!("--model-pipeline requires <analysis-ir.json>"); std::process::exit(2); };
+        let json = args.iter().any(|a| a == "--json");
+        match run_model_pipeline(&data_dir, Path::new(ir_path), None, |role, status, detail| { eprintln!("[{}] role={} {}", status, role, detail); }) {
+            Ok(outputs) => {
+                if json { println!("{}", serde_json::to_string_pretty(&outputs).unwrap_or_else(|_| "[]".into())); }
+                else {
+                    for o in &outputs {
+                        println!("=== {} ({}) · schema={} · validJson={} ===", o.title, o.role_id, o.schema, o.valid_json);
+                        println!("{}", o.parsed.as_ref().map(|v| serde_json::to_string_pretty(v).unwrap_or_else(|_| o.raw.clone())).unwrap_or_else(|| o.raw.clone()));
+                    }
+                    println!("Pipeline stored {} role outputs as ModelInferred evidence; report refreshed.", outputs.len());
+                }
+            }
+            Err(e) => { eprintln!("model pipeline failed: {}", e); std::process::exit(3); }
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--guest-frida") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(sample_arg) = arg_value(&args, "--sample") else { eprintln!("--guest-frida requires --sample <exe> [--payload-dir <dir>]"); std::process::exit(2); };
+        let sample_path = PathBuf::from(&sample_arg);
+        if !sample_path.is_file() { eprintln!("--sample file not found: {}", sample_path.display()); std::process::exit(2); }
+        let payload_dir = arg_value(&args, "--payload-dir").map(PathBuf::from).unwrap_or_else(|| sample_path.parent().unwrap_or(Path::new(".")).to_path_buf());
+        let duration = arg_value(&args, "--duration").and_then(|s| s.parse::<u64>().ok()).unwrap_or(5);
+        let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found (set OMNI_QEMU_IMAGE)"); std::process::exit(2); };
+        let probe = probe_qemu();
+        let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
+        let frida_dir = env::var("OMNI_FRIDA_DIR").ok().map(PathBuf::from).or_else(|| { let exe = env::current_exe().ok()?; let d = exe.parent()?.join("runtime").join("frida"); if d.join("frida-server.exe").is_file() { Some(d) } else { None } }).or_else(|| { let d = PathBuf::from("runtime").join("frida"); if d.join("frida-server.exe").is_file() { Some(d) } else { None } });
+        let Some(frida_dir) = frida_dir else { eprintln!("bundled Frida runtime not found (set OMNI_FRIDA_DIR or runtime/frida)"); std::process::exit(2); };
+        let work = data_dir.join("guest-frida");
+        match run_guest_frida_loop(&image, &accel, 4096, &work, Duration::from_secs(180), &sample_path, &payload_dir, &frida_dir, duration) {
+            Ok(rep) => {
+                let kb = if rep.status == "confirmed" { match record_frida_behavior(&data_dir, &rep) { Ok(e) => { eprintln!("[knowledge] Frida confirmed behavior recorded: {} ({} entries total)", e.key, load_kb(&data_dir).entries.len()); Some(e) } Err(e) => { eprintln!("[knowledge] frida behavior record failed: {}", e); None } } } else { None };
+                let confirm_path = data_dir.join("confirmed-claims.json");
+                let _ = fs::write(&confirm_path, serde_json::to_string_pretty(&rep.confirmed_claims).unwrap_or_default());
+                if json { println!("{}", serde_json::to_string_pretty(&serde_json::json!({"knowledgeEntry": kb, "confirmationsPath": confirm_path, "report": rep})).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio Frida API-hook confirmation loop (guest {} / {} · {})", rep.guest_os, rep.guest_arch, rep.accelerator);
+                    println!("  sample: {} sha256={}", rep.sample_file, rep.sample_sha256);
+                    println!("  frida client={} server={} · launched pid={:?} · total hook calls={} · distinct APIs={} [{}]", rep.frida_client_version, rep.frida_server, rep.launched_pid, rep.total_hook_calls, rep.distinct_apis.len(), rep.distinct_apis.join(", "));
+                    for c in &rep.confirmed_claims { println!("  DETECTED -> CONFIRMED [{}] via {}", c.claim_category, c.evidence_apis.join(", ")); }
+                    if let Some(k) = &kb { println!("  knowledge entry: {}", k.key); }
+                    println!("  confirmations: {}", confirm_path.display());
+                    println!("  report: {} · status: {}", rep.report_path, rep.status);
+                }
+                if rep.status != "confirmed" { std::process::exit(1); }
+            }
+            Err(e) => { eprintln!("guest frida loop failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--guest-sample-loop") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found (set OMNI_QEMU_IMAGE)"); std::process::exit(2); };
+        let probe = probe_qemu();
+        let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
+        let work = data_dir.join("guest-sample-loop");
+        let _ = fs::create_dir_all(&work);
+        let mut launch_commands: Vec<String> = Vec::new();
+        let mut target_stem = String::new();
+        let mut sample_info: Option<(String, String)> = None;
+        let mut sample_disk: Option<PathBuf> = None;
+        if let Some(sample_arg) = arg_value(&args, "--sample") {
+            let sample_path = PathBuf::from(&sample_arg);
+            if !sample_path.is_file() { eprintln!("--sample file not found: {}", sample_path.display()); std::process::exit(2); }
+            let payload_dir = arg_value(&args, "--payload-dir").map(PathBuf::from).unwrap_or_else(|| sample_path.parent().unwrap_or(Path::new(".")).to_path_buf());
+            let disk = work.join("sample-disk.img");
+            match create_sample_fat_disk(&payload_dir, &disk) {
+                Ok((size, files, content)) => eprintln!("[sample-loop] scratch FAT32 image {} MB ({} payload files, {} MB payload); host folder is copied into disposable guest disk", size / 1048576, files, content / 1048576),
+                Err(e) => { eprintln!("failed to build scratch FAT32 sample disk: {}", e); std::process::exit(1); }
+            }
+            let fname = sample_path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| sample_path.to_string_lossy().to_string());
+            let sha = match fs::read(&sample_path) { Ok(b) => sha256_hex(&b), Err(e) => { eprintln!("read sample: {}", e); std::process::exit(1); } };
+            target_stem = Path::new(&fname).file_stem().and_then(|x| x.to_str()).unwrap_or(&fname).to_lowercase();
+            let low = fname.to_lowercase();
+            launch_commands = vec![format!("d:\\{}", low), format!("e:\\{}", low)];
+            sample_info = Some((fname, sha));
+            sample_disk = Some(disk);
+        } else {
+            let sample_cmd = args.get(i + 1).filter(|a| !a.starts_with("--")).cloned().unwrap_or_else(|| "notepad".to_string());
+            let first_tok = sample_cmd.split_whitespace().next().unwrap_or(&sample_cmd);
+            target_stem = Path::new(first_tok).file_stem().and_then(|x| x.to_str()).unwrap_or(first_tok).to_lowercase();
+            launch_commands = vec![sample_cmd];
+        }
+        let info_ref = sample_info.as_ref().map(|(a, b)| (a.as_str(), b.as_str()));
+        let result = run_minimal_sample_loop(&image, &accel, 4096, &work, Duration::from_secs(180), &launch_commands, &target_stem, info_ref, sample_disk.as_deref());
+        if let Some(d) = &sample_disk { if env::var("OMNI_KEEP_SAMPLE_DISK").ok().as_deref() != Some("1") { let _ = fs::remove_file(d); } }
+        match result {
+            Ok(rep) => {
+                let kb_note = match record_verified_behavior(&data_dir, &rep) { Ok(e) => { eprintln!("[knowledge] Verified Behavior recorded: {} ({} entries total)", e.key, load_kb(&data_dir).entries.len()); Some(e.key) } Err(e) => { eprintln!("[knowledge] verified behavior record failed: {}", e); None } };
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio minimal sample dynamic loop (guest {} / {} · {})", rep.guest_os, rep.guest_arch, rep.accelerator);
+                    println!("  target: {} (sha256 {}) · injection: {}", if rep.sample_file.is_empty() { &rep.sample_command } else { &rep.sample_file }, if rep.sample_sha256.is_empty() { "n/a" } else { &rep.sample_sha256 }, rep.injection);
+                    println!("  typed command: {}", rep.sample_command);
+                    println!("  launched pid: {:?} ({}) · new processes: {} · sample windows: {}", rep.launched_pid, rep.launched_name, rep.new_processes.len(), rep.sample_windows.len());
+                    if let Some(c) = &rep.capture { println!("  capture: {} {}x{} {} bytes sha256={} path={}", c.format, c.width, c.height, c.bytes, c.sha256, c.path); }
+                    for e in &rep.events { println!("  [event] {}", e); }
+                    if let Some(k) = &kb_note { println!("  knowledge entry: {}", k); }
+                    println!("  status: {} · report: {}", rep.status, rep.report_path);
+                }
+                if rep.status != "captured" { std::process::exit(1); }
+            }
+            Err(e) => { eprintln!("guest sample loop failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--guest-action") {
+        let Some(cap) = args.get(i + 1).filter(|a| !a.starts_with("--")).cloned() else { eprintln!("--guest-action requires <capability> (frida | gui-uia | render-capture)"); std::process::exit(2); };
+        let json = args.iter().any(|a| a == "--json");
+        let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found"); std::process::exit(2); };
+        let probe = probe_qemu();
+        let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
+        let work = data_dir.join("guest-actions");
+        match run_guest_capability(&image, &accel, 4096, &work, Duration::from_secs(180), &cap, &serde_json::json!({})) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio guest action: requested={} adapter={} op={} status={}", rep.requested_capability, rep.adapter, rep.executed_op, rep.status);
+                    if let Some(a) = &rep.artifact { println!("  artifact: {} ({} bytes, sha256 {})", a.path, a.size, a.sha256); }
+                    for w in &rep.warnings { println!("  warning: {}", w); }
+                    for l in &rep.limitations { println!("  limitation: {}", l); }
+                }
+            }
+            Err(e) => { eprintln!("guest action failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--guest-image-probe") {
+        let json = args.iter().any(|a| a == "--json");
+        let explicit = args.iter().position(|a| a == "--guest-image-probe").and_then(|i| args.get(i + 1)).filter(|a| !a.starts_with("--")).map(PathBuf::from);
+        let image = explicit.or_else(find_windows_guest_image);
+        let Some(image) = image else { eprintln!("guest image not found (set OMNI_QEMU_IMAGE or place runtime/guest/windows/windows10-pro.qcow2)"); std::process::exit(2); };
+        let probe = probe_qemu();
+        let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
+        let work_dir = data_dir.join("guest-image-probe");
+        match run_guest_image_probe(&image, &accel, 4096, &work_dir, Duration::from_secs(180)) {
+            Ok(rep) => {
+                let _ = fs::create_dir_all(&work_dir);
+                let _ = fs::write(work_dir.join("report.json"), serde_json::to_string_pretty(&rep).unwrap_or_default());
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio Windows guest image probe (QEMU {} / guest {})", rep.accelerator, rep.guest_os);
+                    for st in &rep.steps { println!("[{}] {} — {} ({} ms)", st.status, st.name, st.detail, st.duration_ms); }
+                    println!("overall={} protocol={} kernel={} image={}", rep.overall, rep.protocol, rep.kernel, image.display());
+                }
+            }
+            Err(e) => { eprintln!("GUEST IMAGE PROBE FAIL: {}", e); let rp = data_dir.join("guest-image-probe").join("report.json"); if let Ok(txt) = fs::read_to_string(&rp) { eprintln!("{}", txt); } std::process::exit(1); }
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--guest-selftest") {
+        let json = args.iter().any(|a| a == "--json");
+        let accel = env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| "tcg".to_string());
+        match run_linux_guest_selftest(&data_dir, &accel) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio guest self-test (QEMU {} / guest {})", rep.accelerator, rep.guest_os);
+                    for st in &rep.steps { println!("[{}] {} — {} ({} ms)", st.status, st.name, st.detail, st.duration_ms); }
+                    println!("snapshot_rollback_verified={} protocol={} kernel={}", rep.snapshot_rollback_verified, rep.protocol, rep.kernel);
+                    println!("GUEST SELF-TEST PASS");
+                }
+            }
+            Err(e) => {
+                eprintln!("GUEST SELF-TEST FAIL: {}", e);
+                let rp = data_dir.join("guest-selftest").join("guest-selftest-report.json");
+                if let Ok(txt) = fs::read_to_string(&rp) { eprintln!("{}", txt); }
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--analyze") {
+        let Some(path) = args.get(i + 1) else { eprintln!("--analyze requires <path>"); std::process::exit(2); };
+        let json = args.iter().any(|a| a == "--json");
+        let catalog = match ToolCatalog::builtin() { Ok(c) => c, Err(e) => { eprintln!("tool catalog error: {}", e); std::process::exit(2); } };
+        let req = AnalysisRequest { target: PathBuf::from(path), data_dir: data_dir.clone(), catalog, profile: SandboxProfile::offline_default() };
+        match analyze_target(&req) {
+            Ok(mut summary) => {
+                if args.iter().any(|a| a == "--review") {
+                    match add_model_review(&data_dir, Path::new(&summary.ir_path), None) {
+                        Ok(text) => { if json { eprintln!("local model reviewer (ModelInferred): {}", text); } else { println!("local model reviewer (ModelInferred): {}", text); } }
+                        Err(e) => { eprintln!("model review skipped: {}", e); std::process::exit(3); }
+                    }
+                    summary = refresh_summary_from_ir(summary);
+                }
+                if args.iter().any(|a| a == "--pipeline") {
+                    match run_model_pipeline(&data_dir, Path::new(&summary.ir_path), None, |role, status, detail| { eprintln!("[{}] role={} {}", status, role, detail); }) {
+                        Ok(outputs) => {
+                            if json { eprintln!("role pipeline completed: {} roles, json_valid={}/{}", outputs.len(), outputs.iter().filter(|o| o.valid_json).count(), outputs.len()); }
+                            else {
+                                for o in &outputs { println!("=== {} ({}) validJson={} ===\n{}", o.title, o.role_id, o.valid_json, o.parsed.as_ref().map(|v| serde_json::to_string_pretty(v).unwrap_or_else(|_| o.raw.clone())).unwrap_or_else(|| o.raw.clone())); }
+                            }
+                        }
+                        Err(e) => { eprintln!("model pipeline skipped: {}", e); std::process::exit(3); }
+                    }
+                    summary = refresh_summary_from_ir(summary);
+                }
+                if args.iter().any(|a| a == "--testgen") {
+                    match run_static_test_suite(&data_dir, Path::new(&summary.ir_path)) {
+                        Ok(rep) => { if json { eprintln!("static test suite: overall={} passed={} failed={} skipped={} artifact={}", rep.overall, rep.passed, rep.failed, rep.skipped, rep.run_artifact); } else { println!("static test suite: overall={} passed={} failed={} skipped={}", rep.overall, rep.passed, rep.failed, rep.skipped); } }
+                        Err(e) => { eprintln!("static test suite failed: {}", e); std::process::exit(1); }
+                    }
+                    summary = refresh_summary_from_ir(summary);
+                }
+                if let Ok(txt) = fs::read_to_string(&summary.ir_path) { if let Ok(ir) = serde_json::from_str::<AnalysisIR>(&txt) { let _ = record_ir(&data_dir, &ir); } }
+                if json { println!("{}", serde_json::to_string_pretty(&summary).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio static analysis complete");
+                    println!("  analysisId: {}", summary.analysis_id);
+                    println!("  target: {}", summary.target);
+                    println!("  format: {} size: {} files: {}", summary.format, summary.size, summary.files);
+                    println!("  claims: {} evidence: {} unknowns: {}", summary.claims, summary.evidence, summary.unknowns);
+                    println!("  dynamic_executed: {} (execution level {})", summary.dynamic_executed, summary.execution_level);
+                    println!("  IR: {}", summary.ir_path);
+                    println!("  report: {}", summary.report_path);
+                }
+            }
+            Err(e) => { eprintln!("analysis failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    let _ = Duration::from_secs(0);
+    if let Err(e) = run_gui(data_dir) { eprintln!("GUI failed to start: {}", e); std::process::exit(1); }
+}

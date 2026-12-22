@@ -1,0 +1,19 @@
+[package]
+name = "studio-installer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "installer"
+path = "src/bin/omni-installer.rs"
+
+[[bin]]
+name = "uninstall"
+path = "src/bin/omni-uninstaller.rs"
+
+[dependencies]
+studio-core = { path = "../studio-core" }
+serde_json.workspace = true
+eframe.workspace = true
+egui.workspace = true

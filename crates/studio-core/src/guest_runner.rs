@@ -1,0 +1,851 @@
+use serde::{Deserialize, Serialize};
+use std::fs::{self, File};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use studio_guest::{GuestRequest, GuestResponse, READY_EVENT};
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GuestStep { pub id: String, pub name: String, pub status: String, pub detail: String, pub duration_ms: u64 }
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GuestSelfTestReport {
+    pub overall: String,
+    pub backend: String,
+    pub accelerator: String,
+    pub guest_os: String,
+    pub guest_arch: String,
+    pub kernel: String,
+    pub protocol: u32,
+    pub snapshot_rollback_verified: bool,
+    pub snapshots: String,
+    pub steps: Vec<GuestStep>,
+    pub boot_log_tail: Vec<String>,
+    pub qemu_log: String,
+    pub finished_at: String,
+}
+
+fn now_iso() -> String {
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    format!("unix:{}", secs)
+}
+
+fn qemu_sidecar(qemu: &Path, name: &str) -> Option<PathBuf> {
+    let p = qemu.parent()?.join(name);
+    if p.is_file() { Some(p) } else { None }
+}
+
+pub fn find_qemu_binary() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("OMNI_QEMU_PATH") { let pb = PathBuf::from(p); if pb.is_file() { return Some(pb); } }
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(d) = exe.parent() {
+            candidates.push(d.join("runtime/qemu/qemu-system-x86_64.exe"));
+            candidates.push(d.join("../runtime/qemu/qemu-system-x86_64.exe"));
+            candidates.push(d.join("../../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+            candidates.push(d.join("../../../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+        }
+    }
+    candidates.push(PathBuf::from("dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+    candidates.push(PathBuf::from("runtime/qemu/qemu-system-x86_64.exe"));
+    candidates.push(PathBuf::from("../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+    for c in candidates { if c.is_file() { return Some(c); } }
+    None
+}
+
+pub fn find_linux_guest_assets() -> Result<(PathBuf, PathBuf), String> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Ok(d) = std::env::var("OMNI_LINUX_GUEST_DIR") { dirs.push(PathBuf::from(d)); }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(d) = exe.parent() {
+            dirs.push(d.join("runtime/guest/linux"));
+            dirs.push(d.join("../runtime/guest/linux"));
+            dirs.push(d.join("../../dist/OmniREStudio/runtime/guest/linux"));
+            dirs.push(d.join("../../../dist/OmniREStudio/runtime/guest/linux"));
+        }
+    }
+    dirs.push(PathBuf::from("dist/OmniREStudio/runtime/guest/linux"));
+    dirs.push(PathBuf::from("runtime/guest/linux"));
+    dirs.push(PathBuf::from("../dist/OmniREStudio/runtime/guest/linux"));
+    if let Some(q) = find_qemu_binary() { if let Some(qdir) = q.parent() { dirs.push(qdir.join("../guest/linux")); } }
+    for d in dirs {
+        let kernel = d.join("vmlinuz-virt");
+        if !kernel.is_file() { continue; }
+        let initrd = d.join("initramfs.cpio");
+        if initrd.is_file() { return Ok((kernel, initrd)); }
+        let agent = d.join("omni-guest-agent-linux-x86_64");
+        if agent.is_file() {
+            let bytes = fs::read(&agent).map_err(|e| format!("read guest agent: {}", e))?;
+            let img = build_initramfs(&bytes);
+            fs::write(&initrd, &img).map_err(|e| format!("write initramfs: {}", e))?;
+            return Ok((kernel, initrd));
+        }
+    }
+    Err("Linux guest assets not found: need runtime/guest/linux/vmlinuz-virt plus initramfs.cpio or omni-guest-agent-linux-x86_64".into())
+}
+
+fn newc_entry(ino: u32, name: &str, mode: u32, data: &[u8], rdev_major: u32, rdev_minor: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    let name_bytes = name.as_bytes();
+    let namesize = name_bytes.len() + 1;
+    let hdr = format!("070701{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}",
+        ino, mode, 0u32, 0u32, if (mode & 0o170000) == 0o040000 { 2u32 } else { 1u32 }, 0u32, data.len(), 0u32, 0u32, rdev_major, rdev_minor, namesize, 0u32);
+    out.extend_from_slice(hdr.as_bytes());
+    out.extend_from_slice(name_bytes);
+    out.push(0);
+    while out.len() % 4 != 0 { out.push(0); }
+    out.extend_from_slice(data);
+    while out.len() % 4 != 0 { out.push(0); }
+    out
+}
+
+/// Build an uncompressed initramfs (newc cpio) whose /init is the static guest agent ELF.
+pub fn build_initramfs(agent_elf: &[u8]) -> Vec<u8> {
+    let mut img = Vec::new();
+    let mut ino = 1u32;
+    for (name, mode) in [("dev", 0o040755u32), ("proc", 0o040755), ("sys", 0o040755), ("tmp", 0o041777)] {
+        img.extend_from_slice(&newc_entry(ino, name, mode, &[], 0, 0)); ino += 1;
+    }
+    img.extend_from_slice(&newc_entry(ino, "dev/console", 0o020600, &[], 5, 1)); ino += 1;
+    img.extend_from_slice(&newc_entry(ino, "dev/ttyS0", 0o020600, &[], 4, 64)); ino += 1;
+    img.extend_from_slice(&newc_entry(ino, "init", 0o100755, agent_elf, 0, 0)); ino += 1;
+    img.extend_from_slice(&newc_entry(ino, "TRAILER!!!", 0, &[], 0, 0));
+    while img.len() % 512 != 0 { img.push(0); }
+    img
+}
+
+fn free_port() -> Result<u16, String> {
+    let l = TcpListener::bind("127.0.0.1:0").map_err(|e| format!("bind loopback port: {}", e))?;
+    let p = l.local_addr().map_err(|e| e.to_string())?.port();
+    drop(l);
+    Ok(p)
+}
+
+fn connect_loopback(port: u16, timeout: Duration) -> Result<TcpStream, String> {
+    let addr = format!("127.0.0.1:{}", port);
+    let start = Instant::now();
+    loop {
+        match TcpStream::connect(&addr) {
+            Ok(s) => return Ok(s),
+            Err(e) => {
+                if start.elapsed() >= timeout { return Err(format!("connect {} failed: {}", addr, e)); }
+                std::thread::sleep(Duration::from_millis(90));
+            }
+        }
+    }
+}
+
+struct QmpClient { reader: BufReader<TcpStream>, writer: TcpStream, next_id: u64 }
+
+impl QmpClient {
+    fn connect(port: u16, timeout: Duration) -> Result<Self, String> {
+        let s = connect_loopback(port, timeout)?;
+        s.set_read_timeout(Some(Duration::from_secs(10))).ok();
+        let writer = s.try_clone().map_err(|e| e.to_string())?;
+        let mut c = QmpClient { reader: BufReader::new(s), writer, next_id: 1 };
+        let mut greeting = String::new();
+        c.reader.read_line(&mut greeting).map_err(|e| format!("QMP greeting: {}", e))?;
+        let _ = c.cmd("qmp_capabilities", serde_json::Value::Null)?;
+        Ok(c)
+    }
+    fn cmd(&mut self, execute: &str, arguments: serde_json::Value) -> Result<serde_json::Value, String> {
+        let id = format!("q{}", self.next_id); self.next_id += 1;
+        let mut obj = serde_json::json!({"execute": execute, "id": id});
+        if !arguments.is_null() { obj["arguments"] = arguments; }
+        let line = serde_json::to_string(&obj).map_err(|e| e.to_string())?;
+        self.writer.write_all(line.as_bytes()).and_then(|_| self.writer.write_all(b"\n")).and_then(|_| self.writer.flush()).map_err(|e| format!("QMP write: {}", e))?;
+        let deadline = Instant::now() + Duration::from_secs(12);
+        loop {
+            if Instant::now() > deadline { return Err(format!("QMP timeout waiting for {}", execute)); }
+            let mut resp = String::new();
+            let n = self.reader.read_line(&mut resp).map_err(|e| format!("QMP read: {}", e))?;
+            if n == 0 { return Err("QMP connection closed".into()); }
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(resp.trim()) else { continue; };
+            if v.get("id").and_then(|x| x.as_str()) != Some(id.as_str()) { continue; }
+            if let Some(err) = v.get("error") { return Err(format!("QMP {} error: {}", execute, err)); }
+            return Ok(v.get("return").cloned().unwrap_or(serde_json::Value::Null));
+        }
+    }
+    fn send_qcodes(&mut self, keys: &[&str], hold_ms: u64) -> Result<(), String> {
+        let arr: Vec<serde_json::Value> = keys.iter().map(|k| serde_json::json!({"type": "qcode", "data": k})).collect();
+        self.cmd("send-key", serde_json::json!({"keys": arr, "hold-time": hold_ms}))?;
+        Ok(())
+    }
+    fn hmp(&mut self, command: &str) -> Result<String, String> {
+        let ret = self.cmd("human-monitor-command", serde_json::json!({"command-line": command}))?;
+        let text = ret.as_str().map(|s| s.to_string()).unwrap_or_else(|| ret.to_string());
+        let lower = text.to_lowercase();
+        if lower.contains("error") || lower.contains("unknown command") || lower.contains("not found") {
+            return Err(format!("HMP '{}' failed: {}", command, text.trim()));
+        }
+        Ok(text)
+    }
+}
+
+pub struct GuestSession {
+    child: Child,
+    qmp: QmpClient,
+    reader: BufReader<TcpStream>,
+    writer: TcpStream,
+    next_id: u64,
+    pub serial_port: u16,
+    pub qmp_port: u16,
+    pub boot_log: Vec<String>,
+    pub qemu_log: PathBuf,
+}
+
+impl GuestSession {
+    pub fn start_linux(kernel: &Path, initrd: &Path, snapshot_disk: &Path, qemu_log: &Path, accel: &str, memory_mb: u64) -> Result<Self, String> {
+        let qemu = find_qemu_binary().ok_or_else(|| "qemu-system-x86_64 not found".to_string())?;
+        if let Some(parent) = qemu_log.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+        let serial_port = free_port()?;
+        let qmp_port = free_port()?;
+        let mut cmd = Command::new(&qemu);
+        cmd.arg("-accel").arg(accel)
+            .arg("-m").arg(format!("{}", memory_mb)).arg("-smp").arg("1")
+            .arg("-display").arg("none").arg("-nodefaults").arg("-no-reboot").arg("-nic").arg("none")
+            .arg("-kernel").arg(kernel).arg("-initrd").arg(initrd)
+            .arg("-append").arg("console=ttyS0 rdinit=/init loglevel=3 panic=-1")
+            .arg("-serial").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", serial_port))
+            .arg("-qmp").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", qmp_port))
+            .arg("-drive").arg(format!("if=none,id=snapdata,file={},format=qcow2", snapshot_disk.to_string_lossy().replace('\\', "/")))
+            .arg("-device").arg("virtio-blk-pci,drive=snapdata");
+        let logf = File::create(qemu_log).map_err(|e| format!("create qemu log: {}", e))?;
+        let logf2 = logf.try_clone().map_err(|e| e.to_string())?;
+        cmd.stdin(Stdio::null()).stdout(Stdio::from(logf)).stderr(Stdio::from(logf2));
+        #[cfg(windows)]
+        { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+        let child = cmd.spawn().map_err(|e| format!("spawn qemu: {}", e))?;
+        let qmp = QmpClient::connect(qmp_port, Duration::from_secs(10))?;
+        let stream = connect_loopback(serial_port, Duration::from_secs(10))?;
+        stream.set_read_timeout(Some(Duration::from_millis(250))).ok();
+        let writer = stream.try_clone().map_err(|e| e.to_string())?;
+        let mut reader = BufReader::new(stream);
+        let mut boot_log: Vec<String> = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(25);
+        let mut buf: Vec<u8> = Vec::new();
+        loop {
+            if Instant::now() > deadline {
+                let _ = qmp; // client dropped
+                return Err(format!("guest agent did not become ready; boot log tail: {}", boot_log.iter().rev().take(8).cloned().collect::<Vec<_>>().join(" | ")));
+            }
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf) {
+                Ok(0) => return Err("serial stream closed before ready".into()),
+                Ok(_) => {
+                    let line = String::from_utf8_lossy(&buf).trim().to_string();
+                    if line.is_empty() { continue; }
+                    if line.contains(READY_EVENT) { boot_log.push(format!("[agent-ready] {}", line)); break; }
+                    if boot_log.len() < 200 { boot_log.push(line); }
+                }
+                Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => { continue; }
+                Err(e) => return Err(format!("serial read before ready: {}", e)),
+            }
+        }
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf() })
+    }
+    pub fn request(&mut self, op: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
+        let id = self.next_id; self.next_id += 1;
+        let req = GuestRequest { id, op: op.to_string(), args };
+        let mut line = serde_json::to_string(&req).map_err(|e| e.to_string())?; line.push('\n');
+        self.writer.write_all(line.as_bytes()).and_then(|_| self.writer.flush()).map_err(|e| format!("guest write: {}", e))?;
+        // Accumulate bytes across serial read timeouts: large responses (e.g. PNG screen capture base64)
+        // arrive over many UART chunks, so a partial line must never be discarded on WouldBlock/TimedOut.
+        let deadline = Instant::now() + Duration::from_secs(90);
+        let mut acc: Vec<u8> = Vec::new();
+        let mut tmp = [0u8; 8192];
+        loop {
+            if let Some(pos) = acc.iter().position(|&b| b == b'\n') {
+                let line: Vec<u8> = acc.drain(..=pos).collect();
+                let text = String::from_utf8_lossy(&line);
+                let Ok(resp) = serde_json::from_str::<GuestResponse>(text.trim()) else { continue; };
+                if resp.id != id { continue; }
+                if resp.ok { return Ok(resp.data); }
+                return Err(resp.error.unwrap_or_else(|| "guest returned error".into()));
+            }
+            if Instant::now() > deadline { return Err(format!("guest timeout for op '{}' ({} bytes buffered)", op, acc.len())); }
+            match self.reader.read(&mut tmp) {
+                Ok(0) => return Err("guest serial closed".into()),
+                Ok(n) => acc.extend_from_slice(&tmp[..n]),
+                Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => { continue; }
+                Err(e) => return Err(format!("guest read: {}", e)),
+            }
+        }
+    }
+    pub fn ping(&mut self) -> Result<(), String> { let v = self.request("ping", serde_json::json!({}))?; if v.get("pong").and_then(|x| x.as_bool()) == Some(true) { Ok(()) } else { Err(format!("unexpected ping reply: {}", v)) } }
+    pub fn save_snapshot(&mut self, tag: &str) -> Result<(), String> {
+        if !tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') { return Err("invalid snapshot tag".into()); }
+        self.qmp.hmp(&format!("savevm {}", tag)).map(|_| ())
+    }
+    pub fn load_snapshot(&mut self, tag: &str) -> Result<(), String> {
+        if !tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') { return Err("invalid snapshot tag".into()); }
+        let r = self.qmp.hmp(&format!("loadvm {}", tag));
+        std::thread::sleep(Duration::from_millis(350));
+        r.map(|_| ())
+    }
+    pub fn list_snapshots(&mut self) -> Result<String, String> { self.qmp.hmp("info snapshots") }
+    pub fn shutdown(mut self) {
+        let _ = self.qmp.cmd("quit", serde_json::Value::Null);
+        let deadline = Instant::now() + Duration::from_secs(4);
+        loop {
+            match self.child.try_wait() { Ok(Some(_)) => return, Ok(None) => {}, Err(_) => break }
+            if Instant::now() > deadline { break; }
+            std::thread::sleep(Duration::from_millis(80));
+        }
+        let _ = self.child.kill(); let _ = self.child.wait();
+    }
+}
+
+fn step(id: &str, name: &str, status: &str, detail: impl Into<String>, started: Instant) -> GuestStep {
+    GuestStep { id: id.into(), name: name.into(), status: status.into(), detail: detail.into(), duration_ms: started.elapsed().as_millis() as u64 }
+}
+
+pub fn run_linux_guest_selftest(data_dir: &Path, accel: &str) -> Result<GuestSelfTestReport, String> {
+    let (kernel, initrd) = find_linux_guest_assets()?;
+    let qemu = find_qemu_binary().ok_or_else(|| "qemu-system-x86_64 not found".to_string())?;
+    let work = data_dir.join("guest-selftest");
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+    let snap_disk = work.join("snapdata.qcow2");
+    let qemu_img = qemu_sidecar(&qemu, "qemu-img.exe").or_else(|| qemu_sidecar(&qemu, "qemu-img"))
+        .ok_or_else(|| "qemu-img not found next to qemu-system-x86_64".to_string())?;
+    let st = Command::new(&qemu_img).args(["create", "-f", "qcow2"]).arg(&snap_disk).arg("64M").stdout(Stdio::null()).stderr(Stdio::null()).status().map_err(|e| format!("qemu-img spawn: {}", e))?;
+    if !st.success() { return Err(format!("qemu-img create failed: {:?}", st.code())); }
+    let qemu_log = work.join("qemu-guest.log");
+    let mut steps: Vec<GuestStep> = Vec::new();
+    let mut session = GuestSession::start_linux(&kernel, &initrd, &snap_disk, &qemu_log, accel, 256)?;
+    let mut guest_os = String::new(); let mut guest_arch = String::new(); let mut kernel_rel = String::new(); let mut protocol = 0u32;
+    let mut rollback_ok = false; let mut snapshots_text = String::new();
+    // 1. ping + sysinfo
+    let t = Instant::now();
+    match session.ping() {
+        Ok(_) => steps.push(step("guest.ping", "Guest Agent ping over QEMU serial", "passed", "guest-agent-ready + pong=true", t)),
+        Err(e) => steps.push(step("guest.ping", "Guest Agent ping over QEMU serial", "failed", e, t)),
+    }
+    let t = Instant::now();
+    match session.request("sysinfo", serde_json::json!({})) {
+        Ok(v) => {
+            guest_os = v.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            guest_arch = v.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            kernel_rel = v.get("kernel").and_then(|x| x.as_str()).unwrap_or("?").to_string();
+            protocol = v.get("protocol").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
+            let ok = guest_os == "linux" && guest_arch == "x86_64";
+            steps.push(step("guest.sysinfo", "Guest OS / arch / kernel", if ok { "passed" } else { "failed" }, format!("os={} arch={} kernel={} protocol={}", guest_os, guest_arch, kernel_rel, protocol), t));
+        }
+        Err(e) => steps.push(step("guest.sysinfo", "Guest OS / arch / kernel", "failed", e, t)),
+    }
+    // 2. kv before snapshot
+    let t = Instant::now();
+    let kv_ok = session.request("kv_set", serde_json::json!({"key":"marker", "value":"before-snapshot"})).is_ok()
+        && session.request("kv_get", serde_json::json!({"key":"marker"})).ok().and_then(|v| v.get("value").and_then(|x| x.as_str()).map(|s| s == "before-snapshot")).unwrap_or(false);
+    steps.push(step("guest.kv_roundtrip", "Guest Agent KV round-trip", if kv_ok { "passed" } else { "failed" }, "kv_set/kv_get marker=before-snapshot", t));
+    // 3. savevm
+    let t = Instant::now();
+    let snap_name = "omni_snap_1";
+    match session.save_snapshot(snap_name) {
+        Ok(_) => steps.push(step("snapshot.save", "QMP savevm (qcow2 internal snapshot)", "passed", format!("savevm {}", snap_name), t)),
+        Err(e) => steps.push(step("snapshot.save", "QMP savevm (qcow2 internal snapshot)", "failed", e, t)),
+    }
+    let t = Instant::now();
+    match session.list_snapshots() {
+        Ok(s) => { snapshots_text = s.trim().to_string(); let has = snapshots_text.contains(snap_name); steps.push(step("snapshot.list", "QMP info snapshots", if has { "passed" } else { "failed" }, format!("contains {}={}", snap_name, has), t)); }
+        Err(e) => steps.push(step("snapshot.list", "QMP info snapshots", "failed", e, t)),
+    }
+    // 4. mutate after snapshot
+    let t = Instant::now();
+    let mutate_ok = session.request("kv_set", serde_json::json!({"key":"marker", "value":"after-snapshot"})).is_ok()
+        && session.request("kv_get", serde_json::json!({"key":"marker"})).ok().and_then(|v| v.get("value").and_then(|x| x.as_str()).map(|s| s == "after-snapshot")).unwrap_or(false);
+    steps.push(step("guest.mutate_after_snapshot", "Mutate guest state after snapshot", if mutate_ok { "passed" } else { "failed" }, "marker=after-snapshot", t));
+    // 5. loadvm and verify rollback
+    let t = Instant::now();
+    match session.load_snapshot(snap_name) {
+        Ok(_) => {
+            let mut observed: Option<String> = None;
+            let mut last_err = String::new();
+            for _ in 0..8 {
+                match session.request("kv_get", serde_json::json!({"key":"marker"})) {
+                    Ok(v) => { observed = v.get("value").and_then(|x| x.as_str()).map(|s| s.to_string()); break; }
+                    Err(e) => { last_err = e; std::thread::sleep(Duration::from_millis(250)); }
+                }
+            }
+            rollback_ok = observed.as_deref() == Some("before-snapshot");
+            let detail = if rollback_ok { format!("loadvm {} -> marker reverted to 'before-snapshot'", snap_name) } else { format!("loadvm {} -> marker={:?} (expected before-snapshot); last_err={}", snap_name, observed, last_err) };
+            steps.push(step("snapshot.rollback", "Rollback guest memory via QMP loadvm", if rollback_ok { "passed" } else { "failed" }, detail, t));
+        }
+        Err(e) => steps.push(step("snapshot.rollback", "Rollback guest memory via QMP loadvm", "failed", e, t)),
+    }
+    let boot_tail = session.boot_log.iter().rev().take(12).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>();
+    session.shutdown();
+    let any_failed = steps.iter().any(|s| s.status != "passed");
+    let fail_why = steps.iter().find(|x| x.status != "passed").map(|x| format!("{}: {}", x.id, x.detail)).unwrap_or_default();
+    let report = GuestSelfTestReport {
+        overall: if any_failed { "failed".into() } else { "passed".into() },
+        backend: "qemu".into(), accelerator: accel.into(),
+        guest_os, guest_arch, kernel: kernel_rel, protocol, snapshot_rollback_verified: rollback_ok,
+        snapshots: snapshots_text, steps, boot_log_tail: boot_tail, qemu_log: qemu_log.to_string_lossy().to_string(), finished_at: now_iso(),
+    };
+    let _ = fs::write(work.join("guest-selftest-report.json"), serde_json::to_string_pretty(&report).unwrap_or_default());
+    if any_failed { Err(format!("guest selftest failed; see {}", work.join("guest-selftest-report.json").display())) } else { Ok(report) }
+}
+impl GuestSession {
+    /// Boot a full guest disk image (e.g. Windows 10 qcow2) with the serial guest agent.
+    /// Network is disabled (-nic none). Uses WHPX when available, otherwise the caller may pass "tcg".
+    fn start_image_inner(image: &Path, snapshot_disk: Option<&Path>, extra_disk: Option<&Path>, frida_hostfwd: Option<u16>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
+        let qemu = find_qemu_binary().ok_or_else(|| "qemu-system-x86_64 not found".to_string())?;
+        if let Some(parent) = qemu_log.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+        let serial_port = free_port()?;
+        let qmp_port = free_port()?;
+        let mut cmd = Command::new(&qemu);
+        let accel_arg = if accel == "whpx" { "whpx,kernel-irqchip=off" } else { accel };
+        let smp = if accel == "whpx" { "1" } else { "2" };
+        cmd.arg("-machine").arg("pc")
+            .arg("-accel").arg(accel_arg)
+            .arg("-m").arg(format!("{}", memory_mb)).arg("-smp").arg(smp)
+            .arg("-display").arg("none").arg("-vga").arg("std").arg("-monitor").arg("none")
+            .arg("-rtc").arg("base=localtime").arg("-snapshot")
+            .arg("-drive").arg(format!("file={},if=ide,format=qcow2", image.to_string_lossy().replace('\\', "/")))
+            .arg("-boot").arg("c")
+            .arg("-serial").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", serial_port))
+            .arg("-qmp").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", qmp_port));
+        if let Some(hp) = frida_hostfwd {
+            // Isolated user-mode SLIRP with restrict=on: no guest internet access; only loopback hostfwd to guest frida-server.
+            cmd.arg("-netdev").arg(format!("user,id=omninet,restrict=on,hostfwd=tcp:127.0.0.1:{}-:27042", hp))
+               .arg("-device").arg("e1000,netdev=omninet");
+        } else {
+            cmd.arg("-nic").arg("none");
+        }
+        if let Some(sd) = snapshot_disk {
+            cmd.arg("-drive").arg(format!("if=none,id=snapdata,file={},format=qcow2", sd.to_string_lossy().replace('\\', "/")))
+               .arg("-device").arg("virtio-blk-pci,drive=snapdata");
+        }
+        if let Some(ed) = extra_disk {
+            // Scratch sample disk (FAT32 built from a copy of the host payload); attached read-write so the guest sample can write its own config.
+            cmd.arg("-drive").arg(format!("file={},format=raw,if=ide,index=2,media=disk", ed.to_string_lossy().replace('\\', "/")));
+        }
+        let logf = File::create(qemu_log).map_err(|e| format!("create qemu log: {}", e))?;
+        let logf2 = logf.try_clone().map_err(|e| e.to_string())?;
+        cmd.stdin(Stdio::null()).stdout(Stdio::from(logf)).stderr(Stdio::from(logf2));
+        #[cfg(windows)]
+        { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+        let child = cmd.spawn().map_err(|e| format!("spawn qemu: {}", e))?;
+        let qmp = QmpClient::connect(qmp_port, Duration::from_secs(10))?;
+        let stream = connect_loopback(serial_port, Duration::from_secs(10))?;
+        stream.set_read_timeout(Some(Duration::from_millis(250))).ok();
+        let writer = stream.try_clone().map_err(|e| e.to_string())?;
+        let mut reader = BufReader::new(stream);
+        let mut boot_log: Vec<String> = Vec::new();
+        let deadline = Instant::now() + boot_timeout;
+        let mut buf: Vec<u8> = Vec::new();
+        loop {
+            if Instant::now() > deadline {
+                return Err(format!("guest agent did not become ready within {:?}; boot log tail: {}", boot_timeout, boot_log.iter().rev().take(8).cloned().collect::<Vec<_>>().join(" | ")));
+            }
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf) {
+                Ok(0) => return Err("serial stream closed before guest agent ready".into()),
+                Ok(_) => {
+                    let line = String::from_utf8_lossy(&buf).trim().to_string();
+                    if line.is_empty() { continue; }
+                    if line.contains(READY_EVENT) { boot_log.push(format!("[agent-ready] {}", line)); break; }
+                    if boot_log.len() < 200 { boot_log.push(line); }
+                }
+                Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => { continue; }
+                Err(e) => return Err(format!("serial read before ready: {}", e)),
+            }
+        }
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf() })
+    }
+
+    pub fn start_image(image: &Path, snapshot_disk: Option<&Path>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
+        Self::start_image_inner(image, snapshot_disk, None, None, qemu_log, accel, memory_mb, boot_timeout)
+    }
+
+    pub fn start_image_with_disk(image: &Path, extra_disk: &Path, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
+        Self::start_image_inner(image, None, Some(extra_disk), None, qemu_log, accel, memory_mb, boot_timeout)
+    }
+
+    pub(crate) fn qmp_type_command(&mut self, cmd: &str) -> Result<(), String> {
+        self.qmp.send_qcodes(&["meta_l", "r"], 60)?;
+        std::thread::sleep(Duration::from_millis(1300));
+        for ch in cmd.chars() {
+            let qs = qcodes_for_char(ch).ok_or_else(|| format!("unsupported QMP command character: {:?}", ch))?;
+            self.qmp.send_qcodes(&qs, 55)?;
+            std::thread::sleep(Duration::from_millis(95));
+        }
+        self.qmp.send_qcodes(&["ret"], 60)?;
+        Ok(())
+    }
+
+    pub(crate) fn qmp_tap_enter(&mut self) { let _ = self.qmp.send_qcodes(&["ret"], 90); }
+
+    pub(crate) fn qmp_alt_tab(&mut self) { let _ = self.qmp.send_qcodes(&["alt", "tab"], 80); }
+
+    pub(crate) fn qmp_shift_tab(&mut self) { let _ = self.qmp.send_qcodes(&["shift", "tab"], 90); }
+
+    pub fn start_image_with_disk_frida(image: &Path, extra_disk: &Path, host_port: u16, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
+        Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), qemu_log, accel, memory_mb, boot_timeout)
+    }
+}
+
+fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
+    let mut out = Vec::with_capacity(s.len() * 3 / 4);
+    let mut buf: u32 = 0; let mut bits: u32 = 0;
+    for b in s.bytes() {
+        let v = match b { b'A'..=b'Z' => b - b'A', b'a'..=b'z' => b - b'a' + 26, b'0'..=b'9' => b - b'0' + 52, b'+' => 62, b'/' => 63, b'=' | b'\n' | b'\r' | b' ' => continue, _ => return Err("invalid base64".into()) };
+        buf = (buf << 6) | v as u32; bits += 6;
+        if bits >= 8 { bits -= 8; out.push((buf >> bits) as u8); buf &= (1 << bits) - 1; }
+    }
+    Ok(out)
+}
+
+/// Locate an installed Windows guest image (env override, then standard runtime locations relative to exe/cwd).
+pub fn find_windows_guest_image() -> Option<PathBuf> {
+    for var in ["OMNI_QEMU_IMAGE", "OMNI_WINDOWS_GUEST_IMAGE"] {
+        if let Ok(p) = std::env::var(var) { let pb = PathBuf::from(p); if pb.is_file() { return Some(pb); } }
+    }
+    let rels = ["runtime/guest/windows/windows10-pro.qcow2", "runtime/guest/windows/windows10.qcow2", "runtime/vm/windows10.qcow2", "data/vm/windows10.qcow2"];
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() { if let Some(d) = exe.parent() { roots.push(d.to_path_buf()); roots.push(d.join("..")); } }
+    if let Ok(cwd) = std::env::current_dir() { roots.push(cwd); }
+    for root in roots { for rel in rels { let p = root.join(rel); if p.is_file() { return Some(p); } } }
+    None
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GuestArtifact { pub kind: String, pub mime: String, pub path: String, pub size: u64, pub sha256: String }
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GuestCapabilityReport {
+    pub schema_version: u32, pub guest_os: String, pub guest_arch: String, pub accelerator: String,
+    pub requested_capability: String, pub adapter: String, pub executed_op: String, pub status: String,
+    pub data: serde_json::Value, pub artifact: Option<GuestArtifact>,
+    pub warnings: Vec<String>, pub limitations: Vec<String>, pub boot_log_tail: Vec<String>, pub finished_at: String,
+}
+
+/// Boot the installed guest image and execute one capability-specific real guest operation.
+/// frida/dynamic capabilities are mapped honestly to Win32 process+module inventory (Frida is not installed in guest).
+pub fn run_guest_capability(image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration, capability: &str, args: &serde_json::Value) -> Result<GuestCapabilityReport, String> {
+    if !image.is_file() { return Err(format!("guest image not found: {}", image.display())); }
+    fs::create_dir_all(work_dir).map_err(|e| e.to_string())?;
+    let qemu_log = work_dir.join("qemu-guest-action.log");
+    let mut session = GuestSession::start_image(image, None, &qemu_log, accel, memory_mb, boot_timeout)?;
+    let sys = session.request("sysinfo", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
+    let guest_os = sys.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let guest_arch = sys.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let cap = capability.to_lowercase();
+    let exec: Result<(String, String, String, serde_json::Value, Option<GuestArtifact>, Vec<String>, Vec<String>), String> = (|| {
+        if cap.contains("render") || cap.contains("capture") || cap.contains("screen") {
+            let hwnd = args.get("hwnd").cloned().unwrap_or(serde_json::json!(0));
+            let v = session.request("screen_capture", serde_json::json!({ "hwnd": hwnd })).map_err(|e| format!("screen_capture: {}", e))?;
+            let fmt = v.get("format").and_then(|x| x.as_str()).unwrap_or("png").to_string();
+            let b64 = v.get("base64").and_then(|x| x.as_str()).unwrap_or("");
+            let bytes = b64_decode(b64)?;
+            if bytes.len() < 64 { return Err("guest screen_capture returned too few bytes".into()); }
+            let ext = if fmt == "png" { "png" } else { "bmp" };
+            let path = work_dir.join(format!("guest-screen.{}", ext));
+            fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+            let mut data = v.clone(); if let Some(o) = data.as_object_mut() { o.remove("base64"); }
+            let art = GuestArtifact { kind: "guest-render-frame".into(), mime: if ext == "png" { "image/png".into() } else { "image/bmp".into() }, path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
+            Ok(("win32-gdi-screen-capture".into(), "screen_capture".into(), "guest_captured".into(), data, Some(art), Vec::new(), vec!["Win32 GDI BitBlt capture inside the isolated Windows guest (desktop or window rect); not DWM/D3D11 swapchain hooking".into(), "Guest render artifact only; no host screen was captured".into()]))
+        } else if cap.contains("gui") || cap.contains("uia") || cap.contains("window") {
+            let v = session.request("window_list", serde_json::json!({})).map_err(|e| format!("window_list: {}", e))?;
+            let path = work_dir.join("guest-windows.json");
+            fs::write(&path, serde_json::to_string_pretty(&v).unwrap_or_default()).map_err(|e| e.to_string())?;
+            let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+            let art = GuestArtifact { kind: "guest-window-inventory".into(), mime: "application/json".into(), path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
+            Ok(("win32-enum-windows".into(), "window_list".into(), "guest_observed".into(), v, Some(art), Vec::new(), vec!["Win32 EnumWindows inventory (hwnd/pid/title/class/rect/visible); not a full UI Automation control-pattern tree or action trace".into()]))
+        } else if cap.contains("frida") || cap.contains("dynamic") || cap.contains("instrument") {
+            let p = session.request("proc_list", serde_json::json!({"limit": 300})).map_err(|e| format!("proc_list: {}", e))?;
+            let m = session.request("module_list", serde_json::json!({"limit": 128})).map_err(|e| format!("module_list: {}", e))?;
+            let combined = serde_json::json!({ "processes": p, "agentModules": m });
+            let path = work_dir.join("guest-procs.json");
+            fs::write(&path, serde_json::to_string_pretty(&combined).unwrap_or_default()).map_err(|e| e.to_string())?;
+            let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+            let art = GuestArtifact { kind: "guest-process-inventory".into(), mime: "application/json".into(), path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
+            Ok(("win32-toolhelp-proc-module".into(), "proc_list+module_list".into(), "partial_not_frida".into(), combined, Some(art), vec!["Frida runtime/frida-server is not installed in the guest; no Frida hooking, instrumentation or API interception was executed".into(), "Only Win32 Toolhelp process/module inventory was executed inside the guest as a native dynamic-probe precursor".into()], vec!["frida-bridge adapter remains partial: real Frida instrumentation requires bundling frida-server inside the guest image".into()]))
+        } else {
+            let caps = session.request("cap_list", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
+            Ok(("guest-agent".into(), "cap_list".into(), "guest_observed".into(), caps, None, Vec::new(), Vec::new()))
+        }
+    })();
+    let boot_tail: Vec<String> = session.boot_log.iter().rev().take(12).cloned().collect::<Vec<_>>().into_iter().rev().collect();
+    session.shutdown();
+    let (adapter, executed_op, status, data, artifact, warnings, limitations) = exec?;
+    Ok(GuestCapabilityReport { schema_version: 1, guest_os, guest_arch, accelerator: accel.into(), requested_capability: capability.into(), adapter, executed_op, status, data, artifact, warnings, limitations, boot_log_tail: boot_tail, finished_at: now_iso() })
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SampleCapture { pub format: String, pub width: u64, pub height: u64, pub bytes: usize, pub sha256: String, pub path: String }
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SampleLoopReport {
+    pub schema_version: u32, pub sample_command: String, pub sample_file: String, pub sample_sha256: String, pub injection: String,
+    pub guest_os: String, pub guest_arch: String, pub accelerator: String,
+    pub status: String, pub launched_pid: Option<u32>, pub launched_name: String,
+    pub new_processes: Vec<serde_json::Value>, pub sample_windows: Vec<serde_json::Value>,
+    pub capture: Option<SampleCapture>, pub events: Vec<String>,
+    pub report_path: String, pub log_path: String, pub finished_at: String,
+}
+
+
+fn sample_log(path: &Path, events: &mut Vec<String>, msg: impl Into<String>) {
+    let m = msg.into();
+    events.push(m.clone());
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "[{}] {}", now_iso(), m);
+    }
+}
+
+fn qcodes_for_char(ch: char) -> Option<Vec<&'static str>> {
+    match ch {
+        'a'..='z' => Some(vec![match ch { 'a' => "a", 'b' => "b", 'c' => "c", 'd' => "d", 'e' => "e", 'f' => "f", 'g' => "g", 'h' => "h", 'i' => "i", 'j' => "j", 'k' => "k", 'l' => "l", 'm' => "m", 'n' => "n", 'o' => "o", 'p' => "p", 'q' => "q", 'r' => "r", 's' => "s", 't' => "t", 'u' => "u", 'v' => "v", 'w' => "w", 'x' => "x", 'y' => "y", _ => "z" }]),
+        '0'..='9' => Some(vec![match ch { '0' => "0", '1' => "1", '2' => "2", '3' => "3", '4' => "4", '5' => "5", '6' => "6", '7' => "7", '8' => "8", _ => "9" }]),
+        ' ' => Some(vec!["spc"]),
+        '.' => Some(vec!["dot"]),
+        '\\' => Some(vec!["backslash"]),
+        '/' => Some(vec!["slash"]),
+        '-' => Some(vec!["minus"]),
+        '_' => Some(vec!["shift", "minus"]),
+        ':' => Some(vec!["shift", "semicolon"]),
+        ';' => Some(vec!["semicolon"]),
+        '=' => Some(vec!["equal"]),
+        ',' => Some(vec!["comma"]),
+        _ => None,
+    }
+}
+
+/// Minimal dynamic collection loop: boot Windows guest, launch a minimal sample via QMP keyboard (Win+R),
+/// observe the new process + window through the guest agent, and capture a real guest GDI artifact.
+pub fn run_minimal_sample_loop(
+    image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration,
+    launch_commands: &[String], target_stem: &str, sample_info: Option<(&str, &str)>, sample_disk: Option<&Path>,
+) -> Result<SampleLoopReport, String> {
+    if !image.is_file() { return Err(format!("guest image not found: {}", image.display())); }
+    if launch_commands.is_empty() { return Err("no launch command provided".into()); }
+    fs::create_dir_all(work_dir).map_err(|e| e.to_string())?;
+    let log_path = work_dir.join("sample-loop.log");
+    let report_path = work_dir.join("sample-loop-report.json");
+    let qemu_log = work_dir.join("qemu-sample-loop.log");
+    // rotate previous log for this run
+    let _ = fs::remove_file(&log_path);
+    let mut events: Vec<String> = Vec::new();
+    let injection = if sample_disk.is_some() { "scratch FAT32 disk (host payload copy, discarded after loop; guest never sees host folder)" } else { "Run dialog (built-in minimal sample)" };
+    sample_log(&log_path, &mut events, format!("sample loop start: launch={:?} target_stem='{}' injection='{}' image={} accel={}", launch_commands, target_stem, injection, image.display(), accel));
+    let boot = if let Some(disk) = sample_disk {
+        GuestSession::start_image_with_disk(image, disk, &qemu_log, accel, memory_mb, boot_timeout)
+    } else {
+        GuestSession::start_image(image, None, &qemu_log, accel, memory_mb, boot_timeout)
+    };
+    let mut session = match boot {
+        Ok(x) => x,
+        Err(e) => { sample_log(&log_path, &mut events, format!("start_image failed: {}", e)); return Err(e); }
+    };
+    sample_log(&log_path, &mut events, "guest agent ready");
+    let _ = session.ping().map_err(|e| format!("ping: {}", e))?;
+    let sys = session.request("sysinfo", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
+    let guest_os = sys.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let guest_arch = sys.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let base = session.request("proc_list", serde_json::json!({"limit": 500})).map_err(|e| format!("baseline proc_list: {}", e))?;
+    let base_pids: std::collections::BTreeSet<u64> = base.get("processes").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|p| p.get("pid").and_then(|v| v.as_u64())).collect()).unwrap_or_default();
+    sample_log(&log_path, &mut events, format!("baseline processes={}", base_pids.len()));
+    if sample_disk.is_some() { std::thread::sleep(Duration::from_millis(1800)); }
+    let mut launched: Option<serde_json::Value> = None;
+    let mut typed_command: String = String::new();
+    let mut final_procs: Vec<serde_json::Value> = Vec::new();
+    for (attempt, cand) in launch_commands.iter().enumerate() {
+        if attempt > 0 {
+            // close any dialog left by a failed attempt
+            let _ = session.qmp.send_qcodes(&["esc"], 50);
+            std::thread::sleep(Duration::from_millis(400));
+        }
+        session.qmp.send_qcodes(&["meta_l", "r"], 60).map_err(|e| format!("send Win+R: {}", e))?;
+        std::thread::sleep(Duration::from_millis(1300));
+        for ch in cand.chars() {
+            let qs = qcodes_for_char(ch).ok_or_else(|| format!("unsupported launch command character: {:?}", ch))?;
+            session.qmp.send_qcodes(&qs, 55).map_err(|e| format!("send key {:?}: {}", ch, e))?;
+            std::thread::sleep(Duration::from_millis(95));
+        }
+        session.qmp.send_qcodes(&["ret"], 60).map_err(|e| format!("send Enter: {}", e))?;
+        sample_log(&log_path, &mut events, format!("typed Run dialog and pressed Enter: {}", cand));
+        typed_command = cand.clone();
+        std::thread::sleep(Duration::from_millis(1600));
+        let qmp_shot = work_dir.join(format!("qmp-launch-attempt-{}.png", attempt + 1));
+        let _ = session.qmp.cmd("screendump", serde_json::json!({"filename": qmp_shot.to_string_lossy().replace('\\', "/"), "format": "png"}));
+        let poll_ms: u64 = if launch_commands.len() > 1 { 12000 } else { 5000 };
+        let t0 = Instant::now();
+        loop {
+            std::thread::sleep(Duration::from_millis(900));
+            let after = session.request("proc_list", serde_json::json!({"limit": 500})).unwrap_or(serde_json::Value::Null);
+            let procs: Vec<serde_json::Value> = after.get("processes").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+            let stem_l = target_stem.to_lowercase();
+            let found = procs.iter().find(|p| { let n = p.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase(); !stem_l.is_empty() && (n.contains(&stem_l) || stem_l.contains(n.trim_end_matches(".exe"))) }).cloned();
+            final_procs = procs;
+            if let Some(f) = found { launched = Some(f); break; }
+            if t0.elapsed() >= Duration::from_millis(poll_ms) { break; }
+        }
+        if launched.is_some() { break; }
+        sample_log(&log_path, &mut events, format!("launch candidate '{}' not detected within polling window", cand));
+    }
+    let new_processes: Vec<serde_json::Value> = final_procs.iter().filter(|p| p.get("pid").and_then(|v| v.as_u64()).map(|pid| !base_pids.contains(&pid)).unwrap_or(false)).cloned().collect();
+    let launched_pid = launched.as_ref().and_then(|p| p.get("pid").and_then(|v| v.as_u64())).map(|v| v as u32);
+    let launched_name = launched.as_ref().and_then(|p| p.get("name").and_then(|v| v.as_str())).unwrap_or("").to_string();
+    sample_log(&log_path, &mut events, format!("new_processes={} launched_pid={:?} launched_name={}", new_processes.len(), launched_pid, launched_name));
+    // Poll for sample windows (Dock shell may take a moment after process start)
+    let mut all_windows: Vec<serde_json::Value> = Vec::new();
+    let mut sample_windows: Vec<serde_json::Value> = Vec::new();
+    let tw = Instant::now();
+    loop {
+        let wl = session.request("window_list", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
+        all_windows = wl.get("windows").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+        sample_windows = if let Some(pid) = launched_pid { all_windows.iter().filter(|w| w.get("pid").and_then(|v| v.as_u64()) == Some(pid as u64)).cloned().collect() } else { Vec::new() };
+        let has_visible = sample_windows.iter().any(|w| w.get("visible").and_then(|v| v.as_bool()).unwrap_or(false));
+        if has_visible || tw.elapsed() >= Duration::from_millis(9000) { break; }
+        std::thread::sleep(Duration::from_millis(1000));
+    }
+    sample_log(&log_path, &mut events, format!("guest windows total={} sample_windows={}", all_windows.len(), sample_windows.len()));
+    let target_hwnd = sample_windows.iter().find(|w| w.get("visible").and_then(|v| v.as_bool()).unwrap_or(false)).or_else(|| sample_windows.first()).and_then(|w| w.get("hwnd").and_then(|v| v.as_i64())).unwrap_or(0);
+    let mut cap_result: Result<(String, u32, u32, Vec<u8>, i64), String> = Err("no capture attempted".into());
+    // Desktop GDI capture first: it includes the DWM-composited frame; a DX/D3D window DC alone often BitBlts black.
+    let mut tries: Vec<i64> = vec![0];
+    if target_hwnd != 0 { tries.push(target_hwnd); }
+    for hwnd_try in tries {
+        let label = if hwnd_try == 0 { "desktop-gdi" } else { "sample-window-fallback" };
+        match session.request("screen_capture", serde_json::json!({"hwnd": hwnd_try})) {
+            Ok(v) => {
+                let fmt = v.get("format").and_then(|x| x.as_str()).unwrap_or("bmp").to_string();
+                let w = v.get("width").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
+                let h = v.get("height").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
+                let b64 = v.get("base64").and_then(|x| x.as_str()).unwrap_or("");
+                match b64_decode(b64) {
+                    Ok(bytes) if bytes.len() > 64 => { sample_log(&log_path, &mut events, format!("capture via {} ok: {}x{} {} bytes fmt={}", label, w, h, bytes.len(), fmt)); cap_result = Ok((fmt, w, h, bytes, hwnd_try)); break; }
+                    Ok(b) => { sample_log(&log_path, &mut events, format!("capture via {} too small ({} bytes)", label, b.len())); cap_result = Err("capture too small".into()); }
+                    Err(e) => { sample_log(&log_path, &mut events, format!("capture via {} base64 error: {}", label, e)); cap_result = Err(e); }
+                }
+            }
+            Err(e) => { sample_log(&log_path, &mut events, format!("capture via {} failed: {}", label, e)); cap_result = Err(e); }
+        }
+    }
+    let capture = match cap_result {
+        Ok((fmt, w, h, bytes, hwnd)) => {
+            let ext = if fmt == "png" { "png" } else { "bmp" };
+            // remove stale capture files of the other format
+            let _ = fs::remove_file(work_dir.join(if ext == "png" { "sample-capture.bmp" } else { "sample-capture.png" }));
+            let path = work_dir.join(format!("sample-capture.{}", ext));
+            fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+            sample_log(&log_path, &mut events, format!("capture saved: {} (hwnd={})", path.display(), hwnd));
+            Some(SampleCapture { format: fmt, width: w as u64, height: h as u64, bytes: bytes.len(), sha256: crate::util::sha256_hex(&bytes), path: path.to_string_lossy().to_string() })
+        }
+        Err(e) => { sample_log(&log_path, &mut events, format!("all capture attempts failed: {}", e)); None }
+    };
+    let status = if capture.is_some() && launched_pid.is_some() { "captured" } else if capture.is_some() { "captured_no_process_match" } else if launched_pid.is_some() { "collected_gui_only" } else { "sample_not_detected" };
+    session.shutdown();
+    let (sample_file, sample_sha256) = sample_info.map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or_default();
+    let report = SampleLoopReport {
+        schema_version: 1, sample_command: typed_command, sample_file, sample_sha256, injection: injection.to_string(),
+        guest_os, guest_arch, accelerator: accel.into(), status: status.into(),
+        launched_pid, launched_name, new_processes, sample_windows, capture, events,
+        report_path: report_path.to_string_lossy().to_string(), log_path: log_path.to_string_lossy().to_string(), finished_at: now_iso(),
+    };
+    let _ = fs::write(&report_path, serde_json::to_string_pretty(&report).unwrap_or_default());
+    Ok(report)
+}
+
+/// Boot a Windows/Linux full-disk guest image and verify the agent via ping + sysinfo.
+pub fn run_guest_image_probe(image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration) -> Result<GuestSelfTestReport, String> {
+    if !image.is_file() { return Err(format!("guest image not found: {}", image.display())); }
+    fs::create_dir_all(work_dir).map_err(|e| e.to_string())?;
+    let qemu_log = work_dir.join("qemu-image-probe.log");
+    let prog = work_dir.join("progress.log");
+    let _ = fs::write(&prog, format!("[{}] start_image begin image={} accel={}\n", now_iso(), image.display(), accel));
+    let mut session = match GuestSession::start_image(image, None, &qemu_log, accel, memory_mb, boot_timeout) { Ok(x) => { let _ = fs::write(&prog, format!("[{}] start_image ready (agent handshake)\n", now_iso())); x }, Err(e) => { let _ = fs::write(&prog, format!("[{}] start_image FAILED: {}\n", now_iso(), e)); return Err(e); } };
+    let mut steps = Vec::new();
+    let mut guest_os = String::new(); let mut guest_arch = String::new(); let mut kernel_rel = String::new(); let mut protocol = 0u32;
+    let t = Instant::now();
+    match session.ping() { Ok(_) => steps.push(step("guest.ping", "Guest Agent ping over QEMU serial", "passed", "pong=true", t)), Err(e) => steps.push(step("guest.ping", "Guest Agent ping over QEMU serial", "failed", e, t)) }
+    let t = Instant::now();
+    match session.request("sysinfo", serde_json::json!({})) {
+        Ok(v) => {
+            guest_os = v.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            guest_arch = v.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            kernel_rel = v.get("kernel").and_then(|x| x.as_str()).unwrap_or("?").to_string();
+            protocol = v.get("protocol").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
+            let ok = !guest_os.is_empty();
+            steps.push(step("guest.sysinfo", "Guest OS / arch", if ok { "passed" } else { "failed" }, format!("os={} arch={} kernel={} protocol={}", guest_os, guest_arch, kernel_rel, protocol), t));
+        }
+        Err(e) => steps.push(step("guest.sysinfo", "Guest OS / arch", "failed", e, t)),
+    }
+    // Windows guest capability probes (real guest-side Win32 operations via serial agent contract).
+    if guest_os == "windows" {
+        let t = Instant::now();
+        match session.request("proc_list", serde_json::json!({"limit": 300})) {
+            Ok(v) => { let n = v.get("count").and_then(|x| x.as_u64()).unwrap_or(0); steps.push(step("windows.proc_list", "Win32 Toolhelp process inventory", if n > 0 { "passed" } else { "failed" }, format!("processes={}", n), t)); }
+            Err(e) => steps.push(step("windows.proc_list", "Win32 Toolhelp process inventory", "failed", e, t)),
+        }
+        let t = Instant::now();
+        match session.request("module_list", serde_json::json!({"limit": 128})) {
+            Ok(v) => { let n = v.get("count").and_then(|x| x.as_u64()).unwrap_or(0); let pid = v.get("pid").and_then(|x| x.as_u64()).unwrap_or(0); steps.push(step("windows.module_list", "Win32 Toolhelp module inventory (agent process)", if n > 0 { "passed" } else { "failed" }, format!("pid={} modules={}", pid, n), t)); }
+            Err(e) => steps.push(step("windows.module_list", "Win32 Toolhelp module inventory (agent process)", "failed", e, t)),
+        }
+        let t = Instant::now();
+        match session.request("window_list", serde_json::json!({})) {
+            Ok(v) => { let n = v.get("count").and_then(|x| x.as_u64()).unwrap_or(0); steps.push(step("windows.window_list", "Win32 EnumWindows GUI inventory", "passed", format!("windows={}", n), t)); }
+            Err(e) => steps.push(step("windows.window_list", "Win32 EnumWindows GUI inventory", "failed", e, t)),
+        }
+        let t = Instant::now();
+        match session.request("screen_capture", serde_json::json!({"hwnd": 0})) {
+            Ok(v) => {
+                let fmt = v.get("format").and_then(|x| x.as_str()).unwrap_or("unknown").to_string();
+                let w = v.get("width").and_then(|x| x.as_u64()).unwrap_or(0); let h = v.get("height").and_then(|x| x.as_u64()).unwrap_or(0);
+                let b64 = v.get("base64").and_then(|x| x.as_str()).unwrap_or("");
+                match b64_decode(b64) {
+                    Ok(bytes) if bytes.len() > 64 => {
+                        let path = work_dir.join(format!("guest-screen.{}", if fmt == "png" { "png" } else { "bmp" }));
+                        match fs::write(&path, &bytes) {
+                            Ok(_) => steps.push(step("windows.screen_capture", "Win32 GDI screen capture inside guest", if w >= 640 && h >= 480 { "passed" } else { "failed" }, format!("{}x{} {} bytes -> {}", w, h, bytes.len(), path.display()), t)),
+                            Err(e) => steps.push(step("windows.screen_capture", "Win32 GDI screen capture inside guest", "failed", format!("write capture: {}", e), t)),
+                        }
+                    }
+                    Ok(bytes) => steps.push(step("windows.screen_capture", "Win32 GDI screen capture inside guest", "failed", format!("decoded image too small: {} bytes", bytes.len()), t)),
+                    Err(e) => steps.push(step("windows.screen_capture", "Win32 GDI screen capture inside guest", "failed", e, t)),
+                }
+            }
+            Err(e) => steps.push(step("windows.screen_capture", "Win32 GDI screen capture inside guest", "failed", e, t)),
+        }
+    }
+    let _ = fs::write(&prog, format!("[{}] steps done total={} failed={}\n", now_iso(), steps.len(), steps.iter().filter(|s| s.status != "passed").count()));
+    let boot_tail: Vec<String> = session.boot_log.iter().rev().take(12).cloned().collect::<Vec<_>>().into_iter().rev().collect();
+    session.shutdown();
+    let _ = fs::write(&prog, format!("[{}] shutdown complete\n", now_iso()));
+    let any_failed = steps.iter().any(|s| s.status != "passed");
+    let fail_why = steps.iter().find(|x| x.status != "passed").map(|x| format!("{}: {}", x.id, x.detail)).unwrap_or_default();
+    let report = GuestSelfTestReport {
+        overall: if any_failed { "failed".into() } else { "passed".into() }, backend: "qemu".into(), accelerator: accel.into(),
+        guest_os, guest_arch, kernel: kernel_rel, protocol, snapshot_rollback_verified: false, snapshots: String::new(),
+        steps, boot_log_tail: boot_tail, qemu_log: qemu_log.to_string_lossy().to_string(), finished_at: now_iso(),
+    };
+    let _ = fs::write(work_dir.join("report.json"), serde_json::to_string_pretty(&report).unwrap_or_default());
+    if any_failed { Err(format!("guest image agent probe failed ({}); log={}", fail_why, qemu_log.display())) } else { Ok(report) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initramfs_is_valid_newc_cpio() {
+        let img = build_initramfs(b"\x7fELF-test-agent");
+        assert!(img.starts_with(b"070701"));
+        assert!(img.windows(10).any(|w| w == b"TRAILER!!!"));
+        assert_eq!(img.len() % 512, 0);
+        assert!(img.windows(4).any(|w| w == b"init"));
+        assert!(img.windows(11).any(|w| w == b"dev/console"));
+    }
+}

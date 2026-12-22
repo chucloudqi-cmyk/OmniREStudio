@@ -1,0 +1,25 @@
+pub mod util;
+pub mod ir;
+pub mod toolpack;
+pub mod router;
+pub mod evidence;
+pub mod broker;
+pub mod agent;
+pub mod model;
+pub mod pipeline;
+pub mod analysis;
+pub mod guest_runner;
+pub mod knowledge;
+pub mod testrun;
+pub mod reconstruction;
+pub mod assistant;
+pub mod model_deploy;
+pub mod selfrepair;
+
+pub const PRODUCT: &str = "OmniRE Studio";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const RULES_VERSION: &str = "2026.12.22.r1";
+
+pub mod sample_disk;
+
+pub mod frida_bridge;

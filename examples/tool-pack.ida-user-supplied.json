@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "toolPackId": "user.hexrays.ida-adapter",
+  "name": "IDA Pro / IDA Free — user-supplied adapter",
+  "version": "1.0.0",
+  "description": "Adapter-only pack for a user-installed IDA. Contains no Hex-Rays binaries. Uses the official headless idat64 and IDAPython scripting interface; license validation stays inside the tool.",
+  "publisher": {
+    "id": "local-user",
+    "displayName": "Local user"
+  },
+  "distributionClass": "user-supplied",
+  "redistributionAllowed": false,
+  "license": {
+    "spdx": "LicenseRef-HexRays-IDA",
+    "name": "User-provided IDA license",
+    "acceptanceRequired": true,
+    "licenseRef": "user-attested"
+  },
+  "guestCompatibility": {
+    "os": "windows-x64",
+    "minBuild": 19041,
+    "arch": "x64"
+  },
+  "capabilities": [
+    {
+      "id": "decompile",
+      "inputKinds": [
+        "pe",
+        "elf"
+      ],
+      "outputSchemas": [
+        "decompiled-function/v1",
+        "function-semantics/v1"
+      ],
+      "costHint": "medium"
+    },
+    {
+      "id": "disassemble",
+      "inputKinds": [
+        "pe",
+        "elf"
+      ],
+      "outputSchemas": [
+        "disassembly/v1"
+      ],
+      "costHint": "medium"
+    }
+  ],
+  "entrypoints": {
+    "decompile": {
+      "argv": [
+        "{toolHome}/idat64.exe",
+        "-A",
+        "-S{adapter}/idapython_export.py",
+        "{samplePath}"
+      ],
+      "timeoutMs": 300000,
+      "shell": false,
+      "requiresUserInstalledPath": "{toolHome}"
+    }
+  },
+  "permissions": [
+    "sample.read",
+    "fs.guest.write"
+  ],
+  "artifacts": [
+    {
+      "kind": "decompiled-function",
+      "mime": "application/json",
+      "schemaRef": "decompiled-function/v1",
+      "maxBytes": 67108864
+    }
+  ],
+  "healthCheck": {
+    "command": "{toolHome}/idat64.exe",
+    "args": [
+      "-v"
+    ],
+    "expectRegex": "IDA",
+    "timeoutMs": 10000
+  },
+  "limits": {
+    "maxOutputBytes": 134217728,
+    "maxMemoryMb": 2048,
+    "timeoutMs": 300000,
+    "maxProcesses": 2
+  },
+  "adapter": {
+    "kind": "python-api-bridge",
+    "protocolVersion": 1
+  }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "studio-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fatfs = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+goblin.workspace = true
+regex.workspace = true
+studio-guest = { path = "../studio-guest" }

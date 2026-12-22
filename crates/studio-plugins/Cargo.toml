@@ -1,0 +1,22 @@
+[package]
+name = "studio-plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "static-disasm"
+path = "src/bin/static-disasm.rs"
+
+[[bin]]
+name = "diff-verify"
+path = "src/bin/diff-verify.rs"
+
+[dependencies]
+studio-core = { path = "../studio-core" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+goblin.workspace = true
+iced-x86 = "1.21"
