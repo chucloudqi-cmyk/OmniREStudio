@@ -271,6 +271,14 @@ fn load_guest_sample(data_dir: &Path) -> (Option<serde_json::Value>, Option<egui
     (Some(rep), img)
 }
 
+fn read_runtime_doc(rel: &str, fallback: &str) -> String {
+    let mut bases: Vec<std::path::PathBuf> = Vec::new();
+    if let Ok(cwd) = std::env::current_dir() { bases.push(cwd); }
+    if let Ok(exe) = std::env::current_exe() { if let Some(dir) = exe.parent() { bases.push(dir.to_path_buf()); } }
+    for base in bases { if let Ok(text) = fs::read_to_string(base.join(rel)) { return text; } }
+    fallback.to_string()
+}
+
 fn install_fonts_and_style(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     for candidate in ["C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/msyh.ttc"] {
@@ -2840,14 +2848,14 @@ SECURITY & COMPLIANCE
                     let (title, content) = match self.docs_tab {
                         DocsTab::Report => {
                             let p = ir.map(|i| self.data_dir.join("sessions").join(&i.analysis_id).join("report.md")).filter(|p| p.is_file());
-                            let content = p.and_then(|p| fs::read_to_string(p).ok()).unwrap_or_else(|| include_str!("../../../docs/evidence/PrivateSample-static-report.md").to_string());
+                            let content = p.and_then(|p| fs::read_to_string(p).ok()).unwrap_or_else(|| read_runtime_doc("docs/evidence/static-report.md", "Static analysis report is not included in this source checkout. Run a static analysis to generate one."));
                             ("report.md".to_string(), content)
                         }
                         DocsTab::IrJson => {
                             let p = ir.map(|i| self.data_dir.join("sessions").join(&i.analysis_id).join("analysis-ir.json")).filter(|p| p.is_file());
                             ("analysis-ir.json".to_string(), p.and_then(|p| fs::read_to_string(p).ok()).unwrap_or_else(|| "// No Analysis IR yet".into()))
                         }
-                        DocsTab::BuildInfo => ("build-info.json".to_string(), include_str!("../../../docs/build-info.json").to_string()),
+                        DocsTab::BuildInfo => ("build-info.json".to_string(), read_runtime_doc("docs/build-info.json", "{\n  \"note\": \"build-info.json is generated in a local release bundle\"\n}")),
                         _ => {
                             let p = ir.map(|i| self.data_dir.join("sessions").join(&i.analysis_id).join("report.md")).filter(|p| p.is_file());
                             ("report.md".to_string(), p.and_then(|p| fs::read_to_string(p).ok()).unwrap_or_else(|| "# No report yet
