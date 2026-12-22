@@ -197,21 +197,21 @@ mod tests {
     fn builtin_corpus_has_core_domains_and_ai_method() {
         let kb = builtin_kb();
         assert!(kb.entries.len() >= 60, "expected comprehensive seed corpus, got {}", kb.entries.len());
-        assert!(!search_kb(&kb, "AI 逆向提炼").is_empty());
-        assert!(!search_kb(&kb, "x86 汇编").is_empty());
+        assert!(!search_kb(&kb, "AI RE Refinement").is_empty());
+        assert!(!search_kb(&kb, "x86/x64 Assembly").is_empty());
         assert!(!search_kb(&kb, "Frida API Hook").is_empty());
-        assert!(!search_kb(&kb, "Dock_64 Steam").is_empty());
+        assert!(!search_kb(&kb, "PrivateSample Steam").is_empty());
         assert!(!search_kb(&kb, "01-targets").is_empty());
     }
     #[test]
     fn verified_behavior_ingestion_creates_reusable_entry() {
         let dir = std::env::temp_dir().join(format!("omnire_kb_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        let rep = SampleLoopReport { schema_version: 1, sample_command: "d:\\dock_64.exe".into(), sample_file: "Dock_64.exe".into(), sample_sha256: "b6dd1029".into(), injection: "scratch FAT32".into(), guest_os: "windows".into(), guest_arch: "x86_64".into(), accelerator: "whpx".into(), status: "captured".into(), launched_pid: Some(5328), launched_name: "Dock_64.exe".into(), new_processes: vec![], sample_windows: vec![serde_json::json!({"class":"DXWindows","visible":true,"rect":[342,244,682,524],"title":""})], capture: Some(SampleCapture { format: "bmp".into(), width: 1024, height: 768, bytes: 3145782, sha256: "32786891".into(), path: "capture.bmp".into() }), events: vec!["guest agent ready".into()], report_path: "sample-loop-report.json".into(), log_path: "sample-loop.log".into(), finished_at: "now".into() };
+        let rep = SampleLoopReport { schema_version: 1, sample_command: "d:\\private_sample.exe".into(), sample_file: "private-sample.exe".into(), sample_sha256: "b6dd1029".into(), injection: "scratch FAT32".into(), guest_os: "windows".into(), guest_arch: "x86_64".into(), accelerator: "whpx".into(), status: "captured".into(), launched_pid: Some(5328), launched_name: "private-sample.exe".into(), new_processes: vec![], sample_windows: vec![serde_json::json!({"class":"DXWindows","visible":true,"rect":[342,244,682,524],"title":""})], capture: Some(SampleCapture { format: "bmp".into(), width: 1024, height: 768, bytes: 3145782, sha256: "32786891".into(), path: "capture.bmp".into() }), events: vec!["guest agent ready".into()], report_path: "sample-loop-report.json".into(), log_path: "sample-loop.log".into(), finished_at: "now".into() };
         let e = record_verified_behavior(&dir, &rep).expect("record verified behavior");
         assert_eq!(e.kind, "verified-behavior");
         assert_eq!(e.trust, "guest-observed");
-        assert!(e.summary.contains("Dock_64.exe"));
+        assert!(e.summary.contains("private-sample.exe"));
         let kb = load_kb(&dir);
         assert!(kb.entries.iter().any(|x| x.key == e.key));
         let _ = fs::remove_dir_all(&dir);

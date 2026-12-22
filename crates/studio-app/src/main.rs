@@ -83,7 +83,7 @@ fn run_self_test(data_dir: &Path) -> Result<String, String> {
     let summary = analyze_target(&req)?;
     if !Path::new(&summary.report_path).exists() || !Path::new(&summary.ir_path).exists() { return Err("analysis artifacts missing".into()); }
     let ir: AnalysisIR = serde_json::from_str(&fs::read_to_string(&summary.ir_path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    if ir.claims.is_empty() || !ir.unknowns.iter().any(|u| u.question.contains("动态行为未观测")) { return Err("expected static claims and dynamic-unobserved unknown".into()); }
+    if ir.claims.is_empty() || !ir.unknowns.iter().any(|u| u.question.contains("Dynamic behavior not observed")) { return Err("expected static claims and dynamic-unobserved unknown".into()); }
     if serde_json::to_string(&ir).unwrap_or_default().contains("secret") { return Err("raw query token leaked into IR".into()); }
     let _ = writeln!(out, "[ok] static analysis: id={} claims={} evidence={} unknowns={}", summary.analysis_id, summary.claims, summary.evidence, summary.unknowns);
     let _ = writeln!(out, "[ok] report={}", summary.report_path);

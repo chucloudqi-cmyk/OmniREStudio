@@ -80,7 +80,7 @@ pub fn run_model_pipeline<F: Fn(&str, &str, &str)>(
         prev = rendered.chars().take(800).collect();
     }
     ir.add_unknown(
-        "模型角色流水线输出均为 ModelInferred advisory（Planner / Static Analyst / Reviewer / Spec Writer），未经独立动态实验确认，不得当作 Confirmed 结论",
+        "Model role pipeline outputs are ModelInferred advisory only (Planner / Static Analyst / Reviewer / Spec Writer); without independent dynamic confirmation they must not be treated as Confirmed conclusions",
         &format!("model role evidence: {}", outputs.iter().map(|o| format!("{}:{}", o.role_id, if o.valid_json { "json" } else { "text" })).collect::<Vec<_>>().join(", ")),
         "medium",
         &[],

@@ -4,305 +4,305 @@
   "entries": [
     {
       "key": "seed:ai:extract-surface",
-      "title": "AI 逆向提炼 · 剥离表层现象",
+      "title": "AI RE Refinement - Strip Surface Phenomena",
       "category": "methodology",
       "kind": "seed",
-      "summary": "从具体案件/样本中先剥离表层现象（文件名、单一字符串、偶然 UI 文案、特定战役细节），只保留可迁移的问题结构。",
-      "details": "步骤：1) 用一句话描述案件表象；2) 标注哪些细节只属于该样本（可丢弃）；3) 抽象出输入/边界/约束/目标四元组；4) 把样本名替换为“未知二进制/未知协议”检查推理是否仍成立。正例：把“许可证校验导致主功能不可用”抽象为“运行时授权前置门控”。",
+      "summary": "Remove case-specific surface details (file names, one-off strings, incidental UI copy, a single campaign) and keep only the transferable problem structure.",
+      "details": "Steps: 1) describe the case's surface in one sentence; 2) mark details unique to this sample (drop them); 3) abstract input/boundary/constraint/goal; 4) replace the sample name with unknown binary/protocol and re-check reasoning. Example: abstract a license check blocking the main feature into a runtime authorization gate.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "方法论",
-        "抽象",
-        "AI逆向提炼"
+        "methodology",
+        "abstraction",
+        "AI refinement"
       ]
     },
     {
       "key": "seed:ai:underlying-logic",
-      "title": "AI 逆向提炼 · 提取底层逻辑",
+      "title": "AI RE Refinement - Extract Underlying Logic",
       "category": "methodology",
       "kind": "seed",
-      "summary": "追问“为什么能赢/为什么这样思考”：把有效分析动作还原为证据链、假设检验与失败排除过程。",
-      "details": "对每个关键结论写出：观察 O → 假设 H → 验证 V → 排除的替代解释 A。记录为何选择该 API/节区/字符串、为何排除误报；把“猜的”和“证据支持的”分开；模型只输出 ModelInferred 时必须说明推理链与不确定性。",
+      "summary": "Ask why the approach works and why it was chosen: reduce effective analysis moves to evidence chains, hypothesis tests and eliminated alternatives.",
+      "details": "For every key conclusion write: Observation O -> Hypothesis H -> Verification V -> Alternatives rejected A. Record why that API/section/string was chosen and why false positives were rejected. Separate guesses from evidence-backed claims; label ModelInferred outputs with uncertainty.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "方法论",
-        "推理链",
-        "证据"
+        "methodology",
+        "reasoning",
+        "evidence"
       ]
     },
     {
       "key": "seed:ai:mental-model",
-      "title": "AI 逆向提炼 · 构建心智模型",
+      "title": "AI RE Refinement - Build a Mental Model",
       "category": "methodology",
       "kind": "seed",
-      "summary": "把多例底层逻辑合并为可复用的心智模型：攻击面/信任边界、数据流、控制流、状态机、资源生命周期五类模型。",
-      "details": "为每类模型维护最小表示：信任边界图（谁信任谁）、数据流图（输入→解析→校验→使用）、控制流骨架（入口/分发/循环）、状态机（授权/初始化/会话）、资源图（文件/注册表/网络/内存）。新样本先匹配模型再填细节。",
+      "summary": "Merge underlying logic across cases into reusable mental models: trust boundaries, data flow, control flow, state machines and resource lifecycle.",
+      "details": "Minimal representations: trust-boundary graph (who trusts whom), data-flow graph (input -> parse -> validate -> use), control-flow skeleton (entry/dispatch/loops), state machine (auth/init/session), resource graph (file/registry/network/memory). Match models before details.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "方法论",
-        "心智模型",
-        "建模"
+        "methodology",
+        "mental model",
+        "modeling"
       ]
     },
     {
       "key": "seed:ai:reusable-formula",
-      "title": "AI 逆向提炼 · 可复用思维公式",
+      "title": "AI RE Refinement - Reusable Thinking Formula",
       "category": "methodology",
       "kind": "seed",
-      "summary": "将心智模型固化为公式：目标 → 可观测面 → 区分性证据 → 验证动作 → 置信升级条件。",
-      "details": "模板：若目标是 G，则先找可观测面 S；选择能区分假设 H1/H2 的最小证据 E；用隔离环境动作 V 验证；满足条件 C 才将状态从 Detected 升为 Confirmed。禁止把 NotObserved 当未实现，禁止无证据升级。",
+      "summary": "Turn mental models into a formula: goal -> observable surface -> discriminating evidence -> verification action -> confidence upgrade condition.",
+      "details": "Template: for goal G find observable surface S; choose minimal evidence E separating H1/H2; verify with isolated action V; only promote state from Detected to Confirmed when condition C holds. Never treat NotObserved as unimplemented; never upgrade without evidence.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "方法论",
-        "思维公式",
-        "置信度"
+        "methodology",
+        "formula",
+        "confidence"
       ]
     },
     {
       "key": "seed:ai:transfer-loop",
-      "title": "AI 逆向提炼 · 跨样本迁移回环",
+      "title": "AI RE Refinement - Cross-Sample Transfer Loop",
       "category": "methodology",
       "kind": "seed",
-      "summary": "把已验证行为沉淀到 01-targets/02-algorithms/03-hooks-patches/04-tooling/05-templates，下一次分析优先检索复用。",
-      "details": "闭环：采集真实证据 → 生成 Verified Behavior 条目（样本哈希+工件哈希+参数）→ 抽象为算法/模式 → 编写 Hook/脚本 → 复用模板 → 新样本验证并回写观察次数；模型回答先检索本地知识库，再指出知识边界。",
+      "summary": "Store verified behavior under 01-targets/02-algorithms/03-hooks-patches/04-tooling/05-templates and retrieve it first on the next analysis.",
+      "details": "Loop: capture real evidence -> create a Verified Behavior entry (sample hash + artifact hash + arguments) -> abstract pattern/algorithm -> write hook/script -> reuse template -> validate on a new sample and record more observations. Retrieve local KB before answering and state knowledge boundaries.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "方法论",
-        "迁移",
+        "methodology",
+        "transfer",
         "Verified Behavior"
       ]
     },
     {
       "key": "seed:layout:01-targets",
-      "title": "知识库目录 01-targets/",
+      "title": "Knowledge Layout - 01-targets/",
       "category": "knowledge-layout",
       "kind": "seed",
-      "summary": "维护样本/目标档案：SHA-256、版本、编译器/加壳/混淆指纹、平台、依赖、核心结论与证据链接。",
-      "details": "每目标至少包含：标识与哈希、格式/架构、导入与依赖、字符串/URL/注册表线索、静态结论（Detected）、动态观测（Observed）、已确认行为（Confirmed）及证据路径；避免把推测写成事实。",
+      "summary": "Maintain target/sample profiles: SHA-256, version, compiler/packer/obfuscation fingerprints, platform, dependencies and linked evidence.",
+      "details": "Each profile contains: identity and hash, format/arch, imports/dependencies, strings/URLs/registry clues, static Detected findings, dynamic Observed findings, Confirmed behavior and evidence paths. Never present speculation as fact.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "目录",
-        "目标档案"
+        "layout",
+        "target profile"
       ]
     },
     {
       "key": "seed:layout:02-algorithms",
-      "title": "知识库目录 02-algorithms/",
+      "title": "Knowledge Layout - 02-algorithms/",
       "category": "knowledge-layout",
       "kind": "seed",
-      "summary": "沉淀加密/签名/序列化/哈希/压缩算法笔记、常量表、识别特征与可复现还原脚本。",
-      "details": "记录算法族、模式（ECB/CBC/CTR/GCM）、密钥派生、IV/nonce 来源、魔数/S-box/多项式常量、样本定位与离线验证向量；脚本只处理样本数据，不在宿主执行目标。",
+      "summary": "Capture crypto/signature/serialization/hash/compression notes, constants, signatures and reproducible recovery scripts.",
+      "details": "Record algorithm family, mode (ECB/CBC/CTR/GCM), key derivation, IV/nonce source, magic/S-box/polynomial constants, sample offsets and offline test vectors. Scripts process sample data only; never execute targets on the host.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "目录",
-        "算法"
+        "layout",
+        "algorithms"
       ]
     },
     {
       "key": "seed:layout:03-hooks-patches",
-      "title": "知识库目录 03-hooks-patches/",
+      "title": "Knowledge Layout - 03-hooks-patches/",
       "category": "knowledge-layout",
       "kind": "seed",
-      "summary": "保存 Frida/Xposed/Ghidra Hook 脚本、补环境片段、Patch 记录与复现条件（版本、偏移、哈希、触发路径）。",
-      "details": "每条 Hook 写明目标模块/导出、参数读取方式、线程与调用频率、预期副作用、是否只读观测；Patch 仅作记录或隔离副本实验，不在宿主修改原始样本。",
+      "summary": "Store Frida/Xposed/Ghidra hooks, environment shims, patch records and reproduction conditions (version, offset, hash, trigger path).",
+      "details": "Each hook states target module/export, argument readers, thread/frequency, expected side effects and read-only status. Patches are recorded or tested only on isolated copies; never modify original samples on the host.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "目录",
-        "Hook",
-        "Patch"
+        "layout",
+        "hooks",
+        "patches"
       ]
     },
     {
       "key": "seed:layout:04-tooling",
-      "title": "知识库目录 04-tooling/",
+      "title": "Knowledge Layout - 04-tooling/",
       "category": "knowledge-layout",
       "kind": "seed",
-      "summary": "整理 IDA/Ghidra/Radare2 脚本、MCP 配置、调试器与虚拟机环境踩坑清单。",
-      "details": "区分开源工具与商业工具许可；记录版本、命令模板、脚本输入输出、离线导入流程与已知失败模式；商业工具不随包分发。",
+      "summary": "Collect IDA/Ghidra/Radare2 scripts, MCP configurations, debugger notes and VM/environment pitfalls.",
+      "details": "Separate open-source and commercial licenses; record tool versions, command templates, inputs/outputs, offline import steps and known failure modes. Commercial tools are never redistributed.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "目录",
-        "工具链"
+        "layout",
+        "tooling"
       ]
     },
     {
       "key": "seed:layout:05-templates",
-      "title": "知识库目录 05-templates/",
+      "title": "Knowledge Layout - 05-templates/",
       "category": "knowledge-layout",
       "kind": "seed",
-      "summary": "提供分析报告模板、漏洞报告、协议字段表与证据链对照表。",
-      "details": "模板包含：样本元数据、执行摘要、证据状态表（Detected/Observed/Confirmed/NotObserved）、方法与限制、复现步骤、哈希与工件路径、合规声明。",
+      "summary": "Provide analysis report, vulnerability report, protocol field table and evidence-chain templates.",
+      "details": "Templates include scope/authorization, sample metadata, executive summary, evidence state table (Detected/Observed/Confirmed/NotObserved), method and limitations, reproduction steps, hashes/evidence paths and compliance statement.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "目录",
-        "模板"
+        "layout",
+        "templates"
       ]
     },
     {
       "key": "seed:repo:ai-reverse-toolkit",
-      "title": "参考仓库 · zhizhuodemao/ai-reverse-toolkit",
+      "title": "Reference Repo - zhizhuodemao/ai-reverse-toolkit",
       "category": "source-architecture",
       "kind": "seed",
-      "summary": "AI 辅助逆向工具集参考：面向样本/算法/Hook/工具/模板的结构化沉淀与 Agent 工作流。",
-      "details": "来源：https://github.com/zhizhuodemao/ai-reverse-toolkit 。借鉴其目录化沉淀（01-targets..05-templates）与可复用工作流；仅作方法参考，不直接复制未核验代码，遵循其许可证。",
+      "summary": "AI-assisted reverse-engineering toolkit reference for structured sample/algorithm/hook/tool/template knowledge and agent workflows.",
+      "details": "Source: https://github.com/zhizhuodemao/ai-reverse-toolkit . Borrows the 01-targets..05-templates layout and reusable workflow concepts; method reference only, do not copy unverified code; follow its license.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "参考仓库",
-        "方法论"
+        "reference repo",
+        "methodology"
       ]
     },
     {
       "key": "seed:repo:awesome-rea",
-      "title": "参考仓库 · reacher-z/Awesome-REA",
+      "title": "Reference Repo - reacher-z/Awesome-REA",
       "category": "source-architecture",
       "kind": "seed",
-      "summary": "逆向工程 Awesome 资源索引参考：工具、教程、平台与学习路径聚合。",
-      "details": "来源：https://github.com/reacher-z/Awesome-REA 。用于扩展工具选型与学习清单；外部链接内容需离线核验与许可证确认后使用。",
+      "summary": "Curated reverse-engineering resource index: tools, tutorials, platforms and learning paths.",
+      "details": "Source: https://github.com/reacher-z/Awesome-REA . Used to expand tool selection and study lists; verify external links offline and confirm licenses before use.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "参考仓库",
-        "资源索引"
+        "reference repo",
+        "resource index"
       ]
     },
     {
       "key": "seed:asm:x86-x64",
-      "title": "x86 / x64 汇编与调用约定",
+      "title": "x86/x64 Assembly and Calling Conventions",
       "category": "foundations:assembly",
       "kind": "seed",
-      "summary": "通用寄存器、寻址、栈帧、标志位；Windows x64（RCX/RDX/R8/R9 + 32B shadow space）与 SysV AMD64（RDI/RSI/RDX/RCX/R8/R9）、x86 stdcall/cdecl/thiscall/fastcall。",
-      "details": "读函数先识别 prologue/epilogue、参数来源与返回值（RAX/EAX/EDX）、栈对齐与清理方；区分间接调用 [reg+off]、vtable、IAT 与 PLT；x86 的 FS:[0x30] 为 PEB，x64 为 GS:[0x60]。",
+      "summary": "Registers, addressing, stack frames, flags; Windows x64 (RCX/RDX/R8/R9 + 32-byte shadow space), SysV AMD64 (RDI/RSI/RDX/RCX/R8/R9) and x86 stdcall/cdecl/thiscall/fastcall.",
+      "details": "Identify prologue/epilogue, argument sources and return values (RAX/EAX/EDX), stack alignment/cleanup; distinguish indirect calls [reg+off], vtables, IAT and PLT; FS:[0x30] is PEB on x86, GS:[0x60] on x64.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "汇编",
+        "assembly",
         "x86",
         "ABI"
       ]
     },
     {
       "key": "seed:asm:arm-aarch64",
-      "title": "ARM / AArch64 汇编与 AAPCS",
+      "title": "ARM/AArch64 Assembly and AAPCS",
       "category": "foundations:assembly",
       "kind": "seed",
-      "summary": "ARM32（R0-R3 参数、Thumb 位、LR/PC）与 AArch64（X0-X7 参数、X29 帧指针、X30 LR、SP 对齐、PAC/BTI）。",
-      "details": "识别 PLT/GOT、stp/ldp 保存恢复、条件跳转与 switch 跳表；Apple arm64e 注意 PAC 与指针认证；Android ARM64 注意 JNI 调用与 Bionic 符号。",
+      "summary": "ARM32 (R0-R3 args, Thumb bit, LR/PC) and AArch64 (X0-X7 args, X29 frame pointer, X30 LR, SP alignment, PAC/BTI).",
+      "details": "Identify PLT/GOT, stp/ldp save/restore, conditional branches and switch tables; Apple arm64e PAC/pointer authentication; Android ARM64 JNI conventions and Bionic symbols.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "汇编",
+        "assembly",
         "ARM",
         "AArch64"
       ]
     },
     {
       "key": "seed:asm:mips-riscv",
-      "title": "MIPS / RISC-V 汇编基础",
+      "title": "MIPS/RISC-V Assembly Basics",
       "category": "foundations:assembly",
       "kind": "seed",
-      "summary": "MIPS：延迟槽、$a0-$a3/$v0-$v1、HI/LO、GOT/PLT（$gp/$t9）；RISC-V：RV32/RV64 寄存器约定（a0-a7, ra, sp, gp/tp）与 C 压缩指令。",
-      "details": "MIPS 分支后延迟槽指令必执行；RISC-V 关注 AUIPC+ADDI 地址合成、JAL/JALR、CSR 系统调用；嵌入式固件结合向量表与 MMIO 常量定位外设。",
+      "summary": "MIPS: delay slots, $a0-$a3/$v0-$v1, HI/LO, GOT/PLT ($gp/$t9); RISC-V: RV32/RV64 register conventions (a0-a7, ra, sp, gp/tp) and C extension.",
+      "details": "MIPS delay-slot instruction always executes after a branch; RISC-V address materialization via AUIPC+ADDI, JAL/JALR, CSR syscalls; firmware combines vector tables with MMIO constants.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "汇编",
+        "assembly",
         "MIPS",
         "RISC-V"
       ]
     },
     {
       "key": "seed:mem:c-cpp-layout",
-      "title": "C/C++ 内存布局与对象模型",
+      "title": "C/C++ Memory Layout and Object Model",
       "category": "foundations:memory",
       "kind": "seed",
-      "summary": "结构体对齐/填充、位域、指针与引用、C++ vtable/vptr、多重/虚继承、RTTI、异常展开（.pdata/.xdata/.eh_frame）与 allocator 元数据。",
-      "details": "从内存访问偏移反推字段：先定指针宽度与对齐，再聚类访问模式；vtable 位于 .rdata 指向函数指针数组；std::string（SSO）与容器布局随实现/版本变化需动态核验。",
+      "summary": "Struct alignment/padding, bitfields, pointers/references, C++ vtable/vptr, multiple/virtual inheritance, RTTI, exception unwinding (.pdata/.xdata/.eh_frame) and allocator metadata.",
+      "details": "Infer fields from memory-access offsets: pointer width/alignment first, then access clustering; vtables live in .rdata as function-pointer arrays; std::string (SSO) and container layouts vary by implementation/version and need dynamic verification.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "内存布局",
+        "memory layout",
         "C++",
         "vtable"
       ]
     },
     {
       "key": "seed:decompile:symbols",
-      "title": "反编译、符号恢复与去优化伪代码",
+      "title": "Decompilation, Symbol Recovery and Pseudo-code",
       "category": "foundations:decompile",
       "kind": "seed",
-      "summary": "使用 Ghidra/IDA/Radare2 反编译时先恢复调用约定、参数个数、类型与符号名；伪代码不是源码，需回到汇编核验边界。",
-      "details": "流程：函数边界/交叉引用 → 导入与常量命名 → 结构体与枚举恢复 → 变量重命名 → 类型传播 → 与汇编/动态 Hook 交叉验证；Ghidra 支持 PDB/DWARF 导入、共享项目与协作元数据。",
+      "summary": "Recover calling conventions, arity, types and symbol names in Ghidra/IDA/Radare2; pseudo-code is not source code and must be checked against assembly boundaries.",
+      "details": "Workflow: function boundaries/xrefs -> name imports/constants -> recover structs/enums -> rename variables -> propagate types -> cross-check assembly and dynamic hooks. Ghidra supports PDB/DWARF import, shared projects and collaboration metadata.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "反编译",
-        "符号",
+        "decompilation",
+        "symbols",
         "Ghidra"
       ]
     },
     {
       "key": "seed:tool:ghidra",
-      "title": "Ghidra 跨架构分析与协作元数据",
+      "title": "Ghidra Cross-Architecture Analysis and Collaboration",
       "category": "foundations:decompile",
       "kind": "seed",
-      "summary": "Ghidra 适合 x86/ARM/MIPS/RISC-V 多架构反编译、脚本（Java/Python）与共享项目，用于离线知识沉淀与跨样本对比。",
-      "details": "通过 PDB/DWARF 导入符号；脚本批量提取导入/函数/字符串/交叉引用；共享项目配合版本控制保存命名/注释/数据类型；反编译结果是分析假设，不替代运行时证据。",
+      "summary": "Ghidra supports x86/ARM/MIPS/RISC-V decompilation, Java/Python scripts and shared projects for offline knowledge and cross-sample comparison.",
+      "details": "Import PDB/DWARF; script import/function/string/xref extraction; use shared projects with version control for names/comments/types. Decompiler output is an analysis hypothesis, not runtime evidence.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Ghidra",
-        "跨架构",
-        "协作"
+        "cross-arch",
+        "collaboration"
       ]
     },
     {
       "key": "seed:pe:headers",
-      "title": "PE/COFF 结构与地址换算",
+      "title": "PE/COFF Headers and Address Translation",
       "category": "binary:pe",
       "kind": "seed",
-      "summary": "DOS/PE 头、COFF 节表、Optional Header（ImageBase、OEP、DataDirectory）、节区权限与 RVA↔VA↔文件偏移。",
-      "details": "解析 DOS e_lfanew→PE、FileHeader→OptionalHeader→SectionTable；识别 .text/.rdata/.data/.rsrc/.reloc/.tls；检查节区熵、虚拟大小与原始大小差异、入口点所在节与加壳特征。",
+      "summary": "DOS/PE headers, COFF section table, Optional Header (ImageBase, OEP, DataDirectory), section permissions and RVA/VA/file-offset conversion.",
+      "details": "Parse e_lfanew -> PE -> FileHeader -> OptionalHeader -> SectionTable; map .text/.rdata/.data/.rsrc/.reloc/.tls; check entropy, virtual vs raw sizes, entry-point section and packer signs.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "PE",
-        "格式",
-        "地址换算"
+        "format",
+        "address translation"
       ]
     },
     {
       "key": "seed:pe:imports-exports",
-      "title": "PE 导入/导出/延迟导入/TLS/资源",
+      "title": "PE Imports/Exports/Delay Imports/TLS/Resources",
       "category": "binary:pe",
       "kind": "seed",
-      "summary": "IAT/ILT、延迟导入、导出表（名称/序号/转发）、TLS 回调、资源、LoadConfig（CFG/安全 Cookie）与异常目录。",
-      "details": "用导入 API 分类生成行为线索（文件/注册表/进程/网络/GUI/加密），但仅为 Detected 假设；动态 Hook 观察真实调用与参数后才能升级。TLS 回调先于入口执行；.NET 看 CLI Header。",
+      "summary": "IAT/ILT, delay imports, export table (names/ordinals/forwarders), TLS callbacks, resources, LoadConfig (CFG/security cookie) and exception directory.",
+      "details": "Classify imported APIs into file/registry/process/network/GUI/crypto clues, but treat them as Detected hypotheses; only dynamic hooks with arguments upgrade behavior. TLS callbacks run before entry; .NET uses CLI header.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "PE",
-        "导入表",
+        "imports",
         "TLS"
       ]
     },
     {
       "key": "seed:pe:dotnet",
-      "title": "PE .NET/CLR 元数据与 CIL",
+      "title": "PE .NET/CLR Metadata and CIL",
       "category": "binary:dotnet",
       "kind": "seed",
-      "summary": "CLI Header、元数据表（TypeDef/MethodDef/MemberRef/UserStrings）、CIL 指令、混淆器（ConfuserEx 等）特征与反编译。",
-      "details": "使用 dnSpy/ILSpy 思路离线分析；关注入口点、反射调用、资源解密、P/Invoke 与原生壳；CIL 可读性强但需运行时验证，不把反编译注释当真实意图。",
+      "summary": "CLI header, metadata tables (TypeDef/MethodDef/MemberRef/UserStrings), CIL instructions, obfuscators (ConfuserEx etc.) and decompilation.",
+      "details": "Use dnSpy/ILSpy-style offline analysis; inspect entry points, reflection, resource decryption, P/Invoke and native packers; readable CIL still needs runtime verification; never treat comments as intent.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -313,26 +313,26 @@
     },
     {
       "key": "seed:elf:structure",
-      "title": "ELF 结构、动态链接与重定位",
+      "title": "ELF Structure, Dynamic Linking and Relocations",
       "category": "binary:elf",
       "kind": "seed",
-      "summary": "ELF Header、Program/Section Headers、.dynamic/.dynsym/.rela.plt/.got/.init_array/.fini_array、符号版本与构建 ID。",
-      "details": "PLT→GOT 间接跳转解析导入函数；RELRO/PIE/NX/Canary 判断；静态链接从 syscall 指令与函数特征切入；strip 后用签名/字符串/调用图恢复。",
+      "summary": "ELF headers, program/section headers, .dynamic/.dynsym/.rela.plt/.got/.init_array/.fini_array, symbol versions and build ID.",
+      "details": "Resolve PLT -> GOT imports; check RELRO/PIE/NX/Canary; static binaries via syscall instructions and function signatures; after stripping recover with signatures, strings and call graphs.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "ELF",
-        "动态链接",
-        "重定位"
+        "dynamic linking",
+        "relocations"
       ]
     },
     {
       "key": "seed:macho:structure",
-      "title": "Mach-O、dyld 与 Apple 安全机制",
+      "title": "Mach-O, dyld and Apple Security",
       "category": "binary:macho",
       "kind": "seed",
-      "summary": "Fat/Universal 头、Load Commands（LC_SEGMENT_64、LC_MAIN、LC_DYLD_INFO、LC_CHAINED_FIXUPS）、符号表、entitlements、代码签名与 PAC。",
-      "details": "分析 Objective-C 元数据类/方法列表与 Swift mangled 符号；注意 hardened runtime、W^X、arm64e PAC 与 dyld shared cache；不绕过 App Store DRM/签名校验。",
+      "summary": "Fat/Universal headers, load commands (LC_SEGMENT_64, LC_MAIN, LC_DYLD_INFO, LC_CHAINED_FIXUPS), symbol tables, entitlements, code signing and PAC.",
+      "details": "Analyze Objective-C metadata and Swift mangled symbols; account for hardened runtime, W^X, arm64e PAC and dyld shared cache; never bypass App Store DRM or signature checks.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -343,11 +343,11 @@
     },
     {
       "key": "seed:android:apk-dex",
-      "title": "Android APK/DEX/AXML/ARSC 与 native SO",
+      "title": "Android APK/DEX/AXML/ARSC and Native SO",
       "category": "mobile:android",
       "kind": "seed",
-      "summary": "APK 是 ZIP：AndroidManifest（AXML）、resources.arsc、classes*.dex、lib/abi/*.so、assets、签名 v1/v2/v3。",
-      "details": "流程：解析 manifest 导出组件/权限/intent-filter → DEX 类/方法/字符串交叉引用 → native SO（JNI_OnLoad、RegisterNatives、Java_*、ARM64/ARM 反汇编）→ 资源字符串；动态用 Frida/Xposed 在授权的测试设备验证。",
+      "summary": "APK is a ZIP containing binary AndroidManifest (AXML), resources.arsc, classes*.dex, lib/<abi>/*.so, assets and v1/v2/v3 signatures.",
+      "details": "Parse exported components/permissions/intent filters -> DEX classes/methods/strings/xrefs -> native SO (JNI_OnLoad, RegisterNatives, Java_* exports, ARM64/ARM disassembly) -> resources. Dynamic tests use Frida/Xposed on authorized devices only.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -359,11 +359,11 @@
     },
     {
       "key": "seed:ios:ipa",
-      "title": "iOS IPA / Mach-O / Objective-C & Swift",
+      "title": "iOS IPA / Mach-O / Objective-C and Swift",
       "category": "mobile:ios",
       "kind": "seed",
-      "summary": "IPA 为 ZIP（Payload/App.app 内 Mach-O、Info.plist、Frameworks、Assets.car、签名）。",
-      "details": "静态：类/方法、Swift demangle、URL Scheme、Keychain/ATS、CocoaPods/SPM 依赖；动态需越狱或重签名测试设备与 Frida；不得绕过 App Store DRM。",
+      "summary": "IPA is a ZIP with Payload/App.app (Mach-O, Info.plist, Frameworks, Assets.car, signature).",
+      "details": "Static: classes/methods, Swift demangle, URL schemes, Keychain/ATS, CocoaPods/SPM dependencies; dynamic needs jailbroken or re-signed test devices with Frida; never bypass App Store DRM.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -374,86 +374,86 @@
     },
     {
       "key": "seed:java:jvm",
-      "title": "Java/JAR/Class 与 JVM 反编译",
+      "title": "Java/JAR/Class and JVM Decompilation",
       "category": "binary:dotnet",
       "kind": "seed",
-      "summary": "Class 文件常量池、字节码指令、JAR manifest、ProGuard/R8 mapping、反编译与动态调试。",
-      "details": "使用 javap/CFR/Fernflower 思路离线阅读；关注反射、动态类加载、自定义 ClassLoader、JNI；Android 侧映射到 DEX/smali 与 ProGuard mapping。",
+      "summary": "Class-file constant pool, bytecode, JAR manifests, ProGuard/R8 mappings and decompilation.",
+      "details": "Use javap/CFR/Fernflower-style offline reading; watch reflection, dynamic class loading, custom ClassLoaders and JNI; map Android side to DEX/smali and ProGuard mappings.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Java",
         "JVM",
-        "反编译"
+        "decompilation"
       ]
     },
     {
       "key": "seed:firmware:embedded",
-      "title": "固件与嵌入式逆向",
+      "title": "Firmware and Embedded Reverse Engineering",
       "category": "binary:firmware",
       "kind": "seed",
-      "summary": "固件镜像识别（binwalk/熵/魔数）、UEFI/BIOS、bootloader、文件系统（SquashFS/JFFS2/UBIFS/FAT）、ARM/RISC-V/MIPS 向量表与 MMIO。",
-      "details": "定位加载基址、中断向量表、串口/Flash 布局；提取 MMIO 常量映射外设；用 QEMU/Unicorn 模拟函数或全系统；注意硬件写保护与安全启动。",
+      "summary": "Firmware image identification (binwalk/entropy/magic), UEFI/BIOS, bootloaders, filesystems (SquashFS/JFFS2/UBIFS/FAT), ARM/RISC-V/MIPS vectors and MMIO.",
+      "details": "Find load base, interrupt vectors, UART/flash layout; map MMIO constants to peripherals; emulate functions or full systems with QEMU/Unicorn; respect hardware write protection and secure boot.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "固件",
-        "嵌入式",
+        "firmware",
+        "embedded",
         "UEFI"
       ]
     },
     {
       "key": "seed:js:ast-deobf",
-      "title": "JS/TS AST 解混淆与静态分析",
+      "title": "JS/TS AST Deobfuscation and Static Analysis",
       "category": "web-js",
       "kind": "seed",
-      "summary": "使用 AST（Babel/oxc/SWC/tree-sitter）而非正则：还原字符串数组、常量折叠、控制流平坦化、死代码与反射调用。",
-      "details": "识别 webpack/browserify/esbuild 模块包装（__webpack_require__）、obfuscator.io 特征、eval/Function/atob/Buffer.from；保持源位置映射，不执行不可信代码；动态验证放进隔离浏览器/Node 沙箱。",
+      "summary": "Use AST parsers (Babel/oxc/SWC/tree-sitter), not regex: recover string arrays, constant folding, control-flow flattening, dead code and reflective calls.",
+      "details": "Recognize webpack/browserify/esbuild wrappers (__webpack_require__), obfuscator.io patterns, eval/Function/atob/Buffer.from; keep source mappings; never execute untrusted code; validate dynamically in an isolated browser/Node sandbox.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "JS",
         "AST",
-        "解混淆"
+        "deobfuscation"
       ]
     },
     {
       "key": "seed:js:sourcemap",
-      "title": "Source Map 还原与打包产物定位",
+      "title": "Source Map Recovery and Bundle Mapping",
       "category": "web-js",
       "kind": "seed",
-      "summary": "Source Map v3（sources/sourcesContent/mappings/names）可把压缩代码映射回原始文件/行/列，即使无 sourcesContent 也可恢复路径与模块边界。",
-      "details": "解析 VLQ mappings，按生成位置二分查找；校验 sourceMappingURL 与文件哈希；缺失映射时结合 chunk/module 关系与字符串交叉引用人工对齐；源映射不证明部署版本真实性。",
+      "summary": "Source Map v3 (sources/sourcesContent/mappings/names) maps minified code to original file/line/column even without sourcesContent.",
+      "details": "Parse VLQ mappings and binary-search generated positions; verify sourceMappingURL and file hashes; when maps are missing align chunks/modules and string xrefs; a source map does not prove deployment authenticity.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Source Map",
-        "前端",
+        "frontend",
         "Webpack"
       ]
     },
     {
       "key": "seed:js:env-shim",
-      "title": "补环境（Browser/Node Shim）与沙箱",
+      "title": "Environment Shims (Browser/Node) and Sandboxing",
       "category": "web-js",
       "kind": "seed",
-      "summary": "逆向浏览器检测/指纹/加密脚本时，在独立 VM/沙箱中补齐最小环境（window/navigator/document/location/crypto/localStorage/timers）。",
-      "details": "原则：先静态列出访问的全局对象与属性 → 用 Proxy 记录访问 → 仅补必要字段并返回样本期望类型 → 在隔离进程/容器运行，禁止宿主执行；记录缺失属性与偏差。",
+      "summary": "For browser-fingerprint or encryption scripts, supply a minimal environment (window/navigator/document/location/crypto/localStorage/timers) inside an isolated VM/sandbox.",
+      "details": "First statically list accessed globals/properties -> log access with Proxy -> provide only required fields with expected types -> run in isolated process/container, never on host; record missing fields and deviations.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "补环境",
-        "沙箱",
-        "前端"
+        "environment shim",
+        "sandbox",
+        "frontend"
       ]
     },
     {
       "key": "seed:wasm:analysis",
-      "title": "WebAssembly 解析与动态联调",
+      "title": "WebAssembly Parsing and Dynamic Analysis",
       "category": "web-js",
       "kind": "seed",
-      "summary": "WASM 模块有 Type/Import/Function/Memory/Table/Global/Export/Code/Data 等 section；可用 wasm2wat/wasm-tools 反编译为 WAT。",
-      "details": "恢复函数索引与导入绑定（env 函数）、线性内存布局、字符串与常量；结合 JS glue 找到实例化与调用入口；动态在隔离浏览器/Node 调试并记录导入/导出调用参数。",
+      "summary": "WASM sections: Type/Import/Function/Memory/Table/Global/Export/Code/Data; decompile to WAT with wasm2wat/wasm-tools.",
+      "details": "Recover function indices, import bindings (env functions), linear memory layout, strings/constants; find instantiation and call entries in JS glue; debug dynamically in isolated browser/Node and record import/export arguments.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -464,328 +464,328 @@
     },
     {
       "key": "seed:protocol:re",
-      "title": "网络协议逆向与抓包联调",
+      "title": "Network Protocol Reverse Engineering and Packet Analysis",
       "category": "protocol",
       "kind": "seed",
-      "summary": "从 PCAP/HAR/代理记录还原协议：识别传输/TLS/HTTP/WebSocket，再提取字段边界、序列化格式（protobuf/JSON/msgpack/自定义二进制）与状态机。",
-      "details": "步骤：抓包→流重组→字段差分（长度/类型/不变量）→构造最小重放→协议状态机→鉴权/签名算法；记录请求响应样本与字段表；抓包证据可能含敏感信息，脱敏后入库。",
+      "summary": "Recover protocols from PCAP/HAR/proxy logs: identify transport/TLS/HTTP/WebSocket, then field boundaries, serialization (protobuf/JSON/msgpack/custom binary) and state machine.",
+      "details": "Capture -> stream reassembly -> field diffing (length/type/invariants) -> minimal replay -> state machine -> auth/signing algorithm; record samples and field tables; redact sensitive capture data before storage.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "协议",
-        "抓包",
+        "protocol",
+        "packet capture",
         "PCAP",
         "HAR"
       ]
     },
     {
       "key": "seed:web:api-security",
-      "title": "Web/API 安全与认证逆向",
+      "title": "Web/API Security and Authentication Analysis",
       "category": "web-js",
       "kind": "seed",
-      "summary": "JWT/OAuth/Session/CORS/CSP/GraphQL/IDOR/SSRF 等常见机制；离线分析前端代码与 API 契约（OpenAPI/GraphQL SDL）。",
-      "details": "检查 JWT header/alg/claims/签名校验、token 刷新与存储、请求签名/时间戳/nonce、GraphQL introspection 与批量查询；只在授权目标上测试，不提供绕过授权或攻击未授权系统的步骤。",
+      "summary": "JWT/OAuth/session/CORS/CSP/GraphQL/IDOR/SSRF mechanisms; offline analysis of frontend code and API contracts (OpenAPI/GraphQL SDL).",
+      "details": "Inspect JWT header/alg/claims/signature checks, token refresh/storage, request signing/timestamp/nonce, GraphQL introspection/batching; test only authorized targets and never provide bypasses or attacks on unauthorized systems.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "Web安全",
+        "web security",
         "API",
         "JWT"
       ]
     },
     {
       "key": "seed:android:hook",
-      "title": "Android Hook 框架（Xposed/Frida）与反插桩检测",
+      "title": "Android Hooking (Xposed/Frida) and Anti-Instrumentation",
       "category": "mobile:android",
       "kind": "seed",
-      "summary": "Xposed/LSPosed 适合 Java 层 Hook；Frida 可 Hook Java（Java.perform）与 native（Interceptor/Stalker）；需识别 Root/越狱、Frida 端口/线程/字符串检测与 SSL Pinning。",
-      "details": "在自有测试设备/模拟器使用；先枚举类/方法/导出，再最小 Hook；native 注意 ABI、strip 与 inline hook；反插桩对抗仅用于授权测试与防御评估，不绕过第三方保护。",
+      "summary": "Xposed/LSPosed for Java hooks; Frida hooks Java (Java.perform) and native code (Interceptor/Stalker); detect root/jailbreak, Frida ports/threads/strings and SSL pinning.",
+      "details": "Use only on owned test devices/emulators; enumerate classes/methods/exports before minimal hooks; native code needs ABI/symbol/inline-hook handling. Anti-instrumentation work is limited to authorized defense assessment and never bypasses third-party protection.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Android",
         "Frida",
         "Xposed",
-        "反插桩"
+        "anti-instrumentation"
       ]
     },
     {
       "key": "seed:ios:hook",
-      "title": "iOS Frida / 动态插桩与校验",
+      "title": "iOS Frida / Dynamic Instrumentation and Checks",
       "category": "mobile:ios",
       "kind": "seed",
-      "summary": "在自有越狱/重签名测试设备上用 Frida Hook Objective-C/Swift 方法与 C 函数，观察参数/返回值调用栈；检测 jailbreak/调试器/Frida 端口。",
-      "details": "处理 Swift demangle、ObjC runtime 消息发送；仅用于自有测试包与授权分析；不得绕过 App Store DRM 或未授权应用保护。",
+      "summary": "Use Frida on owned jailbroken or re-signed test devices to hook Objective-C/Swift methods and C functions and inspect arguments/returns/backtraces; detect jailbreak/debugger/Frida ports.",
+      "details": "Handle Swift demangling and ObjC runtime messaging; use only on owned test packages and authorized analysis; never bypass App Store DRM or third-party protection.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "iOS",
         "Frida",
-        "动态插桩"
+        "instrumentation"
       ]
     },
     {
       "key": "seed:arch:legacy-codebase",
-      "title": "大型历史代码库结构拆解与文档回填",
+      "title": "Legacy Codebase Decomposition and Documentation Backfill",
       "category": "source-architecture",
       "kind": "seed",
-      "summary": "面对无文档/陈旧代码库：先构建依赖图与入口地图，再按模块边界、数据流、构建/部署、配置与环境分层梳理，最后回填 ADR/接口文档。",
-      "details": "步骤：目录与构建清单→模块/包依赖（import/call graph）→公共接口与数据模型→运行时入口与配置→关键路径时序→风险与未知项；每条文档绑定代码位置/提交哈希，区分现状与目标架构。",
+      "summary": "For undocumented/legacy code: build dependency and entry maps, then decompose by module boundaries, data flow, build/deploy, configuration and environment, and backfill ADR/interface docs.",
+      "details": "Steps: directory/build inventory -> module/package dependencies (imports/call graph) -> public interfaces/data models -> runtime entry/config -> critical-path sequence -> risks/unknowns. Bind every doc to code locations/commit hashes; separate current vs target architecture.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "架构逆向",
-        "源码建模",
-        "文档回填"
+        "architecture reverse engineering",
+        "source modeling",
+        "documentation"
       ]
     },
     {
       "key": "seed:arch:model-project",
-      "title": "模型/数据工程结构拆解与接口梳理",
+      "title": "Model/Data Engineering Decomposition and Interface Mapping",
       "category": "source-architecture",
       "kind": "seed",
-      "summary": "对大型模型工程（训练/推理/数据/评估）做结构拆解：配置、数据管道、模型定义、权重/词表、API 服务与部署依赖。",
-      "details": "输出：组件图、配置与超参清单、数据流与工件版本（模型/词表哈希）、接口契约（输入输出/张量形状）、可复现实验步骤、许可证与数据合规说明。",
+      "summary": "Decompose large model projects (training/inference/data/evaluation): configs, data pipelines, model definitions, weights/vocab, API services and deployment dependencies.",
+      "details": "Output: component diagram, config/hyperparameter list, data flow and artifact versions (model/vocab hashes), interface contracts (IO/tensor shapes), reproducible experiment steps, license and data compliance notes.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "模型工程",
-        "接口梳理",
-        "架构"
+        "model engineering",
+        "interfaces",
+        "architecture"
       ]
     },
     {
       "key": "seed:arch:api-contract",
-      "title": "接口契约恢复与 OpenAPI/GraphQL 归档",
+      "title": "API Contract Recovery and OpenAPI/GraphQL Archiving",
       "category": "source-architecture",
       "kind": "seed",
-      "summary": "从代码/抓包/文档恢复接口契约：Method/Path、认证、请求/响应 schema、错误码、分页/幂等与版本策略。",
-      "details": "用 OpenAPI/GraphQL SDL 或字段表记录；标注证据来源（静态/抓包/文档）与覆盖率；版本差分标 Breaking Changes；敏感字段脱敏。",
+      "summary": "Recover API contracts from code/captures/docs: Method/Path, auth, request/response schemas, error codes, pagination/idempotency and versioning.",
+      "details": "Record as OpenAPI/GraphQL SDL or field tables; label evidence source (static/capture/docs) and coverage; mark breaking changes in diffs; redact sensitive fields.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "接口契约",
+        "API contract",
         "OpenAPI",
         "GraphQL"
       ]
     },
     {
       "key": "seed:win:internals",
-      "title": "Windows 进程、模块与 Win32 API 观察面",
+      "title": "Windows Processes, Modules and Win32 Observation Surface",
       "category": "windows-internals",
       "kind": "seed",
-      "summary": "进程/线程/模块、PEB/TEB、句柄、令牌完整性、DLL 搜索顺序、注册表与文件系统、COM、服务/计划任务/WMI。",
-      "details": "逆向优先 Hook 观察：文件（CreateFile/WriteFile）、注册表（RegOpenKeyEx/QueryValue）、动态加载（LoadLibrary/GetProcAddress）、进程（CreateProcess/ShellExecute）、GUI（CreateWindowEx/MessageBox）、网络（WinHttp/WinInet/Winsock）。",
+      "summary": "Processes/threads/modules, PEB/TEB, handles, token integrity, DLL search order, registry/filesystem, COM, services/tasks/WMI.",
+      "details": "For RE, observe via hooks: files (CreateFile/WriteFile), registry (RegOpenKeyEx/QueryValue), dynamic loading (LoadLibrary/GetProcAddress), processes (CreateProcess/ShellExecute), GUI (CreateWindowEx/MessageBox), network (WinHttp/WinInet/Winsock).",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Windows",
         "Win32",
-        "进程"
+        "processes"
       ]
     },
     {
       "key": "seed:win:persistence",
-      "title": "Windows 持久化与提权面（防御/分析视角）",
+      "title": "Windows Persistence and Privilege Escalation Surface (Defense/Analysis)",
       "category": "windows-internals",
       "kind": "seed",
-      "summary": "常见持久化：Run/RunOnce、Startup 目录、服务、计划任务、WMI 订阅、COM 劫持、DLL 搜索顺序、Winlogon/AppInit；提权面：服务权限、令牌、UAC、未引号路径。",
-      "details": "分析时结合注册表/文件/服务/任务与进程树证据；仅在隔离 Guest 或授权环境验证；记录 IOC 与行为链，不提供未授权利用步骤。",
+      "summary": "Common persistence: Run/RunOnce, Startup folder, services, scheduled tasks, WMI subscriptions, COM hijacking, DLL search order, Winlogon/AppInit; escalation surface: service permissions, tokens, UAC, unquoted paths.",
+      "details": "Combine registry/file/service/task/process-tree evidence; validate only in isolated guests or authorized environments; record IOCs and behavior chains without providing unauthorized exploit steps.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Windows",
-        "持久化",
-        "防御"
+        "persistence",
+        "defense"
       ]
     },
     {
       "key": "seed:win:forensics",
-      "title": "Windows 取证工件：注册表、事件日志、Prefetch、USN/MFT",
+      "title": "Windows Forensics: Registry, Event Logs, Prefetch, USN/MFT",
       "category": "forensics",
       "kind": "seed",
-      "summary": "注册表 hive、EVTX、Prefetch、AmCache、SRUM、USN Journal、MFT、内存转储可还原执行/文件/网络历史。",
-      "details": "先记录采集时间/哈希/时区，按时间线合并多源事件并标注粒度与不确定性；USN/MFT 解析注意序列号与时间漂移；不篡改原始取证镜像。",
+      "summary": "Registry hives, EVTX, Prefetch, AmCache, SRUM, USN Journal, MFT and memory dumps reveal execution/file/network history.",
+      "details": "Record acquisition time/hash/timezone, merge multi-source events into a timeline and label granularity/uncertainty; handle USN/MFT sequence numbers and clock drift; never alter original forensic images.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "取证",
+        "forensics",
         "Windows",
-        "时间线"
+        "timeline"
       ]
     },
     {
       "key": "seed:linux:internals",
-      "title": "Linux 进程、系统调用与隔离原语",
+      "title": "Linux Processes, Syscalls and Isolation Primitives",
       "category": "linux-internals",
       "kind": "seed",
-      "summary": "/proc、ELF 动态链接、seccomp、cgroups、namespaces、capabilities、SUID、systemd units、cron、LD_PRELOAD。",
-      "details": "动态分析优先 strace/GDB/Frida 在隔离容器/VM；静态查 syscall 号、PLT、字符串与配置；注意容器逃逸面（特权容器、挂载宿主路径、docker.sock）仅作防御审计。",
+      "summary": "/proc, ELF dynamic linking, seccomp, cgroups, namespaces, capabilities, SUID, systemd units, cron and LD_PRELOAD.",
+      "details": "Dynamic analysis via strace/GDB/Frida in isolated containers/VMs; static analysis of syscall numbers, PLT, strings and configs; treat container escape surfaces (privileged containers, host mounts, docker.sock) as defense audit items only.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Linux",
-        "系统调用",
-        "隔离"
+        "syscalls",
+        "isolation"
       ]
     },
     {
       "key": "seed:linux:debug",
-      "title": "Linux 调试与核心转储",
+      "title": "Linux Debugging and Core Dumps",
       "category": "debugging",
       "kind": "seed",
-      "summary": "GDB/pwndbg：断点、watchpoint、寄存器/栈、disassemble、vmmap、backtrace；core dump 与 ELF unwind（.eh_frame/.debug_frame）。",
-      "details": "区分符号/无符号；利用 syscall 捕获与 LD_PRELOAD 观测；ROP/栈布局分析结合 NX/CET/ASLR；调试目标在隔离 VM/容器，避免宿主暴露。",
+      "summary": "GDB/pwndbg: breakpoints, watchpoints, registers/stack, disassemble, vmmap, backtrace; core dumps and ELF unwinding (.eh_frame/.debug_frame).",
+      "details": "Handle symbolic/stripped binaries; capture syscalls with LD_PRELOAD; ROP/stack analysis must consider NX/CET/ASLR; debug targets in isolated VMs/containers to avoid host exposure.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "GDB",
-        "调试",
+        "debugging",
         "core"
       ]
     },
     {
       "key": "seed:crypto:algorithms",
-      "title": "加密/哈希/签名算法识别",
+      "title": "Crypto/Hash/Signature Algorithm Identification",
       "category": "crypto-encoding",
       "kind": "seed",
-      "summary": "通过常量/指令/结构识别 AES（S-box/Rcon/Te0）、DES/3DES、RC4、ChaCha20、RSA/ECC、SHA/MD5、HMAC、CBC/CTR/GCM、PBKDF2/scrypt/Argon2。",
-      "details": "记录算法、模式、IV/nonce、padding、密钥来源（硬编码/派生/环境）；用已知测试向量离线验证还原脚本；区分编码（Base64/Hex/URL/UTF-16）与真正加密，避免误报。",
+      "summary": "Identify AES (S-box/Rcon/Te0), DES/3DES, RC4, ChaCha20, RSA/ECC, SHA/MD5, HMAC, CBC/CTR/GCM and PBKDF2/scrypt/Argon2 from constants/instructions/structure.",
+      "details": "Record algorithm, mode, IV/nonce, padding, key source (hardcoded/derived/environment); verify recovery scripts with known test vectors; distinguish encoding (Base64/Hex/URL/UTF-16) from real encryption.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "密码学",
-        "算法识别",
-        "常量"
+        "cryptography",
+        "algorithm ID",
+        "constants"
       ]
     },
     {
       "key": "seed:crypto:encoding",
-      "title": "编码、压缩与序列化",
+      "title": "Encoding, Compression and Serialization",
       "category": "crypto-encoding",
       "kind": "seed",
-      "summary": "Base64/Base64URL/Hex/URL/UTF-16/GBK、zlib/gzip/LZMA/Zstd、protobuf/msgpack/CBOR/BSON/Java 序列化/.NET BinaryFormatter。",
-      "details": "先识别魔数与熵，再结构化解码；自定义序列化记录字段类型/长度前缀/字节序；禁止直接反序列化不可信对象，先静态/沙箱分析类定义与 gadget 风险。",
+      "summary": "Base64/Base64URL/Hex/URL/UTF-16/GBK, zlib/gzip/LZMA/Zstd, protobuf/msgpack/CBOR/BSON, Java serialization and .NET BinaryFormatter.",
+      "details": "Identify magic/entropy before structural decoding; record field types/length prefixes/endianness for custom formats; never deserialize untrusted objects directly—first statically/sandbox analyze classes and gadget risks.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "编码",
-        "压缩",
-        "序列化"
+        "encoding",
+        "compression",
+        "serialization"
       ]
     },
     {
       "key": "seed:crypto:platform",
-      "title": "平台密钥保护：DPAPI、Keychain、Keystore、TLS Pinning",
+      "title": "Platform Key Protection: DPAPI, Keychain, Keystore, TLS Pinning",
       "category": "crypto-encoding",
       "kind": "seed",
-      "summary": "Windows DPAPI、Linux keyring、Android Keystore、iOS Keychain、浏览器 cookie 加密与 TLS 证书固定。",
-      "details": "仅分析自有数据/授权目标；记录密钥作用域（用户/机器/应用）与调用 API；TLS pinning 校验位于证书/主机/公钥哈希，动态 Hook 验证需在自有测试环境，不绕过第三方保护。",
+      "summary": "Windows DPAPI, Linux keyring, Android Keystore, iOS Keychain, browser cookie encryption and TLS certificate pinning.",
+      "details": "Analyze only owned data/authorized targets; record key scope (user/machine/app) and APIs; TLS pinning checks certificate/host/public-key hashes; dynamic hook validation is for owned test environments, never bypass third-party protection.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "密钥保护",
+        "key protection",
         "DPAPI",
-        "TLS Pinning"
+        "TLS pinning"
       ]
     },
     {
       "key": "seed:anti:packers",
-      "title": "加壳/混淆识别与脱壳策略",
+      "title": "Packer/Obfuscation Identification and Unpacking Strategy",
       "category": "anti-analysis",
       "kind": "seed",
-      "summary": "常见壳：UPX、ASPack、Themida/VMProtect（商业壳）、.NET ConfuserEx、JS obfuscator、OLLVM 控制流平坦化、字符串加密。",
-      "details": "先看熵/节区名/导入表/IAT 异常/入口点跳转/重叠节区；UPX 可动态 dump；商业壳/虚拟化保护不破解绕过，仅做行为观测与授权分析；脱壳后在隔离环境验证 OEP 与 IAT。",
+      "summary": "Common packers: UPX, ASPack, Themida/VMProtect (commercial), .NET ConfuserEx, JS obfuscators, OLLVM control-flow flattening and string encryption.",
+      "details": "Check entropy/section names/imports/IAT anomalies/entry jumps/overlapping sections; UPX can be dynamically dumped; do not crack commercial/VM protections—only observe behavior in authorized analysis; verify OEP/IAT after unpacking in isolation.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "加壳",
-        "混淆",
-        "脱壳"
+        "packers",
+        "obfuscation",
+        "unpacking"
       ]
     },
     {
       "key": "seed:anti:debug-vm",
-      "title": "反调试/反虚拟机检测与观测对策",
+      "title": "Anti-Debug / Anti-VM Detection and Observation",
       "category": "anti-analysis",
       "kind": "seed",
-      "summary": "Windows：PEB.BeingDebugged、NtQueryInformationProcess、NtSetInformationThread、CheckRemoteDebuggerPresent、RDTSC 时间差；反 VM：CPUID hypervisor 位、设备/驱动/注册表/进程/时序。",
-      "details": "审计目标时识别检测点并记录；仅在自有授权样本与隔离 Guest 中验证，不提供绕过第三方保护或恶意规避检测的成品工具；区分静态 Detected 与动态 Observed。",
+      "summary": "Windows: PEB.BeingDebugged, NtQueryInformationProcess, NtSetInformationThread, CheckRemoteDebuggerPresent, RDTSC timing; anti-VM: CPUID hypervisor bit, devices/drivers/registry/processes/timing.",
+      "details": "Identify and record checks in authorized test samples and isolated guests only; do not provide finished tools to bypass third-party protection or evade detection; distinguish static Detected from dynamic Observed.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "反调试",
-        "反虚拟机",
-        "安全"
+        "anti-debug",
+        "anti-VM",
+        "security"
       ]
     },
     {
       "key": "seed:anti:obfuscation-llvm",
-      "title": "控制流混淆与去平坦化",
+      "title": "Control-Flow Obfuscation and De-flattening",
       "category": "anti-analysis",
       "kind": "seed",
-      "summary": "控制流平坦化（dispatcher/状态变量）、不透明谓词、MBA 算术混淆、间接跳转、字符串加密、死代码。",
-      "details": "静态：识别 dispatcher 基本块与状态转移表，做常量传播/符号执行/切片；动态：隔离 Guest Hook 关键 API 或只读 dump 解密后内存；模型启发式结果须人工/动态复核。",
+      "summary": "Control-flow flattening (dispatcher/state variable), opaque predicates, MBA arithmetic, indirect jumps, string encryption and dead code.",
+      "details": "Static: identify dispatcher blocks and state-transition tables, apply constant propagation/symbolic execution/slicing; dynamic: hook key APIs in isolated guest or read-only dump decrypted memory; verify model heuristics manually/dynamically.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "控制流",
-        "去混淆",
+        "control flow",
+        "deobfuscation",
         "OLLVM"
       ]
     },
     {
       "key": "seed:frida:workflow",
-      "title": "Frida 动态插桩工作流与证据规范",
+      "title": "Frida Instrumentation Workflow and Evidence Rules",
       "category": "dynamic:frida",
       "kind": "seed",
-      "summary": "Frida 支持 spawn/attach、Interceptor Hook、Stalker、Memory 扫描、模块/导出枚举；本工作站通过 Guest 内 frida-server + 主机 Frida 客户端（hostfwd）采集 API 参数。",
-      "details": "规范：1) 仅在自己控制的隔离 Guest 内运行目标；2) spawn 前加载最小只读 Hook 脚本；3) onEnter 安全读取参数（指针判空/长度限制），onLeave 记录返回值；4) 输出含 API/模块/参数/返回/线程/时间戳 JSON；5) 证据哈希入 CAS 并生成 Confirmed 记录与知识条目；6) 不做未经授权的注入。",
+      "summary": "Frida supports spawn/attach, Interceptor hooks, Stalker, memory scanning and module/export enumeration; this workstation uses guest frida-server + host Frida client over restricted hostfwd to capture API arguments.",
+      "details": "Rules: run targets only in controlled isolated guests; load minimal read-only hooks before spawn; safely read pointer arguments in onEnter (null/length checks), record returns in onLeave; emit JSON with API/module/args/return/thread/timestamp; hash evidence and create Confirmed + KB entries; never inject without authorization.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Frida",
-        "动态插桩",
-        "API Hook"
+        "instrumentation",
+        "API hooks"
       ]
     },
     {
       "key": "seed:frida:api-calls",
-      "title": "Frida API Hook 抓参常见模式",
+      "title": "Frida API Hook Argument Capture Patterns",
       "category": "dynamic:frida",
       "kind": "seed",
-      "summary": "Hook kernel32!CreateFileW/LoadLibraryExW/GetProcAddress、advapi32!RegOpenKeyExW/RegQueryValueExW、user32!CreateWindowExW/MessageBoxW、steam_api64!SteamAPI_Init。",
-      "details": "JS 模板：Interceptor.attach(Module.getExportByName(mod, fn), { onEnter(args) { this.a=readWide(args[0]); }, onLeave(ret) { send({type:'api-call',api:fn,args:[this.a],ret:ret.toString()}); } })。注意模块名大小写（用 Process.enumerateModules 归一化）、宽字符读取上限、导出不存在与延迟加载。",
+      "summary": "Hook kernel32!CreateFileW/LoadLibraryExW/GetProcAddress, advapi32!RegOpenKeyExW/RegQueryValueExW, user32!CreateWindowExW/MessageBoxW and steam_api64!SteamAPI_Init.",
+      "details": "JS pattern: Interceptor.attach(Module.getExportByName(mod, fn), { onEnter(args) { this.a=readWide(args[0]); }, onLeave(ret) { send({type:'api-call',api:fn,args:[this.a],ret:ret.toString()}); } }). Normalize module-name case via Process.enumerateModules(), bound wide-string reads, and handle missing exports/delayed loading.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Frida",
-        "Hook脚本",
-        "参数"
+        "hook scripts",
+        "arguments"
       ]
     },
     {
       "key": "seed:frida:confirmation",
-      "title": "从 Detected 升级为 Confirmed 的证据门槛",
+      "title": "Evidence Gate for Detected -> Confirmed",
       "category": "dynamic:frida",
       "kind": "seed",
-      "summary": "只有运行时真实观测到 API 调用及参数/返回值，并与静态 Detected 线索建立可审计映射时，才把对应行为类别升级为 Confirmed。",
-      "details": "确认记录包含：样本 SHA-256、Frida 版本、目标 PID、API 名、模块、参数（路径/注册表键）、返回值、线程与时间、原始报告与工件哈希、映射规则与局限；未观测到的 API/行为保持 Detected/NotObserved，不批量升级。",
+      "summary": "Only when a runtime API call with arguments/return is actually observed and mapped to a static Detected clue may the corresponding behavioral category become Confirmed.",
+      "details": "A confirmation record must include sample SHA-256, Frida version, target PID, API name, module, arguments (paths/registry keys), return value, thread/time, raw report/artifact hashes, mapping rule and limitations. Unobserved APIs/behaviors remain Detected/NotObserved; never batch-promote.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Frida",
         "Confirmed",
-        "证据链"
+        "evidence chain"
       ]
     },
     {
       "key": "seed:gui:capture",
-      "title": "GUI 采集方法：GDI 截屏 vs DWM/D3D11 管线",
+      "title": "GUI Capture: GDI Screenshots vs DWM/D3D11 Pipeline",
       "category": "gui-render",
       "kind": "seed",
-      "summary": "Win32 GDI BitBlt（GetDC(0) 桌面或窗口 DC）、PrintWindow、Windows Graphics Capture、DXGI Desktop Duplication、D3D11/D2D Hook 各有边界。",
-      "details": "桌面 GDI 捕获的是 DWM 合成后的桌面帧，但不包含 D3D11/D2D DrawCall/Shader/Resource/Swapchain 管线数据；DX 窗口的窗口 DC 常为黑屏，应优先桌面 GDI 或专用图形捕获 API；本工作站当前 render-capture = DWM 桌面 GDI 截屏，不含 D3D11/D2D 管线抓帧。",
+      "summary": "Win32 GDI BitBlt (GetDC(0) desktop or window DC), PrintWindow, Windows Graphics Capture, DXGI Desktop Duplication and D3D11/D2D hooks have distinct boundaries.",
+      "details": "Desktop GDI captures the DWM-composited desktop frame but not D3D11/D2D DrawCall/Shader/Resource/Swapchain data; window DC for DX windows is often black, so prefer desktop GDI or dedicated graphics capture. Current render-capture = DWM desktop GDI capture only, no D3D11/D2D pipeline capture.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -798,11 +798,11 @@
     },
     {
       "key": "seed:gui:win32-windows",
-      "title": "Win32 窗口枚举与控件定位",
+      "title": "Win32 Window Enumeration and Control Location",
       "category": "gui-render",
       "kind": "seed",
-      "summary": "EnumWindows/EnumChildWindows/GetWindowThreadProcessId/GetClassNameW/GetWindowTextW/GetWindowRect/IsWindowVisible；UIA（IUIAutomation）用于控件树与模式。",
-      "details": "先用 PID 过滤 EnumWindows 找样本窗口（class/title/rect/visible）；只读采集不注入输入；UI Automation 控件树与动作需单独实现；不要把 EnumWindows 清单称为完整 UIA。",
+      "summary": "EnumWindows/EnumChildWindows/GetWindowThreadProcessId/GetClassNameW/GetWindowTextW/GetWindowRect/IsWindowVisible; UI Automation (IUIAutomation) for control trees/patterns.",
+      "details": "Filter EnumWindows by PID to find sample windows (class/title/rect/visible); read-only collection without input injection; UIA trees/actions need separate implementation; do not call EnumWindows output a full UIA tree.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
@@ -814,167 +814,167 @@
     },
     {
       "key": "seed:gui:frameworks",
-      "title": "UI 框架识别：Win32/MFC/Qt/WPF/UWP/Electron/Chromium",
+      "title": "UI Framework Identification: Win32/MFC/Qt/WPF/UWP/Electron/Chromium",
       "category": "gui-render",
       "kind": "seed",
-      "summary": "通过窗口类名、导入 DLL、资源、消息循环与元数据识别框架；不同框架渲染与事件路径不同。",
-      "details": "Win32/MFC：RegisterClass/CreateWindowEx、资源；Qt：Qt5/6Core/Gui/Widgets、moc 元对象；WPF：PresentationCore/WindowsBase、BAML/XAML；UWP/WinUI：CoreWindow/Compositor；Electron/Chromium：preload/IPC/DirectComposition。",
+      "summary": "Identify frameworks from window classes, imported DLLs, resources, message loops and metadata; each has different rendering/event paths.",
+      "details": "Win32/MFC: RegisterClass/CreateWindowEx/resources; Qt: Qt5/6Core/Gui/Widgets/moc; WPF: PresentationCore/WindowsBase/BAML; UWP/WinUI: CoreWindow/Compositor; Electron/Chromium: preload/IPC/DirectComposition. Record evidence and confidence.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "GUI框架",
-        "识别",
+        "GUI frameworks",
+        "identification",
         "MFC",
         "Qt"
       ]
     },
     {
       "key": "seed:vuln:triage",
-      "title": "漏洞研究：静态分诊、差分与根因",
+      "title": "Vulnerability Research: Static Triage, Diffing and Root Cause",
       "category": "vulnerability",
       "kind": "seed",
-      "summary": "从输入边界、长度/整数、指针/生命周期、权限检查、反序列化与命令注入切入；用补丁差分定位修复点与触发条件。",
-      "details": "流程：攻击面枚举→数据流/污点→候选缺陷→补丁 diff→根因假设→最小 PoC（仅隔离环境）→崩溃/影响验证→CWE/CVSS；不提供针对未授权目标的利用步骤。",
+      "summary": "Start with input boundaries, length/integer issues, pointer/lifetime bugs, permission checks, deserialization and command injection; locate fixes via patch diffing.",
+      "details": "Flow: attack-surface enumeration -> data flow/taint -> candidate flaws -> patch diff -> root-cause hypothesis -> minimal PoC (isolated env only) -> crash/impact verification -> CWE/CVSS; no exploit steps for unauthorized targets.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "漏洞",
-        "差分",
-        "根因"
+        "vulnerability",
+        "diffing",
+        "root cause"
       ]
     },
     {
       "key": "seed:vuln:fuzz",
-      "title": "模糊测试与崩溃分流",
+      "title": "Fuzzing and Crash Triage",
       "category": "vulnerability",
       "kind": "seed",
-      "summary": "AFL++/libFuzzer/Honggfuzz：覆盖引导、种子语料、字典、sanitizer（ASan/UBSan）、崩溃去重与可复现性。",
-      "details": "先确定解析入口与目标格式；闭源二进制可用 QEMU/Unicorn/Frida 覆盖率；对崩溃做最小化、根因与可利用性评估；所有执行在隔离 VM/容器。",
+      "summary": "AFL++/libFuzzer/Honggfuzz: coverage guidance, seed corpora, dictionaries, sanitizers (ASan/UBSan), crash deduplication and reproducibility.",
+      "details": "Identify parser entry points/format; closed-source binaries can use QEMU/Unicorn/Frida coverage; minimize crashes and assess root cause/exploitability; run everything in isolated VMs/containers.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "Fuzzing",
-        "崩溃",
+        "fuzzing",
+        "crashes",
         "ASan"
       ]
     },
     {
       "key": "seed:malware:behavior",
-      "title": "恶意行为分类与 IOC 提取",
+      "title": "Malware Behavior Taxonomy and IOC Extraction",
       "category": "malware",
       "kind": "seed",
-      "summary": "常见类别：下载/释放、持久化、进程注入、凭据访问、横向移动、C2 通信、勒索加密、反分析、权限提升、数据收集。",
-      "details": "提取 IOC：文件路径/哈希、注册表、服务、计划任务、域名/IP/URL、User-Agent、互斥量、加密扩展名/勒索信；以行为链和时间线呈现，标注来源与误报风险；样本隔离不落地宿主。",
+      "summary": "Common categories: download/drop, persistence, process injection, credential access, lateral movement, C2, ransomware encryption, anti-analysis, privilege escalation and collection.",
+      "details": "Extract IOCs: file paths/hashes, registry, services, scheduled tasks, domains/IPs/URLs, User-Agent, mutexes, encrypted extensions/ransom notes; present behavior chains and timelines with source and false-positive risk; keep samples off the host.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "恶意软件",
-        "行为",
+        "malware",
+        "behavior",
         "IOC"
       ]
     },
     {
       "key": "seed:net:c2",
-      "title": "C2 与网络协议线索",
+      "title": "C2 and Network Protocol Clues",
       "category": "protocol",
       "kind": "seed",
-      "summary": "WinHTTP/WinINet/Winsock/curl 等 API、DNS/HTTP/HTTPS/TLS SNI/WebSocket 流量、固定 User-Agent/路径/心跳/编码。",
-      "details": "Hook 网络 API 记录 URL/主机/端口与请求体（脱敏）；抓包联调重建请求；识别自定义加密/分块/心跳；仅在隔离环境对样本通信做观测，不连接真实 C2 或外部攻击目标。",
+      "summary": "WinHTTP/WinINet/Winsock/curl APIs, DNS/HTTP/HTTPS/TLS SNI/WebSocket traffic, fixed User-Agent/path/heartbeat/encoding.",
+      "details": "Hook network APIs to record URL/host/port and request body (redacted); correlate with packet captures; identify custom crypto/chunking/heartbeats; only observe sample traffic in isolated environments, never contact real C2 or attack targets.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "C2",
-        "网络",
+        "network",
         "WinHTTP"
       ]
     },
     {
       "key": "seed:compiler:runtimes",
-      "title": "编译器与运行时指纹（MSVC/Go/Rust/Delphi/Qt/Python/Electron）",
+      "title": "Compiler/Runtime Fingerprints (MSVC/Go/Rust/Delphi/Qt/Python/Electron)",
       "category": "compilers-runtimes",
       "kind": "seed",
-      "summary": "识别：MSVC 版本与 CRT、Go buildinfo/panic、Rust cargo-auditable/panic、Delphi RTTI、PyInstaller/Python 字节码、Electron/Node 与 ASAR。",
-      "details": "指纹仅代表构建可能来源，需交叉验证；Go/Rust 看符号与字符串布局；Electron 提取 app.asar 与版本；Python 解包 pyc 或注入环境；Qt 查元对象与插件。",
+      "summary": "Identify MSVC/CRT versions, Go buildinfo/panic strings, Rust cargo-auditable/panic, Delphi RTTI, PyInstaller/Python bytecode, Electron/Node versions and ASAR.",
+      "details": "Fingerprints suggest build origin only and need cross-validation; inspect Go/Rust symbols/layout, unpacks Electron app.asar, handles Python pyc/environment shims, Qt meta-objects/plugins.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "编译器",
-        "运行时",
-        "指纹"
+        "compilers",
+        "runtime",
+        "fingerprints"
       ]
     },
     {
       "key": "seed:evidence:method",
-      "title": "证据链、哈希与可复现记录",
+      "title": "Evidence Chain, Hashing and Reproducibility",
       "category": "evidence-methodology",
       "kind": "seed",
-      "summary": "所有结论绑定证据：样本 SHA-256、工具版本、环境指纹、命令/参数、输出工件哈希与时间戳；只读 CAS 保存产物。",
-      "details": "报告区分事实/推断/模型建议；模型输出标 ModelInferred；未观测到标 NotObserved；禁止伪造动态结果；失败/受限验证同样记录（negative evidence）。",
+      "summary": "Bind every conclusion to evidence: sample SHA-256, tool versions, environment fingerprint, commands/arguments, artifact hashes and timestamps; read-only CAS stores outputs.",
+      "details": "Reports separate facts/inferences/model advice; label model output ModelInferred; mark unobserved items NotObserved; never fabricate dynamic results; record failures/limited verification as negative evidence too.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "证据",
-        "哈希",
-        "可复现"
+        "evidence",
+        "hashing",
+        "reproducibility"
       ]
     },
     {
       "key": "seed:templates:report",
-      "title": "分析报告与协议/漏洞模板",
+      "title": "Analysis Report and Protocol/Vulnerability Templates",
       "category": "templates",
       "kind": "seed",
-      "summary": "标准报告结构：范围与授权、样本元数据、执行摘要、证据状态表、方法与工具、行为/协议/漏洞发现、检测规避/限制、复现步骤、附录哈希。",
-      "details": "协议表字段：offset/size/type/name/endian/encoding/semantic/example；漏洞表：CWE/CVSS/触发条件/影响/修复建议；模板确保不把假设写成结论。",
+      "summary": "Standard report: scope/authorization, sample metadata, executive summary, evidence state table, methods/tools, behavior/protocol/vulnerability findings, limitations, reproduction steps and hashes.",
+      "details": "Protocol table fields: offset/size/type/name/endian/encoding/semantic/example; vulnerability table: CWE/CVSS/trigger/impact/fix. Templates ensure hypotheses are never written as conclusions.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
-        "模板",
-        "报告",
-        "协议表"
+        "templates",
+        "reports",
+        "protocol table"
       ]
     },
     {
       "key": "seed:toolpacks:manifest",
-      "title": "Tool Pack manifest 与离线许可",
+      "title": "Tool Pack Manifests and Offline Licensing",
       "category": "tooling",
       "kind": "seed",
-      "summary": "Tool Pack 声明名称、版本、许可证、能力、权限（guest-only）、适配器与回退链；官方 5 个 manifest 通过 schema 校验。",
-      "details": "用户自备商业工具通过离线 manifest/许可 attestation 接入，不捆绑不破解；缺少可执行文件时标 unavailable 并回退内置实现，不虚假路由。",
+      "summary": "Tool Packs declare name, version, license, capabilities, guest-only permissions, adapters and fallback chains; five official manifests pass schema checks.",
+      "details": "User-supplied commercial tools integrate through offline manifests/license attestation; never bundle or crack them. Missing executables are marked unavailable with internal fallback, never faked.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Tool Packs",
         "manifest",
-        "合规"
+        "compliance"
       ]
     },
     {
       "key": "seed:env:ghidra-mcp",
-      "title": "Ghidra / IDA / MCP 脚本环境踩坑",
+      "title": "Ghidra/IDA/MCP Scripting Pitfalls",
       "category": "tooling",
       "kind": "seed",
-      "summary": "记录工具版本、Java/Python 环境、headless 参数、项目锁、MCP 超时与输出大小限制。",
-      "details": "Ghidra 跨进程编辑需检查点/独占；IDA 批处理注意 idalib/IDAPython 版本；MCP 配置保存在 04-tooling，不写入宿主用户缓存，离线可复现。",
+      "summary": "Record tool versions, Java/Python environment, headless flags, project locks, MCP timeouts and output-size limits.",
+      "details": "Ghidra cross-process edits need checkpoints/exclusive access; IDA batch notes idalib/IDAPython versions; keep MCP configs in 04-tooling without writing host user caches; remain offline-reproducible.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Ghidra",
         "MCP",
-        "环境"
+        "environment"
       ]
     },
     {
       "key": "seed:verified:dock64-steam-gate",
-      "title": "Verified Behavior · Dock_64.exe Steam 校验门控（Guest 实测）",
+      "title": "Verified Behavior - private-sample.exe Steam Purchase Gate (Guest Observed)",
       "category": "verified-behavior",
       "kind": "seed",
-      "summary": "Dock_64.exe（SHA-256 B6DD1029…14CA4）在隔离 Windows Guest 中启动后出现 Please run Steam to verify your purchase! 模态框；Frida 实测 SteamAPI_Init 返回 0x0，并查询注册表 Software\\Valve\\Steam\\ActiveProcess。",
-      "details": "证据：Dock_64 精简镜像闭环 status=captured，基线 94 进程，Dock_64.exe pid 5328，5 窗口（DXWindows [342,244,682,524]、MYDOCKFINDERMENUBGHWND、MyDockFinderCaptureHwnd 等）；桌面 GDI 1024×768 BMP 3,145,782 bytes sha256 32786891…；Frida Hook 捕获 LoadLibraryExW/GetProcAddress/CreateFileW/RegOpenKeyExW/RegQueryValueExW/SteamAPI_Init/CreateWindowExW 等真实 API 参数；未见 CreateProcessW/ShellExecuteExW 调用。口径：真实观测到 Steam 校验门控，不绕过保护；未观察到的 API 保持 Detected/NotObserved。",
+      "summary": "private-sample.exe (SHA-256 B6DD1029...14CA4) launched in an isolated Windows Guest shows a \"Please run Steam to verify your purchase!\" modal; a manual Frida diagnostic observed SteamAPI_Init returning 0x0 and queries to Software\\\\Valve\\\\Steam\\\\ActiveProcess.",
+      "details": "Evidence: slim compressed guest sample loop status=captured, baseline 94 processes, private-sample.exe pid 5328, 5 windows (DXWindows [342,244,682,524], DEMOAPP_MENU_BGHWND, DemoAppCaptureHwnd etc.); desktop GDI 1024x768 BMP 3,145,782 bytes sha256 32786891...; manual Frida captured 796 API calls / 9 APIs including LoadLibraryExW/GetProcAddress/CreateFileW/RegOpenKeyExW/RegQueryValueExW/SteamAPI_Init/CreateWindowExW; no CreateProcessW/ShellExecuteExW observed. Scope: genuine Steam gate observed; no bypass; unobserved APIs stay Detected/NotObserved.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Verified Behavior",
-        "Dock_64",
+        "PrivateSample",
         "Steam",
         "Guest",
         "Frida"
@@ -982,49 +982,49 @@
     },
     {
       "key": "seed:verified:dock64-windows",
-      "title": "Verified Behavior · Dock_64.exe 窗口与进程画像",
+      "title": "Verified Behavior - private-sample.exe Window and Process Profile",
       "category": "verified-behavior",
       "kind": "seed",
-      "summary": "Dock_64.exe Guest 实测窗口类：DXWindows（340×280 可见区域）、MYDOCKFINDERMENUBGHWND（0,1,1024,767）、MyDockFinderCaptureHwnd（屏外 -32000）、MSCTFIME UI / IME 不可见；进程侧新增 1–3 个进程。",
-      "details": "复用窗口定位与截图策略：窗口 DC 对 DXWindows 返回全黑，改采桌面 GDI（DWM 合成帧）后得到真实 Steam 校验弹窗；采集时优先 PID→EnumWindows→可见窗口 rect→桌面 GDI。证据路径 docs/evidence/windows-guest/sample-loop/dock64-slim-*。",
+      "summary": "Observed private-sample.exe guest windows: DXWindows (340x280 visible area), DEMOAPP_MENU_BGHWND (0,1,1024,767), DemoAppCaptureHwnd (off-screen -32000), MSCTFIME UI/IME hidden; 1-3 new processes during launch.",
+      "details": "Reusable capture strategy: PID -> EnumWindows -> visible window rect -> desktop GDI. Window DC for DXWindows returned all black; desktop GDI (DWM-composited frame) returned the real Steam verification modal. Evidence under docs/evidence/windows-guest/sample-loop/dock64-slim-* (local distribution only).",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Verified Behavior",
-        "Dock_64",
-        "窗口画像"
+        "PrivateSample",
+        "window profile"
       ]
     },
     {
       "key": "seed:verified:guest-frida-hooks",
-      "title": "Verified Behavior · Frida API Hook 抓参确认规则",
+      "title": "Verified Behavior - Frida API Hook Argument Confirmation Rules",
       "category": "verified-behavior",
       "kind": "seed",
-      "summary": "在隔离 Windows Guest 内启动 frida-server（hostfwd→guest TCP 27042，SLIRP restrict=on），主机 Frida 客户端 spawn 目标并 Hook：LoadLibraryExW/GetProcAddress/CreateFileW/RegOpenKeyExW/RegQueryValueExW/SteamAPI_Init/CreateWindowExW。",
-      "details": "实测 Dock_64.exe 捕获 796 次 API 调用、9 个不同 API；映射确认：dynamic-load（LoadLibrary*/GetProcAddress）、file-system（CreateFileW/A）、registry（RegOpenKey*/RegQueryValue*，含 Software\\Valve\\Steam\\ActiveProcess）、gui（CreateWindowExW）、steam-runtime（SteamAPI_Init→0x0）由 Detected 升为 Confirmed；process-control（CreateProcessW/ShellExecuteExW 未观测）保持 Detected。局限：仅固定 API allowlist，不覆盖所有内部函数/意图。",
+      "summary": "Inside an isolated Windows Guest, frida-server (hostfwd -> guest TCP 27042, SLIRP restrict=on) was spawned by the host Frida client and hooked LoadLibraryExW/GetProcAddress/CreateFileW/RegOpenKeyExW/RegQueryValueExW/SteamAPI_Init/CreateWindowExW.",
+      "details": "Manual diagnostic on private-sample.exe captured 796 API calls, 9 distinct APIs; mapping confirmed dynamic-load, file-system, registry (Software\\\\Valve\\\\Steam\\\\ActiveProcess), gui and steam-runtime (SteamAPI_Init -> 0x0) categories; process-control (CreateProcessW/ShellExecuteExW unobserved) stayed Detected. Limitation: fixed API allowlist; automation of firewall/UAC acceptance remains partial; manual evidence only.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Verified Behavior",
         "Frida",
         "Confirmed",
-        "API Hook"
+        "API hooks"
       ]
     },
     {
       "key": "seed:verified:windows-guest-capture",
-      "title": "Verified Behavior · Windows Guest 探测与 GDI 采集边界",
+      "title": "Verified Behavior - Windows Guest Probe and GDI Capture Boundaries",
       "category": "verified-behavior",
       "kind": "seed",
-      "summary": "精简压缩 Windows 10 Pro Guest（9,022,210,048 bytes，sha256 CCE0227D…）经 WHPX 启动后 Agent ping/sysinfo/proc/module/window/GDI 全部通过；精简后进程 132→96。",
-      "details": "实测 probe 6/6 PASS（proc 96, modules 16, windows 37, GDI 1024×768 PNG 315,763 bytes）；render-capture 输出 PNG 331,050 bytes（另一轮 GDI 桌面 BMP 3,145,782 bytes）；口径：DWM 桌面 GDI 截屏，不含 D3D11/D2D 管线抓帧；gui-uia 仅 EnumWindows 清单，非 UIA 控件树。",
+      "summary": "A conservatively slimmed compressed Windows 10 Pro Guest (9,022,210,048 bytes, sha256 CCE0227D...) booted under WHPX with agent ping/sysinfo/proc/module/window/GDI all passing; processes dropped 132 -> 96.",
+      "details": "Probe 6/6 PASS (96 processes, 16 modules, 37 windows, GDI 1024x768 PNG 315,763 bytes); render-capture produced PNG 331,050 bytes (another run produced desktop GDI BMP 3,145,782 bytes). Scope: DWM desktop GDI capture only, no D3D11/D2D pipeline capture; gui-uia is EnumWindows inventory, not a UIA tree.",
       "trust": "builtin-seed",
       "source": "OmniRE built-in RE corpus v1",
       "tags": [
         "Verified Behavior",
         "Windows Guest",
         "GDI",
-        "探测"
+        "probe"
       ]
     }
   ]

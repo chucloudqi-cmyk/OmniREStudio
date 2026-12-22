@@ -72,7 +72,7 @@ fn message_box(title: &str, text: &str, yes_no: bool) -> bool {
     r == 6
 }
 
-const DANGER_TEXT: &str = "⚠ 危险信号：所选模型预计超出本机配置，或硬件识别存在误差（已尽量降低误差）。推荐改选标记为 RECOMMENDED 的较小模型；如仍要安装需手动确认。";
+const DANGER_TEXT: &str = "WARNING: selected models may exceed this machine or hardware detection has uncertainty. Prefer RECOMMENDED smaller models; manual confirmation is required to continue.";
 
 fn run_gui() -> Result<(), eframe::Error> {
     let source = payload_dir();
@@ -97,26 +97,26 @@ impl eframe::App for InstallerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ctx, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading(egui::RichText::new("OmniRE Studio · 安装程序").size(26.0).strong());
-                ui.label("离线安装 · 不接外部 API · 不登录 · 所有文件仅写入你选择的安装目录（含运行时数据/日志/模型沙箱/配置）。");
+                ui.heading(egui::RichText::new("OmniRE Studio Installer").size(26.0).strong());
+                ui.label("Offline install - no external API, no login - all files are written only into your chosen install directory (runtime data/logs/model sandbox/config).");
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new("安装目录（可自定义；不会写入 C:\\Users 缓存）").strong());
+                ui.label(egui::RichText::new("Install directory (customizable; no C:\\Users cache writes)").strong());
                 ui.add(egui::TextEdit::singleline(&mut self.target_input).desired_width(f32::INFINITY));
-                ui.label(egui::RichText::new(format!("安装载荷来源: {}", self.source.display())).weak());
+                ui.label(egui::RichText::new(format!("Install payload source: {}", self.source.display())).weak());
                 ui.add_space(10.0);
-                ui.label(egui::RichText::new("检测到的本机适配开源模型（安装时临时评估，确认后即抹除硬件探测，不写入配置）").strong());
-                if self.candidates.is_empty() { ui.colored_label(egui::Color32::from_rgb(245,158,11), "未在载荷 runtime/models 中找到 GGUF 模型。"); }
+                ui.label(egui::RichText::new("Detected local open models (transient fit check; host probe is zeroized after confirmation, never written to config)").strong());
+                if self.candidates.is_empty() { ui.colored_label(egui::Color32::from_rgb(245,158,11), "No GGUF models found in payload runtime/models."); }
                 for c in &self.candidates {
                     let sel = self.selected.contains(&c.file_name);
                     egui::Frame::none().fill(if sel { egui::Color32::from_rgb(20,44,74) } else { egui::Color32::from_rgb(16,25,42) }).stroke(egui::Stroke::new(1.0, if sel { egui::Color32::from_rgb(34,211,238) } else { egui::Color32::from_rgb(40,56,84) })).rounding(6.0).inner_margin(10.0).show(ui, |ui| {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(egui::RichText::new(&c.file_name).size(14.0).strong());
                             if c.recommended { ui.colored_label(egui::Color32::from_rgb(34,211,238), "RECOMMENDED"); }
-                            if c.compatible { ui.colored_label(egui::Color32::from_rgb(52,211,153), "预计适配"); } else { ui.colored_label(egui::Color32::from_rgb(248,113,113), "超出/接近配置上限"); }
-                            ui.label(format!("{:.1} MB · {} · 预计需 {} MB RAM", c.size_mb, c.quant_hint, c.ram_estimate_mb));
+                            if c.compatible { ui.colored_label(egui::Color32::from_rgb(52,211,153), "Expected to fit"); } else { ui.colored_label(egui::Color32::from_rgb(248,113,113), "Exceeds/near hardware limit"); }
+                            ui.label(format!("{:.1} MB · {} · estimated  {} MB RAM", c.size_mb, c.quant_hint, c.ram_estimate_mb));
                         });
-                        if sel { if ui.button("已选 — 点击取消").clicked() { self.selected.retain(|x| x != &c.file_name); } }
-                        else if ui.button("选择安装此模型").clicked() { if self.selected.len() >= 2 { self.message = "最多保留 2 个模型；请先取消其他选择。".into(); } else { self.selected.push(c.file_name.clone()); } }
+                        if sel { if ui.button("Selected - click to remove").clicked() { self.selected.retain(|x| x != &c.file_name); } }
+                        else if ui.button("Select this model").clicked() { if self.selected.len() >= 2 { self.message = "Keep at most 2 models; deselect another first.".into(); } else { self.selected.push(c.file_name.clone()); } }
                     });
                 }
                 let danger: Vec<&ModelCandidate> = self.candidates.iter().filter(|c| self.selected.contains(&c.file_name) && !c.compatible).collect();
@@ -124,29 +124,29 @@ impl eframe::App for InstallerApp {
                     ui.add_space(6.0);
                     egui::Frame::none().fill(egui::Color32::from_rgb(60,25,25)).stroke(egui::Stroke::new(1.2, egui::Color32::from_rgb(248,113,113))).rounding(6.0).inner_margin(10.0).show(ui, |ui| {
                         ui.colored_label(egui::Color32::from_rgb(252,165,165), DANGER_TEXT);
-                        ui.checkbox(&mut self.accept_risk, "我已了解风险，仍要安装所选模型");
+                        ui.checkbox(&mut self.accept_risk, "I understand the risk and still want to install the selected models");
                     });
                 }
                 ui.add_space(8.0);
                 let target = PathBuf::from(self.target_input.trim());
                 let can = !self.selected.is_empty() && self.selected.len() <= 2 && (danger.is_empty() || self.accept_risk) && !self.success.is_some();
-                if ui.add_enabled(can, egui::Button::new(egui::RichText::new("安装到指定目录").size(15.0).strong())).clicked() {
+                if ui.add_enabled(can, egui::Button::new(egui::RichText::new("Install to chosen directory").size(15.0).strong())).clicked() {
                     self.message.clear();
                     match install(&self.source, &target, &self.selected) {
                         Ok(rep) => { self.success = Some(rep); }
-                        Err(e) => { self.message = format!("安装失败: {}", e); }
+                        Err(e) => { self.message = format!("Install failed: {}", e); }
                     }
                 }
                 if !self.message.is_empty() { ui.colored_label(egui::Color32::from_rgb(248,113,113), &self.message); }
                 if let Some(rep) = &self.success {
                     ui.separator();
-                    ui.colored_label(egui::Color32::from_rgb(52,211,153), "安装完成");
-                    ui.label(format!("安装目录: {}", rep["target"].as_str().unwrap_or("")));
-                    ui.label(format!("已安装 {} 个文件 / {:.1} MB", rep["installedFiles"], rep["installedBytes"].as_u64().unwrap_or(0) as f64 / 1048576.0));
-                    ui.label(format!("已安装模型: {}", rep["selectedModels"].to_string()));
-                    ui.label(format!("卸载入口: {}", rep["uninstaller"].as_str().unwrap_or("")));
-                    ui.label("未在安装目录外写入任何文件（无 AppData/用户目录缓存）。");
-                    if ui.button("打开安装目录").clicked() { let _ = std::process::Command::new("explorer").arg(rep["target"].as_str().unwrap_or(".")).spawn(); }
+                    ui.colored_label(egui::Color32::from_rgb(52,211,153), "Installation complete");
+                    ui.label(format!("Install directory: {}", rep["target"].as_str().unwrap_or("")));
+                    ui.label(format!("Installed {} files / {:.1} MB", rep["installedFiles"], rep["installedBytes"].as_u64().unwrap_or(0) as f64 / 1048576.0));
+                    ui.label(format!("Installed models: {}", rep["selectedModels"].to_string()));
+                    ui.label(format!("Uninstaller: {}", rep["uninstaller"].as_str().unwrap_or("")));
+                    ui.label("No files written outside the install directory (no AppData/user cache).");
+                    if ui.button("Open install directory").clicked() { let _ = std::process::Command::new("explorer").arg(rep["target"].as_str().unwrap_or(".")).spawn(); }
                 }
             });
         });

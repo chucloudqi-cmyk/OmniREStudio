@@ -108,7 +108,7 @@ pub fn baidu_lookup(data_dir: &Path, query: &str) -> Result<Vec<BaiduSnippet>, S
             Ok(html) => {
                 let text = strip_html(&html);
                 if text.len() < 40 { last_err = format!("{}: empty text", url); continue; }
-                let title = if url.contains("baike") { format!("百度百科 · {}", q) } else { format!("百度搜索 · {}", q) };
+                let title = if url.contains("baike") { format!("Baidu Baike - {}", q) } else { format!("Baidu Search - {}", q) };
                 let snippet: String = text.chars().take(1800).collect();
                 return Ok(vec![BaiduSnippet { url, title, snippet }]);
             }

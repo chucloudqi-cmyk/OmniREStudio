@@ -447,7 +447,7 @@ pub fn analyze_target(req: &AnalysisRequest) -> Result<AnalysisSummary, String> 
         if let Some(sel) = &record.selected { route_summary.push(format!("{} -> {}", cap, sel)); }
         if let Some(sel) = &record.selected {
             if sel.starts_with("internal:") {
-                ir.add_unknown(&format!("能力 {} 当前使用内置回退（{}）：外部工具包未安装或不可用", cap, sel), "外部引擎能力未执行，相关深度结果尚不可用", "medium", &[triage_ev.as_str()]);
+                ir.add_unknown(&format!("Capability {} is using the built-in fallback ({}): external tool pack missing or unavailable", cap, sel), "External engine not executed; deeper results are unavailable", "medium", &[triage_ev.as_str()]);
             }
         }
         ir.tool_routing.push(record);
@@ -456,9 +456,9 @@ pub fn analyze_target(req: &AnalysisRequest) -> Result<AnalysisSummary, String> 
 
     let mut vm_reason = probe.reasons.join("; ");
     if vm_reason.is_empty() { vm_reason = "VM backend not started for static analysis".into(); }
-    ir.add_unknown("动态行为未观测：QEMU/WHPX Guest 后端未就绪或本次仅静态分析（fail-closed）", &format!("VM probe: {}. 静态结果不能证明运行时可达性、协议时序或副作用", vm_reason), "high", &[triage_ev.as_str()]);
+    ir.add_unknown("Dynamic behavior not observed: QEMU/WHPX guest backend unavailable or this run was static-only (fail-closed)", &format!("VM probe: {}. Static results cannot prove runtime reachability, protocol timing or side effects", vm_reason), "high", &[triage_ev.as_str()]);
     if !ir.claims.is_empty() {
-        ir.add_unknown("静态导入/字符串/正则仅是线索，不等同运行时行为；需要 L2 VM 动态实验交叉验证", "Detected/Unverified 状态不能当作 Confirmed 或复刻依据", "medium", &[triage_ev.as_str(), routing_ev.as_str()]);
+        ir.add_unknown("Static imports/strings/regex are clues only, not runtime behavior; require L2 VM dynamic experiments for cross-validation", "Detected/Unverified states must not be treated as Confirmed or a basis for reimplementation", "medium", &[triage_ev.as_str(), routing_ev.as_str()]);
     }
     ir.finalize_capability_states(false);
 
@@ -576,7 +576,7 @@ mod tests {
         assert!(ir.claims.iter().any(|c| c.category == "dynamic-code"));
         assert!(ir.capability_states.counts.get("Detected").copied().unwrap_or(0) >= 4);
         assert_eq!(ir.capability_states.dynamic_executed, false);
-        assert!(ir.unknowns.iter().any(|u| u.question.contains("动态行为未观测")));
+        assert!(ir.unknowns.iter().any(|u| u.question.contains("Dynamic behavior not observed")));
         assert!(ir.tool_routing.iter().any(|r| r.capability == "diff"));
         let report = fs::read_to_string(&summary.report_path).unwrap();
         assert!(report.contains(&summary.analysis_id));
@@ -606,7 +606,7 @@ mod tests {
         assert_eq!(summary.format, "pe");
         let ir: AnalysisIR = serde_json::from_str(&fs::read_to_string(&summary.ir_path).unwrap()).unwrap();
         assert!(ir.evidence.iter().any(|e| e.kind == "binary-structure"));
-        assert!(ir.unknowns.iter().any(|u| u.question.contains("动态行为未观测")));
+        assert!(ir.unknowns.iter().any(|u| u.question.contains("Dynamic behavior not observed")));
         assert!(ir.tool_routing.iter().any(|r| r.capability == "decompile"));
     }
 }
@@ -617,11 +617,11 @@ pub fn add_model_review(data_dir: &Path, ir_path: &Path, endpoint: Option<&str>)
     let text = fs::read_to_string(ir_path).map_err(|e| format!("read IR: {}", e))?;
     let mut ir: AnalysisIR = serde_json::from_str(&text).map_err(|e| format!("parse IR: {}", e))?;
     let claims: Vec<String> = ir.claims.iter().take(8).map(|c| format!("- {} [{}]", c.statement.chars().take(110).collect::<String>(), c.category)).collect();
-    let user = format!("请作为独立评审员，用中文简要回答（不超过220字）。样本格式：{}。静态线索：\n{}\n请只指出：1) 哪些判断不能仅凭静态导入确认；2) 最值得做的3个动态验证实验。不要复述原文。", ir.sample.format, if claims.is_empty() { "（无）".to_string() } else { claims.join("\n") });
+    let user = format!("Act as an independent reviewer and answer concisely in English (max 120 words). Sample format: {}. Static clues:\n{}\nOnly state: 1) which judgments cannot be confirmed from static imports alone; 2) the 3 most valuable dynamic verification experiments. Do not restate the input.", ir.sample.format, if claims.is_empty() { "(none)".to_string() } else { claims.join("\n") });
     let system = crate::model::default_roles().into_iter().find(|r| r.id == "reviewer").map(|r| r.system_prompt).unwrap_or_else(|| "You are an independent reviewer. Cite evidence only.".into());
     let model = gateway.chat_once(&system, &user, 260)?;
     let ev_id = ir.add_evidence("model-review", "Independent model review advisory", "llama.cpp-local", "inferred", TrustDomain::ModelInferred, &model, Some(&ir_path.to_string_lossy()), &["model", "reviewer", "advisory"]);
-    ir.add_unknown("模型评审仅基于静态线索（ModelInferred）生成，尚未经动态实验确认；不得当作 Confirmed 证据", &format!("review evidence {}", ev_id), "low", &[ev_id.as_str()]);
+    ir.add_unknown("Model review is based on static clues only (ModelInferred), not dynamically confirmed; must not be treated as Confirmed evidence", &format!("review evidence {}", ev_id), "low", &[ev_id.as_str()]);
     let store = EvidenceStore::new(data_dir).map_err(|e| e.to_string())?;
     store.write_session_json(&ir.analysis_id, "analysis-ir.json", &ir).map_err(|e| e.to_string())?;
     let probe = probe_qemu();

@@ -485,7 +485,7 @@ impl StudioApp {
             ui.add_space(12.0);
             badge(ui, "PRE-WORKSTATION DEPLOYMENT GATE", C_CYAN);
             ui.label(RichText::new("Model Selection & Isolation").color(C_TEXT).size(26.0).strong());
-            ui.label(RichText::new("选择 1–2 个本地 GGUF 模型后进入工作站 · 不接外部 API · 不登录模型账号 · 默认离线").color(C_MUTED).size(12.6));
+            ui.label(RichText::new("Select 1-2 local GGUF models to enter the workstation - no external API, no model login, offline by default").color(C_MUTED).size(12.6));
         });
         ui.add_space(10.0);
         card_frame().show(ui, |ui| {
@@ -497,7 +497,7 @@ impl StudioApp {
                 badge(ui, "HOST PROBE TRANSIENT · ZEROIZED", C_PURPLE);
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("流程：① 临时读取本机 CPU/内存/可用磁盘以评估模型适配度（仅在内存中，评估后立即覆写清零，不写配置/缓存）→ ② 你确认 1–2 个模型 → ③ 自动删除托管模型目录中其它未选模型 → ④ 生成脱敏的部署配置并进入工作站。模型运行在隔离沙箱进程（清空环境变量、独立工作目录、仅回环、无工具/无 WebUI）。").color(C_MUTED).size(11.2));
+            ui.label(RichText::new("Flow: 1) transiently read host CPU/RAM/free disk to assess model fit (in memory only, overwritten/zeroized immediately, no config/cache written) -> 2) confirm 1-2 models -> 3) automatically delete unselected managed models -> 4) create a redacted deployment config and enter the workstation. Models run in an isolated sandbox process (cleared environment, separate cwd, loopback only, no tools/web UI).").color(C_MUTED).size(11.2));
         });
         ui.add_space(8.0);
         let candidates = self.deployment_candidates.clone();
@@ -549,7 +549,7 @@ impl StudioApp {
                         }
                     });
                 });
-                ui.label(RichText::new("确认后：托管 models 目录中未选中的 GGUF 文件将被删除；仅保留 1–2 个所选模型；主机配置临时探测缓存已抹除（hostProfilePersisted=false）。").color(C_DIM).size(10.6));
+                ui.label(RichText::new("After confirmation: unselected GGUF files in the managed models directory are deleted; only 1-2 selected models remain; transient host-probe cache is zeroized (hostProfilePersisted=false).").color(C_DIM).size(10.6));
                 if !self.status.is_empty() && self.status != "Ready" { ui.label(RichText::new(&self.status).color(C_AMBER).size(10.8)); }
             });
         }
@@ -1260,7 +1260,7 @@ impl StudioApp {
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Analyze sample").color(C_MUTED).size(12.3).strong());
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.path_input).hint_text("D:/AI WORK/MyDockFinder/Dock_64.exe  or  JS/TS project directory").desired_width(540.0));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.path_input).hint_text("D:/AI WORK/DemoApp/private-sample.exe  or  JS/TS project directory").desired_width(540.0));
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { let p = self.path_input.clone(); self.analyze_path(&p); }
                 if primary_button(ui, "Run Static Analysis") { let p = self.path_input.clone(); self.analyze_path(&p); }
                 if self.current.is_some() && ghost_button(ui, "Reload IR") { if let Some(cur) = self.current_ir() { let p = self.data_dir.join("sessions").join(&cur.analysis_id).join("analysis-ir.json"); let _ = self.load_ir_file(&p); } }
@@ -1394,10 +1394,10 @@ impl StudioApp {
                 let mut recs: Vec<String> = Vec::new();
                 for c in &ir.claims {
                     match c.category.as_str() {
-                        "render" => recs.push("在 Guest 中启用 WARP + D3D11/D2D API hook，验证 DrawCall/Shader 实际调用".into()),
-                        "network" | "embedded-urls" | "network-endpoints" => recs.push("在断网 Guest 中挂接 socket/WinINet 导出，验证实际连接尝试".into()),
-                        "electron-ipc" | "http-routes" => recs.push("对路由/IPC handler 做动态触发并记录请求与响应".into()),
-                        "potential-hooking" | "process-memory" => recs.push("在 Guest 中跟踪 Hook/远程内存 API 的调用栈与参数".into()),
+                        "render" => recs.push("Enable WARP + D3D11/D2D API hooks in the guest to verify actual DrawCall/Shader calls".into()),
+                        "network" | "embedded-urls" | "network-endpoints" => recs.push("Hook socket/WinINet exports in an offline guest to verify real connection attempts".into()),
+                        "electron-ipc" | "http-routes" => recs.push("Dynamically trigger route/IPC handlers and record requests/responses".into()),
+                        "potential-hooking" | "process-memory" => recs.push("Trace Hook/remote-memory API call stacks and arguments in the guest".into()),
                         _ => {}
                     }
                 }
@@ -1695,7 +1695,7 @@ impl StudioApp {
                                     badge(ui, "RECONSTRUCTED · NOT ORIGINAL SOURCE", C_MUTED);
                                     if let Some(a) = active.as_deref() { let info = ui_region_info(a); badge(ui, &format!("Inspector: {}", truncate_chars(info.selector, 34)), C_CYAN); }
                                 });
-                                ui.label(RichText::new(if dock { "Simulated MyDockFinder surface → reconstructed API mapping. Hover a region on the right to highlight; click to pin. NOT original source and NOT runtime-captured evidence." } else { "No bespoke UI model for this sample; generic simulated mapping. Hover a region on the right to highlight; NOT original source." }).color(C_MUTED).size(10.8));
+                                ui.label(RichText::new(if dock { "Simulated DemoApp surface → reconstructed API mapping. Hover a region on the right to highlight; click to pin. NOT original source and NOT runtime-captured evidence." } else { "No bespoke UI model for this sample; generic simulated mapping. Hover a region on the right to highlight; NOT original source." }).color(C_MUTED).size(10.8));
                                 ui.add_space(4.0);
                                 let mut scrolled = false;
                                 egui::ScrollArea::vertical().id_salt("wb_mapped_scroll").max_height(486.0).show(ui, |ui| {
@@ -1835,14 +1835,14 @@ impl StudioApp {
                         }
                         WbRightTab::UiSurface => {
                             let dock = is_dock_sample(ir);
-                            let title = if dock { "MyDockFinder".to_string() } else { truncate_chars(&file_name, 22) };
+                            let title = if dock { "DemoApp".to_string() } else { truncate_chars(&file_name, 22) };
                             egui::ScrollArea::vertical().id_salt("wb_ui_surface").max_height(560.0).show(ui, |ui| {
                                 ui.horizontal_wrapped(|ui| {
                                     section_caption(ui, "SIMULATED UI · INSPECTOR");
                                     badge(ui, "STATIC-DERIVED", C_AMBER);
                                     badge(ui, "NOT RUNTIME", C_RED);
                                 });
-                                ui.label(RichText::new("MyDockFinder 模拟运行画面，由静态 Claims/Imports 推演。悬停区域 → 左侧 UI Code 高亮对应重构代码；点击固定选中。不是实际运行采集。").color(C_MUTED).size(10.6));
+                                ui.label(RichText::new("Simulated DemoApp runtime view inferred from static Claims/Imports. Hover a region to highlight mapped UI code on the left; click to pin. Not actual runtime capture.").color(C_MUTED).size(10.6));
                                 ui.add_space(4.0);
                                 let sw = ui.available_width().max(240.0);
                                 let (resp, painter) = ui.allocate_painter(Vec2::new(sw, 300.0), egui::Sense::click());
@@ -1879,7 +1879,7 @@ impl StudioApp {
                                         ui.label(RichText::new(format!("mapped code lines: {}  ·  pinned={}", count, self.wb_selected_region.as_deref() == Some(id))).color(C_DIM).size(10.0));
                                     } else {
                                         ui.label(RichText::new("HOVER A REGION").color(C_TEXT).size(11.8).strong());
-                                        ui.label(RichText::new("将鼠标移到模拟画面上：菜单栏、主窗口、预览窗、右键菜单、Dock 底板、各图标、工具提示、毛玻璃/反射层。").color(C_MUTED).size(10.4));
+                                        ui.label(RichText::new("Hover the simulated view: menu bar, main window, preview window, context menu, dock shelf, icons, tooltip, glass/reflection layers.").color(C_MUTED).size(10.4));
                                     }
                                 });
                                 ui.add_space(5.0);
@@ -2240,9 +2240,9 @@ impl StudioApp {
                 if self.chat_active { badge(ui, "THINKING…", C_CYAN); }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new("no external API · no login · host config never cached").color(C_DIM).size(10.0)); });
             });
-            ui.label(RichText::new("聊天 / 逆向分析学习 / 工作站答疑。默认离线；仅当本地模型声明 KNOWLEDGE_BOUNDARY 时才允许访问 Baidu 域名（严格白名单、不跟随站外重定向、无 API、无 Cookie、无登录）。").color(C_MUTED).size(10.8));
+            ui.label(RichText::new("Chat / RE learning / workstation diagnostics. Offline by default; Baidu domains are allowed only when the local model emits KNOWLEDGE_BOUNDARY (strict allowlist, no off-site redirects, no API, no cookies, no login).").color(C_MUTED).size(10.8));
             if self.chat_log.is_empty() {
-                ui.label(RichText::new("Try: “这个工作站能做什么？” · “解释 PE 导入表与 IAT 的关系” · “帮我诊断当前工作站状态”").color(C_DIM).size(10.6));
+                ui.label(RichText::new("Try: 'What can this workstation do?' - 'Explain the relationship between the PE import table and IAT' - 'Diagnose the workstation state'").color(C_DIM).size(10.6));
             }
             for (role, msg) in self.chat_log.iter().rev().take(6).collect::<Vec<_>>().into_iter().rev() {
                 let col = if role == "user" { C_CYAN } else { C_TEXT };
@@ -2306,7 +2306,7 @@ impl StudioApp {
             ui.horizontal(|ui| { section_caption(ui, "CAPTURE PIPELINE · PLANNED ARCHITECTURE"); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new("application frame capture ≠ DWM composition capture").color(C_DIM).size(10.6)); }); });
             ui.add_space(3.0);
             ui.horizontal_wrapped(|ui| {
-                stage_card(ui, "01", "UI / Scene", "窗口、控件树、场景图", C_CYAN, "PLAN");
+                stage_card(ui, "01", "UI / Scene", "Windows, control trees, scene graph", C_CYAN, "PLAN");
                 ui.label(RichText::new("→").color(C_DIM));
                 stage_card(ui, "02", "Layout / Compose", "D2D / DirectComposition", C_TEAL, "PLAN");
                 ui.label(RichText::new("→").color(C_DIM));
@@ -2840,7 +2840,7 @@ SECURITY & COMPLIANCE
                     let (title, content) = match self.docs_tab {
                         DocsTab::Report => {
                             let p = ir.map(|i| self.data_dir.join("sessions").join(&i.analysis_id).join("report.md")).filter(|p| p.is_file());
-                            let content = p.and_then(|p| fs::read_to_string(p).ok()).unwrap_or_else(|| include_str!("../../../docs/evidence/Dock_64-static-report.md").to_string());
+                            let content = p.and_then(|p| fs::read_to_string(p).ok()).unwrap_or_else(|| include_str!("../../../docs/evidence/PrivateSample-static-report.md").to_string());
                             ("report.md".to_string(), content)
                         }
                         DocsTab::IrJson => {

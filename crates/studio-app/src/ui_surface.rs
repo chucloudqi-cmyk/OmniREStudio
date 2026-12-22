@@ -17,24 +17,24 @@ pub struct UiRegionInfo { pub name: &'static str, pub selector: &'static str, pu
 
 pub fn ui_region_info(id: &str) -> UiRegionInfo {
     match id {
-        "desktop" => UiRegionInfo { name: "Desktop / Wallpaper", selector: "#desktop > .wallpaper.layer[data-layer=L0]", hint: "L0 桌面背景层。模拟画面由 render 静态线索推演，不代表目标程序实际绘制调用。" },
-        "menubar" => UiRegionInfo { name: "Top Menu Bar", selector: ".mydock > header.menubar", hint: "L1/L2 顶部菜单栏（模拟 macOS 风格外壳）。静态映射到窗口创建、Shell Hook 与 WinEvent。" },
-        "window" => UiRegionInfo { name: "Main Dock / Settings Window", selector: ".mydock > .window.main", hint: "L2 主窗口。静态映射到 WS_EX_LAYERED 窗口、DWM 边界、置顶与 DPI 感知。" },
-        "blur" => UiRegionInfo { name: "DWM Glass / Blur Backdrop", selector: ".mydock .backdrop.glass[data-layer=L1]", hint: "L1 毛玻璃 / Acrylic 背景。来自 render 线索（DWM 组合 / 分层窗口）；非运行时确认。" },
-        "preview" => UiRegionInfo { name: "Preferences / Preview Window", selector: ".mydock > .window.preview", hint: "L4 预览/偏好窗口。静态映射到预览缩略图与 ShowWindowAsync / PrintWindow 线索。" },
-        "menu" => UiRegionInfo { name: "Context Menu (Dock)", selector: ".mydock > .menu.context", hint: "L5 右键菜单。静态映射到 CreatePopupMenu / TrackPopupMenuEx / DestroyMenu。" },
-        "tooltip" => UiRegionInfo { name: "Dock Tooltip", selector: ".mydock > .tooltip", hint: "L5 悬停提示。静态映射到指针位置、按键状态、GUI 线程与双击间隔。" },
-        "dock_shelf" => UiRegionInfo { name: "Dock Shelf (Glass Strip)", selector: ".mydock > .dock > .shelf", hint: "L3 Dock 底板。静态映射到分层窗口、透明混合与置顶定位。" },
-        "reflection" => UiRegionInfo { name: "Reflection / Magnification Animation", selector: ".mydock > .dock > .reflection[data-layer=L6]", hint: "L6 倒影与放大动画（模拟）。静态映射到 SetTimer / KillTimer 与指针重算。" },
-        "dock_icon" => UiRegionInfo { name: "Dock Icons (group)", selector: ".mydock > .dock > .icon", hint: "L4 图标命中测试与绘制。映射到 LoadIconW、GetCursorPos、WindowFromPoint 与 IsGUIThread。" },
-        "icon.launchpad" => UiRegionInfo { name: "Dock Icon · Launchpad", selector: ".dock .icon[data-app=launchpad]", hint: "启动台/应用目录（模拟）。静态映射到 Progman / 窗口置前调用。" },
-        "icon.browser" => UiRegionInfo { name: "Dock Icon · Browser", selector: ".dock .icon[data-app=browser]", hint: "浏览器入口（模拟）。静态映射到 LoadLibraryW / GetProcAddress 与嵌入 URL 线索。" },
-        "icon.mail" => UiRegionInfo { name: "Dock Icon · Mail", selector: ".dock .icon[data-app=mail]", hint: "邮件客户端入口（模拟/推测）。静态映射到 Shell_TrayWnd 查找与外部协议激活。" },
-        "icon.folder" => UiRegionInfo { name: "Dock Icon · Folder", selector: ".dock .icon[data-app=folder]", hint: "文件管理器入口（模拟）。静态映射到 CreateFileW 文件读取路径。" },
-        "icon.terminal" => UiRegionInfo { name: "Dock Icon · Terminal", selector: ".dock .icon[data-app=terminal]", hint: "终端入口（模拟）。静态映射到 CreateProcessW 进程创建。" },
-        "icon.settings" => UiRegionInfo { name: "Dock Icon · Settings", selector: ".dock .icon[data-app=settings]", hint: "设置入口（模拟）。静态映射到 RegOpenKeyExW 注册表读取。" },
-        "trash" => UiRegionInfo { name: "Dock Trash", selector: ".dock .icon[data-app=trash]", hint: "回收站/Shell 项（模拟）。静态映射到 GetShellWindow / FindWindowExW。" },
-        _ => UiRegionInfo { name: "Simulated UI Region", selector: ".mydock", hint: "模拟 UI 区域，由静态线索映射；不是运行时采集证据。" },
+        "desktop" => UiRegionInfo { name: "Desktop / Wallpaper", selector: "#desktop > .wallpaper.layer[data-layer=L0]", hint: "L0 desktop background layer. Simulated from static render clues; not proof of actual draw calls." },
+        "menubar" => UiRegionInfo { name: "Top Menu Bar", selector: ".mydock > header.menubar", hint: "L1/L2 top menu bar (simulated macOS-style shell). Mapped to window creation, shell hooks and WinEvents." },
+        "window" => UiRegionInfo { name: "Main Dock / Settings Window", selector: ".mydock > .window.main", hint: "L2 main window. Mapped to WS_EX_LAYERED windows, DWM bounds, topmost and DPI awareness." },
+        "blur" => UiRegionInfo { name: "DWM Glass / Blur Backdrop", selector: ".mydock .backdrop.glass[data-layer=L1]", hint: "L1 glass/Acrylic backdrop. Derived from render clues (DWM composition/layered windows); not runtime-confirmed." },
+        "preview" => UiRegionInfo { name: "Preferences / Preview Window", selector: ".mydock > .window.preview", hint: "L4 preview/preferences window. Mapped to preview thumbnails and ShowWindowAsync/PrintWindow clues." },
+        "menu" => UiRegionInfo { name: "Context Menu (Dock)", selector: ".mydock > .menu.context", hint: "L5 context menu. Mapped to CreatePopupMenu/TrackPopupMenuEx/DestroyMenu." },
+        "tooltip" => UiRegionInfo { name: "Dock Tooltip", selector: ".mydock > .tooltip", hint: "L5 tooltip. Mapped to cursor position, key state, GUI thread and double-click interval." },
+        "dock_shelf" => UiRegionInfo { name: "Dock Shelf (Glass Strip)", selector: ".mydock > .dock > .shelf", hint: "L3 dock shelf. Mapped to layered windows, alpha blending and topmost positioning." },
+        "reflection" => UiRegionInfo { name: "Reflection / Magnification Animation", selector: ".mydock > .dock > .reflection[data-layer=L6]", hint: "L6 reflection and magnification animation (simulated). Mapped to SetTimer/KillTimer and cursor recalculation." },
+        "dock_icon" => UiRegionInfo { name: "Dock Icons (group)", selector: ".mydock > .dock > .icon", hint: "L4 icon hit-testing and drawing. Mapped to LoadIconW, GetCursorPos, WindowFromPoint and IsGUIThread." },
+        "icon.launchpad" => UiRegionInfo { name: "Dock Icon · Launchpad", selector: ".dock .icon[data-app=launchpad]", hint: "Launchpad/application catalog (simulated). Mapped to Progman/window foreground calls." },
+        "icon.browser" => UiRegionInfo { name: "Dock Icon · Browser", selector: ".dock .icon[data-app=browser]", hint: "Browser entry (simulated). Mapped to LoadLibraryW/GetProcAddress and embedded URL clues." },
+        "icon.mail" => UiRegionInfo { name: "Dock Icon · Mail", selector: ".dock .icon[data-app=mail]", hint: "Mail client entry (simulated/inferred). Mapped to Shell_TrayWnd lookup and external protocol activation." },
+        "icon.folder" => UiRegionInfo { name: "Dock Icon · Folder", selector: ".dock .icon[data-app=folder]", hint: "File manager entry (simulated). Mapped to CreateFileW paths." },
+        "icon.terminal" => UiRegionInfo { name: "Dock Icon · Terminal", selector: ".dock .icon[data-app=terminal]", hint: "Terminal entry (simulated). Mapped to CreateProcessW." },
+        "icon.settings" => UiRegionInfo { name: "Dock Icon · Settings", selector: ".dock .icon[data-app=settings]", hint: "Settings entry (simulated). Mapped to RegOpenKeyExW registry reads." },
+        "trash" => UiRegionInfo { name: "Dock Trash", selector: ".dock .icon[data-app=trash]", hint: "Trash/Shell item (simulated). Mapped to GetShellWindow/FindWindowExW." },
+        _ => UiRegionInfo { name: "Simulated UI Region", selector: ".mydock", hint: "Simulated UI region mapped from static clues; not runtime evidence." },
     }
 }
 
@@ -44,7 +44,7 @@ pub fn has_ui_surface_profile(ir: &AnalysisIR) -> bool {
 
 pub fn is_dock_sample(ir: &AnalysisIR) -> bool {
     let s = ir.sample.target.to_lowercase();
-    s.contains("dock_64") || s.contains("mydockfinder") || s.contains("dockfinder")
+    s.contains("private_sample") || s.contains("demoapp")
 }
 
 pub struct MappedLine { pub region: &'static str, pub tag: &'static str, pub text: String }
@@ -91,11 +91,11 @@ pub fn mapped_ui_lines(is_dock: bool, sample_label: &str) -> Vec<MappedLine> {
     add("desktop", "IMPORT", "GetWindowRect(GetDesktopWindow(), &rcDesktop);");
     add("desktop", "IMPORT", "GetForegroundWindow(); GetWindowLongW(hwnd, GWL_EXSTYLE);");
     add("menubar", "LAYER", "// L1/L2 · Top menu bar strip — simulated macOS-style shell");
-    add("menubar", "IMPORT", "CreateWindowExW(0, L\"MyDockFinder.MenuBar\", NULL, WS_POPUP | WS_VISIBLE, ...);");
+    add("menubar", "IMPORT", "CreateWindowExW(0, L\"DemoApp.MenuBar\", NULL, WS_POPUP | WS_VISIBLE, ...);");
     add("menubar", "IMPORT", "RegisterShellHookWindow(hwnd); GetShellWindow();");
     add("menubar", "IMPORT", "SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, ...);");
     add("window", "LAYER", "// L2 · Main dock/settings window — layered topmost tool window");
-    add("window", "IMPORT", "CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW, L\"MyDockFinder\", ..., ...);");
+    add("window", "IMPORT", "CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW, L\"DemoApp\", ..., ...);");
     add("window", "IMPORT", "SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);");
     add("window", "IMPORT", "GetWindowRect(hwnd, &rc); GetDpiForWindow(hwnd);");
     add("window", "IMPORT", "SetWindowPos(hwnd, HWND_TOPMOST, x, y, cx, cy, SWP_NOACTIVATE);");
@@ -109,7 +109,7 @@ pub fn mapped_ui_lines(is_dock: bool, sample_label: &str) -> Vec<MappedLine> {
     add("blur", "IMPORT", "UpdateLayeredWindowIndirect(hwnd, &ulw);");
     add("blur", "IMPORT", "GetLayeredWindowAttributes(hwnd, &key, &alpha, &flags);");
     add("preview", "LAYER", "// L4 · Secondary preferences / window preview — simulated");
-    add("preview", "IMPORT", "CreateWindowExW(WS_EX_TOOLWINDOW, L\"MyDockFinder.Preview\", ..., ...);");
+    add("preview", "IMPORT", "CreateWindowExW(WS_EX_TOOLWINDOW, L\"DemoApp.Preview\", ..., ...);");
     add("preview", "IMPORT", "ShowWindowAsync(hwndPreview, SW_SHOWNOACTIVATE);");
     add("preview", "STATIC CLUE", "DwmQueryThumbnailSourceSize(hThumb, &size); // render claim clue");
     add("preview", "RECONSTRUCTED", "PrintWindow(hwndPreview, hdc, PW_RENDERFULLCONTENT);");
@@ -150,7 +150,7 @@ pub fn mapped_ui_lines(is_dock: bool, sample_label: &str) -> Vec<MappedLine> {
     add("icon.terminal", "LAYER", "// [Terminal] spawn console application (static inference)");
     add("icon.terminal", "IMPORT", "CreateProcessW(NULL, cmdline, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi);");
     add("icon.settings", "LAYER", "// [Settings] read dock settings from registry");
-    add("icon.settings", "IMPORT", "RegOpenKeyExW(HKEY_CURRENT_USER, L\"Software\\\\MyDockFinder\", 0, KEY_READ, &hKey);");
+    add("icon.settings", "IMPORT", "RegOpenKeyExW(HKEY_CURRENT_USER, L\"Software\\\\DemoApp\", 0, KEY_READ, &hKey);");
     add("trash", "LAYER", "// [Trash] shell namespace item (simulated)");
     add("trash", "IMPORT", "GetShellWindow(); FindWindowExW(GetShellWindow(), NULL, ...);");
     add("desktop", "IMPORT", "GetShellWindow(); RegisterShellHookWindow(hwnd);");
@@ -205,7 +205,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     for (i, c) in [C_RED, C_AMBER, C_GREEN].iter().enumerate() {
         p.circle_filled(Pos2::new(main.left() + 11.0 + i as f32 * 9.0, main_tb.center().y), 2.8, *c);
     }
-    p.text(Pos2::new(main.left() + 43.0, main_tb.center().y), Align2::LEFT_CENTER, if main.width() > 190.0 { "MyDockFinder — Settings" } else { "MyDockFinder" }, FontId::proportional(9.6), C_TEXT);
+    p.text(Pos2::new(main.left() + 43.0, main_tb.center().y), Align2::LEFT_CENTER, if main.width() > 190.0 { "DemoApp — Settings" } else { "DemoApp" }, FontId::proportional(9.6), C_TEXT);
     let side = Rect::from_min_max(Pos2::new(main.left(), main_tb.bottom()), Pos2::new(main.left() + main.width() * 0.25, main.bottom()));
     p.rect_filled(side, 0.0, Color32::from_rgba_unmultiplied(13, 24, 43, 235));
     for i in 0..5 {

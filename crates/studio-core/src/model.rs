@@ -183,12 +183,12 @@ mod tests {
     }
     #[test]
     fn chunked_decoder_handles_utf8_split_across_chunks() {
-        let a = "你".as_bytes();
+        let a = "café".as_bytes();
         let mut body = Vec::new();
         body.extend_from_slice(format!("{:x}\r\n", a.len()).as_bytes());
         body.extend_from_slice(a);
         body.extend_from_slice(b"\r\n0\r\n\r\n");
         let decoded = decode_chunked(&body).unwrap();
-        assert_eq!(String::from_utf8(decoded).unwrap(), "你");
+        assert_eq!(String::from_utf8(decoded).unwrap(), "café");
     }
 }

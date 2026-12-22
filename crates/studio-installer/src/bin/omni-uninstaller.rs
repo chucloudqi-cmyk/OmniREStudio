@@ -27,9 +27,9 @@ fn main() {
     let dir: PathBuf = args.iter().position(|a| a == "--dir").and_then(|i| args.get(i + 1)).map(PathBuf::from)
         .or_else(|| env::current_exe().ok().and_then(|p| p.parent().map(|p| p.to_path_buf()))).unwrap_or_else(|| PathBuf::from("."));
     if args.iter().any(|a| a == "--help" || a == "-h") { println!("OmniRE Studio Uninstaller\n  uninstall.exe [--silent] [--dir <install-dir>]\nRemoves the entire installation directory (including runtime data/models/config). No user-profile cache is touched because none is created."); return; }
-    if let Err(e) = safe_dir(&dir) { eprintln!("UNINSTALL REFUSED: {}", e); if !silent { #[cfg(windows)] { message_box("OmniRE Studio Uninstaller", &format!("拒绝卸载: {}", e), false); } } std::process::exit(2); }
+    if let Err(e) = safe_dir(&dir) { eprintln!("UNINSTALL REFUSED: {}", e); if !silent { #[cfg(windows)] { message_box("OmniRE Studio Uninstaller", &format!("Uninstall refused: {}", e), false); } } std::process::exit(2); }
     if !silent {
-        #[cfg(windows)] { if !message_box("OmniRE Studio Uninstaller", &format!("确定卸载 OmniRE Studio 并删除整个安装目录？\n\n{}\n\n该目录内所有程序、模型、日志和配置都将被删除。不会触碰安装目录以外的用户文件。", dir.display()), true) { return; } }
+        #[cfg(windows)] { if !message_box("OmniRE Studio Uninstaller", &format!("Uninstall OmniRE Studio and delete the entire install directory?\n\n{}\n\nAll programs, models, logs and config inside it will be deleted. User files outside the directory are untouched.", dir.display()), true) { return; } }
     }
     #[cfg(windows)] {
         for img in ["OmniREStudio.exe", "llama-server.exe"] { let _ = Command::new("taskkill").args(["/IM", img, "/F"]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status(); }
