@@ -33,13 +33,20 @@ v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability in
 
 **Exit gate status:** PASSED for the self-authored Win32 app in the isolated guest (`full_uia`, 12 nodes, unauthorized refusal, invoke/toggle state transitions, truncation tests, and live fallback verification). Broader Notepad/WPF runs remain follow-up validation.
 
-## 4. Behavioral reconstruction (P1)
-- Rename the existing static dossier explicitly as `static-dossier`.
-- Add behavior-spec generation from guest evidence (call sequences, arguments, window events, IO).
-- Generate a clean-room reimplementation scaffold plus differential verification harness and coverage report.
-- Never claim behavioral reimplementation until differential cases pass; never paste decompiled bodies into generated code.
+## 4. Behavioral reconstruction (P1) — WS4 IMPLEMENTED (v2.0-rc first item)
+**Status (v2.0-rc):** implemented and verified (bounded) on the self-authored benign CLI `examples/behavior-test-app/`.
 
-**Exit gate:** benign test application -> behavior spec -> reimplementation -> differential report with pass/fail coverage.
+- `crates/studio-core/src/reconstruction.rs` was split into:
+  - `dossier.rs`: preserves the legacy 8-stage reconstruction explicitly as **static-dossier** (`dossierKind: "static-dossier"`, `overall: "partial_static_dossier"`, stage 8 `Static Dossier & Verification Scaffold`; `run_reconstruction` alias retained; CLI/UI use the static-dossier entry).
+  - `behavior_spec.rs`: `BehaviorSpecV2`, real evidence capture (`binary-identity`, `process-io`, `file-event`), evidence-binding verification, `clean-room-guard/1`, and clean-room std-only Rust / Python skeleton generators.
+  - `diff_runner.rs`: isolated differential harness and `DifferentialReport { cases, passed, failed, mismatches }` with threshold + critical-mismatch gate.
+- `schemas/behavior-spec.v2.schema.json`: strict Draft 2020-12 schema with clean-room constants and a conditional `verified` rule.
+- CLI: `OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]`.
+- Clean-room guard: rejects decompiler/pseudocode markers, verbatim decompiled-body fragments, binary embedding and invocation of the original target; requires every spec item to cite real evidence with matching payload SHA-256; schema pins `decompiledBodyPasted=false` and `generatedFromEvidenceOnly=true`.
+- Recorded verification: `behavior-test-app.exe` 1,270,540 bytes sha256 `a677e10c6110f72b561d030a841006f1058e2ea516dad92310c00b637babba59`; 21 evidence records; `BehaviorSpecV2` `bspec_67c55e86725526e8` (3 states, 17 transitions, 8 I/O operations, 10 cases) schema-valid; clean-room checks 6/6; `DifferentialReport { cases: 10, passed: 10, failed: 0, mismatches: [] }`, Rust and Python skeletons 10/10, verdict `verified` at threshold 1.0. Evidence in `docs/evidence/ws4/`, details in `20-ws4-behavior-spec-differential.md`.
+- Honest gaps: this run produces only process-io/file-event/binary-identity evidence; api-sequence/registry/window/render channels are accepted by schema/guard but not yet emitted by this runner; arbitrary third-party targets need authored specs/cases; the benign-target verification does not claim semantic equivalence beyond the declared probe suite.
+
+**Exit gate:** PASSED for the self-authored benign target — benign test application -> evidence-bound behavior spec -> clean-room Rust/Python reimplementation skeletons -> differential report with pass/fail coverage; threshold/critical-mismatch failures stay `partial` (unit-tested and enforced by CLI exit code 2). General third-party behavioral reconstruction remains open.
 
 ## 5. Models and commercial tools (P1)
 - Support 1-2 user-supplied model profiles with manifest, hash, license and role routing; no model weights in the repository.

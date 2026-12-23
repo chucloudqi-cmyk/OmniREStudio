@@ -1,0 +1,36 @@
+{
+  "guardVersion": "clean-room-guard/1",
+  "passed": true,
+  "checks": [
+    {
+      "name": "evidence.bindings",
+      "passed": true,
+      "detail": "21 evidence refs resolved with matching payload sha256; states/transitions/operations/cases all bound"
+    },
+    {
+      "name": "evidence.runtime-channels",
+      "passed": true,
+      "detail": "runtime evidence channels present: file-event, process-io"
+    },
+    {
+      "name": "source.no-decompiler-markers",
+      "passed": true,
+      "detail": "2 generated source file(s) scanned; no decompiler/pseudocode markers"
+    },
+    {
+      "name": "source.no-verbatim-decompiled-body",
+      "passed": true,
+      "detail": "2 generated source file(s) checked against 0 decompiled reference bodies; no verbatim copy detected"
+    },
+    {
+      "name": "source.no-binary-embed-or-target-invocation",
+      "passed": true,
+      "detail": "generated sources contain no embedded binary/hash and do not invoke or read the original target"
+    },
+    {
+      "name": "source.template-provenance",
+      "passed": true,
+      "detail": "2 generated source file(s) carry BehaviorSpecV2 provenance (spec id bspec_67c55e86725526e8)"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ use studio_core::ir::{AnalysisIR, ClaimState, Entity, Relation, TrustDomain};
 use studio_core::model::{default_roles, LlamaCppGateway, ModelRole, ModelStatus};
 use studio_core::pipeline::{run_model_pipeline, RoleOutput};
 use studio_core::testrun::run_static_test_suite;
-use studio_core::reconstruction::run_reconstruction;
+use studio_core::dossier::run_static_dossier;
 use studio_core::knowledge::{kb_stats, load_kb};
 use studio_core::model_deploy::{deploy_models, find_models_dir, load_deployment, scan_model_candidates, selected_model_path, ModelCandidate};
 use studio_core::assistant::{ask_workstation_assistant, AssistantReply};
@@ -2210,8 +2210,8 @@ impl StudioApp {
                         }
                     }
                     if ghost_button(ui, "Build Dossier") {
-                        match run_reconstruction(&self.data_dir, p, None) {
-                            Ok(rep) => { let msg = format!("Reconstruction dossier [{}]: {} (dynamic/render stages blocked)", rep.overall, rep.output_dir); self.append_log(msg.clone()); self.status = msg.clone(); let _ = self.load_ir_file(p); }
+                        match run_static_dossier(&self.data_dir, p, None) {
+                            Ok(rep) => { let msg = format!("Static dossier (static-dossier) [{}]: {}", rep.overall, rep.output_dir); self.append_log(msg.clone()); self.status = msg.clone(); let _ = self.load_ir_file(p); }
                             Err(e) => { let msg = format!("Reconstruction failed: {}", e); self.append_log(msg.clone()); self.status = msg; }
                         }
                     }
@@ -2770,7 +2770,8 @@ impl StudioApp {
                         ("Windows guest image + WHPX boot + Win32 guest ops", win_guest_state),
                         ("Guest action adapters + minimal sample loop (real sample injection → GUI/process/capture → Dashboard/Render)", "DONE"),
                         ("8-role orchestration (advisory, JSON mode via llama.cpp)", "DONE"),
-                        ("8-stage reconstruction dossier (static; dynamic/render blocked)", "PARTIAL"),
+                        ("static-dossier (8 static stages; dynamic/render blocked)", "PARTIAL"),
+                        ("WS4 BehaviorSpecV2 + clean-room Rust/Python diff (benign CLI verified; general target partial)", "PARTIAL"),
                         ("Static test suite execution + local knowledge base", "DONE"),
                         ("Model deployment gate (1-2 models) + sandboxed llama process", "DONE"),
                         ("Workstation assistant + Baidu-only boundary fallback (off by default)", "DONE"),

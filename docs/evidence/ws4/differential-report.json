@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T08:21:07Z",
+  "target": "D:\\AI WORK\\omni-studio\\target\\release\\behavior-test-app.exe",
+  "targetSha256": "a677e10c6110f72b561d030a841006f1058e2ea516dad92310c00b637babba59",
+  "specId": "bspec_67c55e86725526e8",
+  "threshold": 1.0,
+  "cases": 10,
+  "passed": 10,
+  "failed": 0,
+  "mismatches": [],
+  "candidates": [
+    {
+      "kind": "rust",
+      "artifact": "cleanroom-rust/main.rs",
+      "executable": "cleanroom-rust/cleanroom-rust.exe",
+      "buildOk": true,
+      "cases": 10,
+      "passed": 10,
+      "failed": 0,
+      "error": null
+    },
+    {
+      "kind": "python",
+      "artifact": "cleanroom-python/main.py",
+      "executable": "python",
+      "buildOk": true,
+      "cases": 10,
+      "passed": 10,
+      "failed": 0,
+      "error": null
+    }
+  ],
+  "cleanRoomPassed": true,
+  "criticalMismatches": 0,
+  "passRate": 1.0,
+  "verdict": "verified",
+  "limitations": [
+    "Differential verification compares the declared probe case suite only (stdout, stderr, exit codes and work-directory file snapshots); it does not prove behavioral equivalence for arbitrary inputs.",
+    "Clean-room Rust/Python skeletons are generated from the observed BehaviorSpecV2 I/O contract; no decompiled function bodies, disassembly or original target source are copied (clean-room-guard/1).",
+    "The target is the self-authored benign examples/behavior-test-app; arbitrary third-party targets require manually authored behavior specs and probe cases.",
+    "Only the work-directory ledger.txt file is observed; filesystem or OS side channels outside the work directory are not traced."
+  ]
+}

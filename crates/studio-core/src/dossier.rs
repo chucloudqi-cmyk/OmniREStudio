@@ -8,6 +8,9 @@ use crate::ir::{AnalysisIR, ClaimState, Evidence, TrustDomain};
 use crate::knowledge::record_ir;
 use crate::util::{make_id, now_iso};
 
+/// Dossier kind marker: the legacy 8-stage reconstruction pipeline is the static dossier only.
+pub const DOSSIER_KIND: &str = "static-dossier";
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ReconstructionStage { pub index: u32, pub id: String, pub name: String, pub status: String, pub detail: String }
@@ -15,7 +18,7 @@ pub struct ReconstructionStage { pub index: u32, pub id: String, pub name: Strin
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ReconstructionReport {
-    pub schema_version: u32, pub analysis_id: String, pub target: String, pub generated_at: String,
+    pub schema_version: u32, pub dossier_kind: String, pub analysis_id: String, pub target: String, pub generated_at: String,
     pub output_dir: String, pub overall: String, pub stages: Vec<ReconstructionStage>,
     pub claims: usize, pub confirmed: usize, pub unknowns: usize, pub planned_guest_experiments: usize,
     pub artifacts: Vec<String>, pub limitations: Vec<String>,
@@ -78,9 +81,10 @@ fn collect_model_plan(ir: &AnalysisIR) -> Vec<serde_json::Value> {
     out
 }
 
-/// Build the deterministic 8-stage reconstruction dossier. Unavailable stages are reported as blocked,
-/// never converted into invented runtime results or original source.
-pub fn run_reconstruction(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path>) -> Result<ReconstructionReport, String> {
+/// Build the deterministic 8-stage **static-dossier**. Unavailable stages are reported as blocked,
+/// never converted into invented runtime results or original source. WS4 behavior specs and
+/// differential verification are separate (`behavior_spec` / `diff_runner`, CLI `--behavior-diff`).
+pub fn run_static_dossier(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path>) -> Result<ReconstructionReport, String> {
     let text = fs::read_to_string(ir_path).map_err(|e| format!("read IR: {}", e))?;
     let mut ir: AnalysisIR = serde_json::from_str(&text).map_err(|e| format!("parse IR: {}", e))?;
     let session_dir = ir_path.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| data_dir.join("sessions").join(&ir.analysis_id));
@@ -122,12 +126,12 @@ pub fn run_reconstruction(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path
     let render_clues = ir.claims.iter().filter(|c| c.category == "render" || c.category == "gui").count();
     stages.push(ReconstructionStage { index: 7, id: "render_plan".into(), name: "Render / UI Capture Plan".into(), status: "blocked".into(), detail: format!("{} GUI/render static clues; render-capture adapter absent, no D3D11/D2D/WARP frames captured, RenderFrame IR empty.", render_clues) });
     // Stage 8: dossier
-    stages.push(ReconstructionStage { index: 8, id: "dossier".into(), name: "Dossier & Verification Scaffold".into(), status: "complete_with_gaps".into(), detail: "behavior-spec.md, architecture.md, traceability.json, test-vectors.json, reconstruction-report.md, repro/verify.mjs".into() });
+    stages.push(ReconstructionStage { index: 8, id: "dossier".into(), name: "Static Dossier & Verification Scaffold".into(), status: "complete_with_gaps".into(), detail: "static-dossier artifacts: behavior-spec.md (static dossier view), architecture.md, traceability.json, test-vectors.json, reconstruction-report.md, reconstruction-report.json, repro/verify.mjs".into() });
     // behavior-spec.md
     let mut bs = String::new();
-    bs.push_str(&format!("# Behavior Specification (Static Dossier) — {}\n\n", ir.sample.target));
+    bs.push_str(&format!("# Behavior Specification (Static Dossier View — not WS4 behavior-spec.v2) — {}\n\n", ir.sample.target));
     bs.push_str("> Generated from Analysis IR `"); bs.push_str(&ir.analysis_id); bs.push_str("` at "); bs.push_str(&now); bs.push_str(".\n\n");
-    bs.push_str("## Scope & Honest Boundaries\n\n- Confirmed runtime behavior: **none**. No target code was executed on the host.\n- Dynamic behavior inside an isolated Windows guest: **not observed** (blocked by missing guest image / WHPX).\n- Render/UI frames: **not captured** (render-capture adapter absent).\n- Every static claim below is `Detected` or `Unverified`, never runtime-confirmed.\n\n");
+    bs.push_str("## Scope & Honest Boundaries\n\n- This markdown belongs to the **static-dossier** only; the WS4 evidence-bound `behavior-spec.v2.json` and differential report are produced separately by `--behavior-diff`.\n- Confirmed runtime behavior: **none**. No target code was executed on the host.\n- Dynamic behavior inside an isolated Windows guest: **not observed** (blocked by missing guest image / WHPX).\n- Render/UI frames: **not captured** (render-capture adapter absent).\n- Every static claim below is `Detected` or `Unverified`, never runtime-confirmed.\n\n");
     bs.push_str("## Static Claims\n\n");
     for c in &ir.claims { bs.push_str(&format!("- **{}** `{}` — {} (evidence: {})\n", c.state_label(), c.category, c.statement, c.evidence_ids.join(", "))); }
     if ir.claims.is_empty() { bs.push_str("- (no claims)\n"); }
@@ -181,7 +185,7 @@ pub fn run_reconstruction(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path
     write_file(&out, "repro/README.md", "# Reconstruction Verification Scaffold\n\nRun `node verify.mjs` to check static invariants derived from Analysis IR.\n\nThis scaffold does NOT reimplement or execute the original target. Dynamic behavior and render capture remain blocked until an isolated Windows guest and adapters exist.\n")?;
     // reconstruction-report.md
     let mut rp = String::new();
-    rp.push_str(&format!("# OmniRE Studio Reconstruction Dossier (8 Stages) — {}\n\n", ir.sample.target));
+    rp.push_str(&format!("# OmniRE Studio Static Dossier (static-dossier, 8 Stages) — {}\n\n", ir.sample.target));
     rp.push_str(&format!("- Analysis ID: `{}`\n- Generated: {}\n- Overall: **partial_static_dossier** (static stages complete; dynamic & render stages blocked; no fake completion)\n\n", ir.analysis_id, now));
     rp.push_str("| # | Stage | Status | Detail |\n|---|---|---|---|\n");
     for st in &stages { rp.push_str(&format!("| {} | {} | `{}` | {} |\n", st.index, st.name, st.status, st.detail.replace('|', "/"))); }
@@ -192,11 +196,11 @@ pub fn run_reconstruction(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path
     let artifacts = vec!["reconstruction-report.md", "behavior-spec.md", "architecture.md", "traceability.json", "test-vectors.json", "repro/verify.mjs", "repro/spec.json", "repro/test-vectors.json", "repro/README.md"].into_iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let confirmed = ir.claims.iter().filter(|c| c.state == ClaimState::Confirmed).count();
     let report = ReconstructionReport {
-        schema_version: 1, analysis_id: ir.analysis_id.clone(), target: ir.sample.target.clone(), generated_at: now.clone(),
+        schema_version: 1, dossier_kind: DOSSIER_KIND.into(), analysis_id: ir.analysis_id.clone(), target: ir.sample.target.clone(), generated_at: now.clone(),
         output_dir: out.to_string_lossy().to_string(), overall: "partial_static_dossier".into(), stages,
         claims: ir.claims.len(), confirmed, unknowns: ir.unknowns.len(), planned_guest_experiments: experiments.len(),
         artifacts, limitations: vec![
-            "Static-only dossier; not original source and not a behavioral reimplementation of the target.".into(),
+            "static-dossier only: static Analysis IR stages; not original source and not a behavioral reimplementation of the target. WS4 behavior-spec + differential scaffolding is a separate `--behavior-diff` flow.".into(),
             "Dynamic experiment stage blocked: Windows guest image and WHPX unavailable; no target execution performed.".into(),
             "Render stage blocked: frida-bridge / gui-uia / render-capture adapters not implemented.".into(),
             "Model-planned guest tests remain planned_not_executed and are never reported as passed.".into(),
@@ -222,3 +226,19 @@ pub fn run_reconstruction(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path
 
 trait ClaimStateLabel { fn state_label(&self) -> &'static str; }
 impl ClaimStateLabel for crate::ir::Claim { fn state_label(&self) -> &'static str { match self.state { ClaimState::Detected => "Detected", ClaimState::Observed => "Observed", ClaimState::Confirmed => "Confirmed", ClaimState::Contradicted => "Contradicted", ClaimState::Unverified => "Unverified", ClaimState::NotObserved => "NotObserved" } } }
+
+/// Backwards-compatible alias: the former reconstruction entry now explicitly produces the static dossier.
+pub fn run_reconstruction(data_dir: &Path, ir_path: &Path, out_dir: Option<&Path>) -> Result<ReconstructionReport, String> {
+    run_static_dossier(data_dir, ir_path, out_dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn static_dossier_kind_is_explicit() {
+        assert_eq!(DOSSIER_KIND, "static-dossier");
+        assert_eq!(DOSSIER_KIND, "static-dossier");
+    }
+}

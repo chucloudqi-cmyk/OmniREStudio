@@ -1,0 +1,2036 @@
+{
+  "schemaVersion": 1,
+  "kind": "behavior-evidence",
+  "generatedAt": "2026-12-23T08:21:04Z",
+  "target": {
+    "path": "D:\\AI WORK\\omni-studio\\target\\release\\behavior-test-app.exe",
+    "sha256": "a677e10c6110f72b561d030a841006f1058e2ea516dad92310c00b637babba59",
+    "size": 1270540
+  },
+  "cases": [
+    {
+      "id": "empty_dump",
+      "description": "Empty work directory: dump/sum/get must not create ledger.txt",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "EMPTY\n",
+          "stderr": "",
+          "files": []
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 0\n",
+          "stderr": "",
+          "files": []
+        },
+        {
+          "argv": [
+            "get",
+            "missing"
+          ],
+          "exitCode": 0,
+          "stdout": "MISSING missing\n",
+          "stderr": "",
+          "files": []
+        }
+      ]
+    },
+    {
+      "id": "init_and_put",
+      "description": "init creates an empty ledger, put/get/dump/sum observe it",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "init"
+          ],
+          "exitCode": 0,
+          "stdout": "OK init\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "text": ""
+            }
+          ]
+        },
+        {
+          "argv": [
+            "put",
+            "alpha",
+            "5"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put alpha 5\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+              "text": "alpha=5\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "get",
+            "alpha"
+          ],
+          "exitCode": 0,
+          "stdout": "VALUE alpha 5\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+              "text": "alpha=5\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "alpha=5\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+              "text": "alpha=5\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 5\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+              "text": "alpha=5\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "add_existing_and_new",
+      "description": "add updates an existing key and creates a new key with old=0",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "alpha",
+            "5"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put alpha 5\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+              "text": "alpha=5\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "add",
+            "alpha",
+            "3"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add alpha 5 8\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "033c4defef16978d0c854db03eaaf197fa7635f9cbbf8301fc357a80498d4d48",
+              "text": "alpha=8\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "add",
+            "beta",
+            "-2"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add beta 0 -2\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 16,
+              "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+              "text": "alpha=8\nbeta=-2\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "alpha=8\nbeta=-2\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 16,
+              "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+              "text": "alpha=8\nbeta=-2\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 6\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 16,
+              "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+              "text": "alpha=8\nbeta=-2\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "get",
+            "beta"
+          ],
+          "exitCode": 0,
+          "stdout": "VALUE beta -2\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 16,
+              "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+              "text": "alpha=8\nbeta=-2\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "put_overwrite_and_del",
+      "description": "put overwrites a key and del reports 1 only when a key was removed",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "x",
+            "10"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put x 10\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 5,
+              "sha256": "8f8c5d71806e92862d1ce451ad2058a4edfb70d661f261113c7c9d43fdf5069a",
+              "text": "x=10\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "put",
+            "y",
+            "20"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put y 20\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 10,
+              "sha256": "1be16b2a4a67df71041953f0767dfeff63d113b2e5b4a68bc7e80fd5aa893968",
+              "text": "x=10\ny=20\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "put",
+            "x",
+            "7"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put x 7\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 9,
+              "sha256": "e0329b4ab7f7f37051a967b7d667a33c7bc0423eaf34fb16699c9063ec9bd646",
+              "text": "x=7\ny=20\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "del",
+            "y"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del y 1\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+              "text": "x=7\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "del",
+            "y"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del y 0\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+              "text": "x=7\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "del",
+            "missing"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del missing 0\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+              "text": "x=7\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "x=7\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+              "text": "x=7\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 7\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+              "text": "x=7\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "negative_and_sorted_keys",
+      "description": "Negative values and lexicographically sorted dump lines",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "zeta",
+            "-4"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put zeta -4\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "c4593b4b78affe86a391fe2204165b85aa1801c378e1243d36aaa725e0962539",
+              "text": "zeta=-4\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "put",
+            "alpha",
+            "9"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put alpha 9\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 16,
+              "sha256": "8ee65879e9b6bb74fca49a8690069971c55fc421ec9b48b6688ec0ae11d3b008",
+              "text": "alpha=9\nzeta=-4\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "put",
+            "mid",
+            "0"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put mid 0\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 22,
+              "sha256": "858f0b121d15165fcde09ab31b44c3a25f780bc918f6a84c30c3d14af2136f26",
+              "text": "alpha=9\nmid=0\nzeta=-4\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "alpha=9\nmid=0\nzeta=-4\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 22,
+              "sha256": "858f0b121d15165fcde09ab31b44c3a25f780bc918f6a84c30c3d14af2136f26",
+              "text": "alpha=9\nmid=0\nzeta=-4\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "get_missing_then_add",
+      "description": "get reports MISSING before add; del of the last key leaves an empty ledger file",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "get",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "MISSING k\n",
+          "stderr": "",
+          "files": []
+        },
+        {
+          "argv": [
+            "add",
+            "k",
+            "4"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add k 0 4\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "d509abb3550a8e720b11f44c7221097336869dfad1c3eb01e98c2e051c148901",
+              "text": "k=4\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "get",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "VALUE k 4\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "d509abb3550a8e720b11f44c7221097336869dfad1c3eb01e98c2e051c148901",
+              "text": "k=4\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "del",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del k 1\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "text": ""
+            }
+          ]
+        },
+        {
+          "argv": [
+            "get",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "MISSING k\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "text": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invalid_unknown_command",
+      "description": "Unknown command exits 2 with an ERR line on stderr and does not create files",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "bogus"
+          ],
+          "exitCode": 2,
+          "stdout": "",
+          "stderr": "ERR unknown-command bogus\n",
+          "files": []
+        }
+      ]
+    },
+    {
+      "id": "invalid_put_args",
+      "description": "put with too few arguments exits 2 without creating files",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "onlykey"
+          ],
+          "exitCode": 2,
+          "stdout": "",
+          "stderr": "ERR usage put <key> <int>\n",
+          "files": []
+        }
+      ]
+    },
+    {
+      "id": "invalid_add_value",
+      "description": "add with a non-integer delta exits 2 without creating files",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "add",
+            "k",
+            "abc"
+          ],
+          "exitCode": 2,
+          "stdout": "",
+          "stderr": "ERR invalid-integer abc\n",
+          "files": []
+        }
+      ]
+    },
+    {
+      "id": "complex_sequence",
+      "description": "Mixed init/add/put/del sequence preserves sorted ledger and sum",
+      "critical": true,
+      "steps": [
+        {
+          "argv": [
+            "init"
+          ],
+          "exitCode": 0,
+          "stdout": "OK init\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "text": ""
+            }
+          ]
+        },
+        {
+          "argv": [
+            "add",
+            "a",
+            "2"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add a 0 2\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 4,
+              "sha256": "e7a7672885cd4dbbdbd668c4ce816c7e47e700d56fa73ac5cfdc9e33c99e09c7",
+              "text": "a=2\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "add",
+            "b",
+            "5"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add b 0 5\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 8,
+              "sha256": "37b727179fa534debb9118a2254562625d83ebd0586cece43f5118e6a37e3cc3",
+              "text": "a=2\nb=5\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "put",
+            "a",
+            "10"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put a 10\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 9,
+              "sha256": "cb55dbf8253d60859456b371566857f4204d7d6bc24685a0ad1951768199506e",
+              "text": "a=10\nb=5\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "del",
+            "b"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del b 1\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 5,
+              "sha256": "4867a68458787b5fca0685bb0f3d0b8455b1d18eede9f618cc00d7c3e762f05b",
+              "text": "a=10\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "add",
+            "c",
+            "-3"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add c 0 -3\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 10,
+              "sha256": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493",
+              "text": "a=10\nc=-3\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "a=10\nc=-3\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 10,
+              "sha256": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493",
+              "text": "a=10\nc=-3\n"
+            }
+          ]
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 7\n",
+          "stderr": "",
+          "files": [
+            {
+              "path": "ledger.txt",
+              "exists": true,
+              "bytes": 10,
+              "sha256": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493",
+              "text": "a=10\nc=-3\n"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "evidenceRecords": [
+    {
+      "id": "ev_4478fbef60ddfe8d",
+      "channel": "binary-identity",
+      "source": "behavior-evidence.json#binary-identity",
+      "sha256": "132808bac17e1f99a583dc580a0e2181634e769729adac87d68d8e5abdd40a66",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Benign target binary identity (SHA-256, size)",
+      "payload": {
+        "path": "D:\\AI WORK\\omni-studio\\target\\release\\behavior-test-app.exe",
+        "sha256": "a677e10c6110f72b561d030a841006f1058e2ea516dad92310c00b637babba59",
+        "size": 1270540
+      }
+    },
+    {
+      "id": "ev_856d8c75432d1323",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/empty_dump/process-io",
+      "sha256": "93bf5e0c5cbbf77190455f0c952058d877e643fc9c1c348df65aee5fe43685a8",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'empty_dump' (3 steps)",
+      "payload": {
+        "caseId": "empty_dump",
+        "steps": [
+          {
+            "argv": [
+              "dump"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "EMPTY\n"
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "SUM 0\n"
+          },
+          {
+            "argv": [
+              "get",
+              "missing"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "MISSING missing\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_d75083182ddcc8d6",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/empty_dump/file-event",
+      "sha256": "a5d888733c82775ac39ada7e17d73816155d01ccb54f57920bb16713f1914188",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'empty_dump'",
+      "payload": {
+        "caseId": "empty_dump",
+        "steps": [
+          {
+            "argv": [
+              "dump"
+            ],
+            "files": []
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "files": []
+          },
+          {
+            "argv": [
+              "get",
+              "missing"
+            ],
+            "files": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_ce7f1873411e749b",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/init_and_put/process-io",
+      "sha256": "5b806ce09fb5cd0679234dddee76ce94f370a32ab6d1a6526809388af0e4b921",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'init_and_put' (5 steps)",
+      "payload": {
+        "caseId": "init_and_put",
+        "steps": [
+          {
+            "argv": [
+              "init"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK init\n"
+          },
+          {
+            "argv": [
+              "put",
+              "alpha",
+              "5"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put alpha 5\n"
+          },
+          {
+            "argv": [
+              "get",
+              "alpha"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "VALUE alpha 5\n"
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "alpha=5\n"
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "SUM 5\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_0dce3e5882774802",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/init_and_put/file-event",
+      "sha256": "425bab7abe64905a9f0cb72da8bc3b1a3ae8051980e93a3324cd169f1ceaa52d",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'init_and_put'",
+      "payload": {
+        "caseId": "init_and_put",
+        "steps": [
+          {
+            "argv": [
+              "init"
+            ],
+            "files": [
+              {
+                "bytes": 0,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "argv": [
+              "put",
+              "alpha",
+              "5"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+                "text": "alpha=5\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "get",
+              "alpha"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+                "text": "alpha=5\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+                "text": "alpha=5\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+                "text": "alpha=5\n"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_0b0e00cf3dd21f73",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/add_existing_and_new/process-io",
+      "sha256": "929bf46f6e049a836b2263ca8d2c90317ca06f31ff86e5805b62ce1f2dc09ae3",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'add_existing_and_new' (6 steps)",
+      "payload": {
+        "caseId": "add_existing_and_new",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "alpha",
+              "5"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put alpha 5\n"
+          },
+          {
+            "argv": [
+              "add",
+              "alpha",
+              "3"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK add alpha 5 8\n"
+          },
+          {
+            "argv": [
+              "add",
+              "beta",
+              "-2"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK add beta 0 -2\n"
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "alpha=8\nbeta=-2\n"
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "SUM 6\n"
+          },
+          {
+            "argv": [
+              "get",
+              "beta"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "VALUE beta -2\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_851cd346696822e2",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/add_existing_and_new/file-event",
+      "sha256": "57c33ab2198c11ab3af80a7612c45b4467b5690d9d49798f348c14a55bc36db1",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'add_existing_and_new'",
+      "payload": {
+        "caseId": "add_existing_and_new",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "alpha",
+              "5"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3",
+                "text": "alpha=5\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "add",
+              "alpha",
+              "3"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "033c4defef16978d0c854db03eaaf197fa7635f9cbbf8301fc357a80498d4d48",
+                "text": "alpha=8\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "add",
+              "beta",
+              "-2"
+            ],
+            "files": [
+              {
+                "bytes": 16,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+                "text": "alpha=8\nbeta=-2\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "files": [
+              {
+                "bytes": 16,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+                "text": "alpha=8\nbeta=-2\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "files": [
+              {
+                "bytes": 16,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+                "text": "alpha=8\nbeta=-2\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "get",
+              "beta"
+            ],
+            "files": [
+              {
+                "bytes": 16,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c",
+                "text": "alpha=8\nbeta=-2\n"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_f40e5a9946786369",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/put_overwrite_and_del/process-io",
+      "sha256": "d04cfe57a458d172b68a5570152d659ba9230f978b4610ac13b0e3a7f990f736",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'put_overwrite_and_del' (8 steps)",
+      "payload": {
+        "caseId": "put_overwrite_and_del",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "x",
+              "10"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put x 10\n"
+          },
+          {
+            "argv": [
+              "put",
+              "y",
+              "20"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put y 20\n"
+          },
+          {
+            "argv": [
+              "put",
+              "x",
+              "7"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put x 7\n"
+          },
+          {
+            "argv": [
+              "del",
+              "y"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK del y 1\n"
+          },
+          {
+            "argv": [
+              "del",
+              "y"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK del y 0\n"
+          },
+          {
+            "argv": [
+              "del",
+              "missing"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK del missing 0\n"
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "x=7\n"
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "SUM 7\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_af9831383a841b03",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/put_overwrite_and_del/file-event",
+      "sha256": "bc9a6be6b54e4fb1fb3786be95f34125523589f5585976793e49d0068f2f9077",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'put_overwrite_and_del'",
+      "payload": {
+        "caseId": "put_overwrite_and_del",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "x",
+              "10"
+            ],
+            "files": [
+              {
+                "bytes": 5,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "8f8c5d71806e92862d1ce451ad2058a4edfb70d661f261113c7c9d43fdf5069a",
+                "text": "x=10\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "put",
+              "y",
+              "20"
+            ],
+            "files": [
+              {
+                "bytes": 10,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "1be16b2a4a67df71041953f0767dfeff63d113b2e5b4a68bc7e80fd5aa893968",
+                "text": "x=10\ny=20\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "put",
+              "x",
+              "7"
+            ],
+            "files": [
+              {
+                "bytes": 9,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "e0329b4ab7f7f37051a967b7d667a33c7bc0423eaf34fb16699c9063ec9bd646",
+                "text": "x=7\ny=20\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "del",
+              "y"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+                "text": "x=7\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "del",
+              "y"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+                "text": "x=7\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "del",
+              "missing"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+                "text": "x=7\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+                "text": "x=7\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9",
+                "text": "x=7\n"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_bfd776126234191d",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/negative_and_sorted_keys/process-io",
+      "sha256": "6d0cf363347b038756702adeb24836d42719e41cf5fb64abc6c55c7cf9a08e8a",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'negative_and_sorted_keys' (4 steps)",
+      "payload": {
+        "caseId": "negative_and_sorted_keys",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "zeta",
+              "-4"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put zeta -4\n"
+          },
+          {
+            "argv": [
+              "put",
+              "alpha",
+              "9"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put alpha 9\n"
+          },
+          {
+            "argv": [
+              "put",
+              "mid",
+              "0"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put mid 0\n"
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "alpha=9\nmid=0\nzeta=-4\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_7c13363151484df5",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/negative_and_sorted_keys/file-event",
+      "sha256": "cbef3ed589c748731ff215b8cd0af1824125e9239adf06d57ac3851318065c9b",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'negative_and_sorted_keys'",
+      "payload": {
+        "caseId": "negative_and_sorted_keys",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "zeta",
+              "-4"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "c4593b4b78affe86a391fe2204165b85aa1801c378e1243d36aaa725e0962539",
+                "text": "zeta=-4\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "put",
+              "alpha",
+              "9"
+            ],
+            "files": [
+              {
+                "bytes": 16,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "8ee65879e9b6bb74fca49a8690069971c55fc421ec9b48b6688ec0ae11d3b008",
+                "text": "alpha=9\nzeta=-4\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "put",
+              "mid",
+              "0"
+            ],
+            "files": [
+              {
+                "bytes": 22,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "858f0b121d15165fcde09ab31b44c3a25f780bc918f6a84c30c3d14af2136f26",
+                "text": "alpha=9\nmid=0\nzeta=-4\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "files": [
+              {
+                "bytes": 22,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "858f0b121d15165fcde09ab31b44c3a25f780bc918f6a84c30c3d14af2136f26",
+                "text": "alpha=9\nmid=0\nzeta=-4\n"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_6cd3092c6962ab54",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/get_missing_then_add/process-io",
+      "sha256": "37dcec6047a24cebd01b9b73e9cac6fa683f9a54c3c643e4aec5365aa6ddbb0d",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'get_missing_then_add' (5 steps)",
+      "payload": {
+        "caseId": "get_missing_then_add",
+        "steps": [
+          {
+            "argv": [
+              "get",
+              "k"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "MISSING k\n"
+          },
+          {
+            "argv": [
+              "add",
+              "k",
+              "4"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK add k 0 4\n"
+          },
+          {
+            "argv": [
+              "get",
+              "k"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "VALUE k 4\n"
+          },
+          {
+            "argv": [
+              "del",
+              "k"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK del k 1\n"
+          },
+          {
+            "argv": [
+              "get",
+              "k"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "MISSING k\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_9417f0e12a9e3201",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/get_missing_then_add/file-event",
+      "sha256": "45a26f4dcbd892b6b59d74ecee04c4ca7ccc36aa04974214595694b6f730e790",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'get_missing_then_add'",
+      "payload": {
+        "caseId": "get_missing_then_add",
+        "steps": [
+          {
+            "argv": [
+              "get",
+              "k"
+            ],
+            "files": []
+          },
+          {
+            "argv": [
+              "add",
+              "k",
+              "4"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "d509abb3550a8e720b11f44c7221097336869dfad1c3eb01e98c2e051c148901",
+                "text": "k=4\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "get",
+              "k"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "d509abb3550a8e720b11f44c7221097336869dfad1c3eb01e98c2e051c148901",
+                "text": "k=4\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "del",
+              "k"
+            ],
+            "files": [
+              {
+                "bytes": 0,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "argv": [
+              "get",
+              "k"
+            ],
+            "files": [
+              {
+                "bytes": 0,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "text": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_eb6c72456bc4ca7a",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/invalid_unknown_command/process-io",
+      "sha256": "79ba50d8ed34d3c44d0f29183ad6adc22550eda303501c5e105879618eb5c849",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'invalid_unknown_command' (1 steps)",
+      "payload": {
+        "caseId": "invalid_unknown_command",
+        "steps": [
+          {
+            "argv": [
+              "bogus"
+            ],
+            "exitCode": 2,
+            "stderr": "ERR unknown-command bogus\n",
+            "stdout": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_443bd41ad511ef92",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/invalid_unknown_command/file-event",
+      "sha256": "d1142ec3fe205e389ad4a042a853e85265d1fabe4f754dd56f7e8c33205d63d5",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'invalid_unknown_command'",
+      "payload": {
+        "caseId": "invalid_unknown_command",
+        "steps": [
+          {
+            "argv": [
+              "bogus"
+            ],
+            "files": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_3004a491ce8c8599",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/invalid_put_args/process-io",
+      "sha256": "55f6ca6aa71da03b547e54f0818fab3d2e0521d4556558c54c7751111d01659c",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'invalid_put_args' (1 steps)",
+      "payload": {
+        "caseId": "invalid_put_args",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "onlykey"
+            ],
+            "exitCode": 2,
+            "stderr": "ERR usage put <key> <int>\n",
+            "stdout": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_52d15353c77bd0dc",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/invalid_put_args/file-event",
+      "sha256": "bbdb44e404837d2768b2792491263a309e72adba9a4d7e606fc127b4f2bd4b16",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'invalid_put_args'",
+      "payload": {
+        "caseId": "invalid_put_args",
+        "steps": [
+          {
+            "argv": [
+              "put",
+              "onlykey"
+            ],
+            "files": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_d268766f093a0ff2",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/invalid_add_value/process-io",
+      "sha256": "298e615c102dad0135cadf7c6bd5ae441c623273c0a85c45a0638a833fd8a8c4",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'invalid_add_value' (1 steps)",
+      "payload": {
+        "caseId": "invalid_add_value",
+        "steps": [
+          {
+            "argv": [
+              "add",
+              "k",
+              "abc"
+            ],
+            "exitCode": 2,
+            "stderr": "ERR invalid-integer abc\n",
+            "stdout": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_19df418415c63752",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/invalid_add_value/file-event",
+      "sha256": "87e45191d301580f71c2ff4f47a8563d88eff5d4bb4ff01164880d3261d96513",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'invalid_add_value'",
+      "payload": {
+        "caseId": "invalid_add_value",
+        "steps": [
+          {
+            "argv": [
+              "add",
+              "k",
+              "abc"
+            ],
+            "files": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_97cad996f361ead1",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/complex_sequence/process-io",
+      "sha256": "ecc7cc9427f8bd72034ca7696a3849fa31426c05ce4c8a2dbb57517cb198e1e6",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'complex_sequence' (8 steps)",
+      "payload": {
+        "caseId": "complex_sequence",
+        "steps": [
+          {
+            "argv": [
+              "init"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK init\n"
+          },
+          {
+            "argv": [
+              "add",
+              "a",
+              "2"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK add a 0 2\n"
+          },
+          {
+            "argv": [
+              "add",
+              "b",
+              "5"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK add b 0 5\n"
+          },
+          {
+            "argv": [
+              "put",
+              "a",
+              "10"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK put a 10\n"
+          },
+          {
+            "argv": [
+              "del",
+              "b"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK del b 1\n"
+          },
+          {
+            "argv": [
+              "add",
+              "c",
+              "-3"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "OK add c 0 -3\n"
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "a=10\nc=-3\n"
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "SUM 7\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ev_604fe825ecc228c3",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/complex_sequence/file-event",
+      "sha256": "402fd7e528cefcde5db63c728d0e663f57702073a11876bcecfd0a5bbc59c548",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'complex_sequence'",
+      "payload": {
+        "caseId": "complex_sequence",
+        "steps": [
+          {
+            "argv": [
+              "init"
+            ],
+            "files": [
+              {
+                "bytes": 0,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "argv": [
+              "add",
+              "a",
+              "2"
+            ],
+            "files": [
+              {
+                "bytes": 4,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "e7a7672885cd4dbbdbd668c4ce816c7e47e700d56fa73ac5cfdc9e33c99e09c7",
+                "text": "a=2\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "add",
+              "b",
+              "5"
+            ],
+            "files": [
+              {
+                "bytes": 8,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "37b727179fa534debb9118a2254562625d83ebd0586cece43f5118e6a37e3cc3",
+                "text": "a=2\nb=5\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "put",
+              "a",
+              "10"
+            ],
+            "files": [
+              {
+                "bytes": 9,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "cb55dbf8253d60859456b371566857f4204d7d6bc24685a0ad1951768199506e",
+                "text": "a=10\nb=5\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "del",
+              "b"
+            ],
+            "files": [
+              {
+                "bytes": 5,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "4867a68458787b5fca0685bb0f3d0b8455b1d18eede9f618cc00d7c3e762f05b",
+                "text": "a=10\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "add",
+              "c",
+              "-3"
+            ],
+            "files": [
+              {
+                "bytes": 10,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493",
+                "text": "a=10\nc=-3\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "dump"
+            ],
+            "files": [
+              {
+                "bytes": 10,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493",
+                "text": "a=10\nc=-3\n"
+              }
+            ]
+          },
+          {
+            "argv": [
+              "sum"
+            ],
+            "files": [
+              {
+                "bytes": 10,
+                "exists": true,
+                "path": "ledger.txt",
+                "sha256": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493",
+                "text": "a=10\nc=-3\n"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

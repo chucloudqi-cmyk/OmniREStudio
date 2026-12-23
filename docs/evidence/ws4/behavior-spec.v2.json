@@ -1,0 +1,1293 @@
+{
+  "schemaVersion": 2,
+  "specId": "bspec_67c55e86725526e8",
+  "kind": "behavior-spec",
+  "status": "verified",
+  "generatedAt": "2026-12-23T08:21:04Z",
+  "target": {
+    "path": "D:\\AI WORK\\omni-studio\\target\\release\\behavior-test-app.exe",
+    "sha256": "a677e10c6110f72b561d030a841006f1058e2ea516dad92310c00b637babba59",
+    "size": 1270540
+  },
+  "sampleSha256": "a677e10c6110f72b561d030a841006f1058e2ea516dad92310c00b637babba59",
+  "evidenceRefs": [
+    {
+      "id": "ev_4478fbef60ddfe8d",
+      "channel": "binary-identity",
+      "source": "behavior-evidence.json#binary-identity",
+      "sha256": "132808bac17e1f99a583dc580a0e2181634e769729adac87d68d8e5abdd40a66",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Benign target binary identity (SHA-256, size)"
+    },
+    {
+      "id": "ev_856d8c75432d1323",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/empty_dump/process-io",
+      "sha256": "93bf5e0c5cbbf77190455f0c952058d877e643fc9c1c348df65aee5fe43685a8",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'empty_dump' (3 steps)"
+    },
+    {
+      "id": "ev_d75083182ddcc8d6",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/empty_dump/file-event",
+      "sha256": "a5d888733c82775ac39ada7e17d73816155d01ccb54f57920bb16713f1914188",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'empty_dump'"
+    },
+    {
+      "id": "ev_ce7f1873411e749b",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/init_and_put/process-io",
+      "sha256": "5b806ce09fb5cd0679234dddee76ce94f370a32ab6d1a6526809388af0e4b921",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'init_and_put' (5 steps)"
+    },
+    {
+      "id": "ev_0dce3e5882774802",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/init_and_put/file-event",
+      "sha256": "425bab7abe64905a9f0cb72da8bc3b1a3ae8051980e93a3324cd169f1ceaa52d",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'init_and_put'"
+    },
+    {
+      "id": "ev_0b0e00cf3dd21f73",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/add_existing_and_new/process-io",
+      "sha256": "929bf46f6e049a836b2263ca8d2c90317ca06f31ff86e5805b62ce1f2dc09ae3",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'add_existing_and_new' (6 steps)"
+    },
+    {
+      "id": "ev_851cd346696822e2",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/add_existing_and_new/file-event",
+      "sha256": "57c33ab2198c11ab3af80a7612c45b4467b5690d9d49798f348c14a55bc36db1",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'add_existing_and_new'"
+    },
+    {
+      "id": "ev_f40e5a9946786369",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/put_overwrite_and_del/process-io",
+      "sha256": "d04cfe57a458d172b68a5570152d659ba9230f978b4610ac13b0e3a7f990f736",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'put_overwrite_and_del' (8 steps)"
+    },
+    {
+      "id": "ev_af9831383a841b03",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/put_overwrite_and_del/file-event",
+      "sha256": "bc9a6be6b54e4fb1fb3786be95f34125523589f5585976793e49d0068f2f9077",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'put_overwrite_and_del'"
+    },
+    {
+      "id": "ev_bfd776126234191d",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/negative_and_sorted_keys/process-io",
+      "sha256": "6d0cf363347b038756702adeb24836d42719e41cf5fb64abc6c55c7cf9a08e8a",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'negative_and_sorted_keys' (4 steps)"
+    },
+    {
+      "id": "ev_7c13363151484df5",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/negative_and_sorted_keys/file-event",
+      "sha256": "cbef3ed589c748731ff215b8cd0af1824125e9239adf06d57ac3851318065c9b",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'negative_and_sorted_keys'"
+    },
+    {
+      "id": "ev_6cd3092c6962ab54",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/get_missing_then_add/process-io",
+      "sha256": "37dcec6047a24cebd01b9b73e9cac6fa683f9a54c3c643e4aec5365aa6ddbb0d",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'get_missing_then_add' (5 steps)"
+    },
+    {
+      "id": "ev_9417f0e12a9e3201",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/get_missing_then_add/file-event",
+      "sha256": "45a26f4dcbd892b6b59d74ecee04c4ca7ccc36aa04974214595694b6f730e790",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'get_missing_then_add'"
+    },
+    {
+      "id": "ev_eb6c72456bc4ca7a",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/invalid_unknown_command/process-io",
+      "sha256": "79ba50d8ed34d3c44d0f29183ad6adc22550eda303501c5e105879618eb5c849",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'invalid_unknown_command' (1 steps)"
+    },
+    {
+      "id": "ev_443bd41ad511ef92",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/invalid_unknown_command/file-event",
+      "sha256": "d1142ec3fe205e389ad4a042a853e85265d1fabe4f754dd56f7e8c33205d63d5",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'invalid_unknown_command'"
+    },
+    {
+      "id": "ev_3004a491ce8c8599",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/invalid_put_args/process-io",
+      "sha256": "55f6ca6aa71da03b547e54f0818fab3d2e0521d4556558c54c7751111d01659c",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'invalid_put_args' (1 steps)"
+    },
+    {
+      "id": "ev_52d15353c77bd0dc",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/invalid_put_args/file-event",
+      "sha256": "bbdb44e404837d2768b2792491263a309e72adba9a4d7e606fc127b4f2bd4b16",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'invalid_put_args'"
+    },
+    {
+      "id": "ev_d268766f093a0ff2",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/invalid_add_value/process-io",
+      "sha256": "298e615c102dad0135cadf7c6bd5ae441c623273c0a85c45a0638a833fd8a8c4",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'invalid_add_value' (1 steps)"
+    },
+    {
+      "id": "ev_19df418415c63752",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/invalid_add_value/file-event",
+      "sha256": "87e45191d301580f71c2ff4f47a8563d88eff5d4bb4ff01164880d3261d96513",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'invalid_add_value'"
+    },
+    {
+      "id": "ev_97cad996f361ead1",
+      "channel": "process-io",
+      "source": "behavior-evidence.json#cases/complex_sequence/process-io",
+      "sha256": "ecc7cc9427f8bd72034ca7696a3849fa31426c05ce4c8a2dbb57517cb198e1e6",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed stdout/stderr/exit codes for case 'complex_sequence' (8 steps)"
+    },
+    {
+      "id": "ev_604fe825ecc228c3",
+      "channel": "file-event",
+      "source": "behavior-evidence.json#cases/complex_sequence/file-event",
+      "sha256": "402fd7e528cefcde5db63c728d0e663f57702073a11876bcecfd0a5bbc59c548",
+      "capturedAt": "2026-12-23T08:21:04Z",
+      "trustDomain": "host-observed",
+      "summary": "Observed work-directory file snapshots for case 'complex_sequence'"
+    }
+  ],
+  "states": [
+    {
+      "id": "uninitialized",
+      "name": "Uninitialized",
+      "description": "No ledger.txt exists in the work directory; read commands treat the ledger as empty and do not create the file.",
+      "evidenceIds": [
+        "ev_856d8c75432d1323",
+        "ev_d75083182ddcc8d6",
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201",
+        "ev_eb6c72456bc4ca7a",
+        "ev_443bd41ad511ef92",
+        "ev_3004a491ce8c8599",
+        "ev_52d15353c77bd0dc",
+        "ev_d268766f093a0ff2",
+        "ev_19df418415c63752"
+      ]
+    },
+    {
+      "id": "empty",
+      "name": "Initialized empty",
+      "description": "ledger.txt exists with zero key=value entries (after init or after deleting the last key).",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802",
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "populated",
+      "name": "Populated",
+      "description": "ledger.txt exists with one or more key=value entries sorted ascending by key.",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802",
+        "ev_0b0e00cf3dd21f73",
+        "ev_851cd346696822e2",
+        "ev_f40e5a9946786369",
+        "ev_af9831383a841b03",
+        "ev_bfd776126234191d",
+        "ev_7c13363151484df5",
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "tr_empty_empty_get",
+      "from": "empty",
+      "to": "empty",
+      "trigger": "get",
+      "evidenceIds": [
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201"
+      ]
+    },
+    {
+      "id": "tr_empty_populated_add",
+      "from": "empty",
+      "to": "populated",
+      "trigger": "add",
+      "evidenceIds": [
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_empty_populated_put",
+      "from": "empty",
+      "to": "populated",
+      "trigger": "put",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802"
+      ]
+    },
+    {
+      "id": "tr_populated_empty_del",
+      "from": "populated",
+      "to": "empty",
+      "trigger": "del",
+      "evidenceIds": [
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201"
+      ]
+    },
+    {
+      "id": "tr_populated_populated_add",
+      "from": "populated",
+      "to": "populated",
+      "trigger": "add",
+      "evidenceIds": [
+        "ev_0b0e00cf3dd21f73",
+        "ev_851cd346696822e2",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_populated_populated_del",
+      "from": "populated",
+      "to": "populated",
+      "trigger": "del",
+      "evidenceIds": [
+        "ev_f40e5a9946786369",
+        "ev_af9831383a841b03",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_populated_populated_dump",
+      "from": "populated",
+      "to": "populated",
+      "trigger": "dump",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802",
+        "ev_0b0e00cf3dd21f73",
+        "ev_851cd346696822e2",
+        "ev_f40e5a9946786369",
+        "ev_af9831383a841b03",
+        "ev_bfd776126234191d",
+        "ev_7c13363151484df5",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_populated_populated_get",
+      "from": "populated",
+      "to": "populated",
+      "trigger": "get",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802",
+        "ev_0b0e00cf3dd21f73",
+        "ev_851cd346696822e2",
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201"
+      ]
+    },
+    {
+      "id": "tr_populated_populated_put",
+      "from": "populated",
+      "to": "populated",
+      "trigger": "put",
+      "evidenceIds": [
+        "ev_f40e5a9946786369",
+        "ev_af9831383a841b03",
+        "ev_bfd776126234191d",
+        "ev_7c13363151484df5",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_populated_populated_sum",
+      "from": "populated",
+      "to": "populated",
+      "trigger": "sum",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802",
+        "ev_0b0e00cf3dd21f73",
+        "ev_851cd346696822e2",
+        "ev_f40e5a9946786369",
+        "ev_af9831383a841b03",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_empty_init",
+      "from": "uninitialized",
+      "to": "empty",
+      "trigger": "init",
+      "evidenceIds": [
+        "ev_ce7f1873411e749b",
+        "ev_0dce3e5882774802",
+        "ev_97cad996f361ead1",
+        "ev_604fe825ecc228c3"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_populated_add",
+      "from": "uninitialized",
+      "to": "populated",
+      "trigger": "add",
+      "evidenceIds": [
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_populated_put",
+      "from": "uninitialized",
+      "to": "populated",
+      "trigger": "put",
+      "evidenceIds": [
+        "ev_0b0e00cf3dd21f73",
+        "ev_851cd346696822e2",
+        "ev_f40e5a9946786369",
+        "ev_af9831383a841b03",
+        "ev_bfd776126234191d",
+        "ev_7c13363151484df5"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_uninitialized_dump",
+      "from": "uninitialized",
+      "to": "uninitialized",
+      "trigger": "dump",
+      "evidenceIds": [
+        "ev_856d8c75432d1323",
+        "ev_d75083182ddcc8d6"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_uninitialized_error",
+      "from": "uninitialized",
+      "to": "uninitialized",
+      "trigger": "error",
+      "guard": "exitCode != 0; ledger unchanged",
+      "evidenceIds": [
+        "ev_eb6c72456bc4ca7a",
+        "ev_443bd41ad511ef92",
+        "ev_3004a491ce8c8599",
+        "ev_52d15353c77bd0dc",
+        "ev_d268766f093a0ff2",
+        "ev_19df418415c63752"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_uninitialized_get",
+      "from": "uninitialized",
+      "to": "uninitialized",
+      "trigger": "get",
+      "evidenceIds": [
+        "ev_856d8c75432d1323",
+        "ev_d75083182ddcc8d6",
+        "ev_6cd3092c6962ab54",
+        "ev_9417f0e12a9e3201"
+      ]
+    },
+    {
+      "id": "tr_uninitialized_uninitialized_sum",
+      "from": "uninitialized",
+      "to": "uninitialized",
+      "trigger": "sum",
+      "evidenceIds": [
+        "ev_856d8c75432d1323",
+        "ev_d75083182ddcc8d6"
+      ]
+    }
+  ],
+  "ioContract": {
+    "operations": [
+      {
+        "name": "init",
+        "argvPattern": [
+          "init"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "OK init",
+        "fileEffect": "create-or-truncate ledger.txt to empty",
+        "critical": true,
+        "evidenceIds": [
+          "ev_ce7f1873411e749b",
+          "ev_0dce3e5882774802",
+          "ev_97cad996f361ead1",
+          "ev_604fe825ecc228c3"
+        ]
+      },
+      {
+        "name": "put",
+        "argvPattern": [
+          "put",
+          "<key>",
+          "<int>"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "OK put <key> <value>",
+        "fileEffect": "set key=value and rewrite ledger.txt sorted ascending",
+        "critical": true,
+        "evidenceIds": [
+          "ev_ce7f1873411e749b",
+          "ev_0dce3e5882774802",
+          "ev_0b0e00cf3dd21f73",
+          "ev_851cd346696822e2",
+          "ev_f40e5a9946786369",
+          "ev_af9831383a841b03",
+          "ev_bfd776126234191d",
+          "ev_7c13363151484df5",
+          "ev_97cad996f361ead1",
+          "ev_604fe825ecc228c3"
+        ]
+      },
+      {
+        "name": "add",
+        "argvPattern": [
+          "add",
+          "<key>",
+          "<int>"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "OK add <key> <old> <new>",
+        "fileEffect": "set key=old+delta (default old=0) and rewrite ledger.txt sorted ascending",
+        "critical": true,
+        "evidenceIds": [
+          "ev_0b0e00cf3dd21f73",
+          "ev_851cd346696822e2",
+          "ev_6cd3092c6962ab54",
+          "ev_9417f0e12a9e3201",
+          "ev_97cad996f361ead1",
+          "ev_604fe825ecc228c3"
+        ]
+      },
+      {
+        "name": "get",
+        "argvPattern": [
+          "get",
+          "<key>"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "VALUE <key> <value> | MISSING <key>",
+        "fileEffect": "read-only",
+        "critical": true,
+        "evidenceIds": [
+          "ev_856d8c75432d1323",
+          "ev_d75083182ddcc8d6",
+          "ev_ce7f1873411e749b",
+          "ev_0dce3e5882774802",
+          "ev_0b0e00cf3dd21f73",
+          "ev_851cd346696822e2",
+          "ev_6cd3092c6962ab54",
+          "ev_9417f0e12a9e3201"
+        ]
+      },
+      {
+        "name": "del",
+        "argvPattern": [
+          "del",
+          "<key>"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "OK del <key> <removed 0|1>",
+        "fileEffect": "remove key and rewrite sorted ledger.txt if removed; otherwise no file mutation",
+        "critical": true,
+        "evidenceIds": [
+          "ev_f40e5a9946786369",
+          "ev_af9831383a841b03",
+          "ev_6cd3092c6962ab54",
+          "ev_9417f0e12a9e3201",
+          "ev_97cad996f361ead1",
+          "ev_604fe825ecc228c3"
+        ]
+      },
+      {
+        "name": "sum",
+        "argvPattern": [
+          "sum"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "SUM <total>",
+        "fileEffect": "read-only",
+        "critical": true,
+        "evidenceIds": [
+          "ev_856d8c75432d1323",
+          "ev_d75083182ddcc8d6",
+          "ev_ce7f1873411e749b",
+          "ev_0dce3e5882774802",
+          "ev_0b0e00cf3dd21f73",
+          "ev_851cd346696822e2",
+          "ev_f40e5a9946786369",
+          "ev_af9831383a841b03",
+          "ev_97cad996f361ead1",
+          "ev_604fe825ecc228c3"
+        ]
+      },
+      {
+        "name": "dump",
+        "argvPattern": [
+          "dump"
+        ],
+        "exitCode": 0,
+        "stdoutTemplate": "<key>=<value> lines sorted ascending | EMPTY",
+        "fileEffect": "read-only",
+        "critical": true,
+        "evidenceIds": [
+          "ev_856d8c75432d1323",
+          "ev_d75083182ddcc8d6",
+          "ev_ce7f1873411e749b",
+          "ev_0dce3e5882774802",
+          "ev_0b0e00cf3dd21f73",
+          "ev_851cd346696822e2",
+          "ev_f40e5a9946786369",
+          "ev_af9831383a841b03",
+          "ev_bfd776126234191d",
+          "ev_7c13363151484df5",
+          "ev_97cad996f361ead1",
+          "ev_604fe825ecc228c3"
+        ]
+      },
+      {
+        "name": "error",
+        "argvPattern": [
+          "<unknown|invalid>"
+        ],
+        "exitCode": 2,
+        "stdoutTemplate": "",
+        "stderrTemplate": "ERR <reason>",
+        "fileEffect": "none (no ledger mutation on error)",
+        "critical": true,
+        "evidenceIds": [
+          "ev_eb6c72456bc4ca7a",
+          "ev_443bd41ad511ef92",
+          "ev_3004a491ce8c8599",
+          "ev_52d15353c77bd0dc",
+          "ev_d268766f093a0ff2",
+          "ev_19df418415c63752"
+        ]
+      }
+    ],
+    "fileArtifacts": [
+      {
+        "path": "ledger.txt",
+        "format": "UTF-8 lines of key=value, sorted ascending by key; empty file for an empty initialized ledger; absent file means uninitialized",
+        "observedBehaviors": [
+          "create-or-truncate-empty on init",
+          "rewrite-sorted on put/add/del",
+          "absent file is treated as empty by get/sum/dump and is not created by read-only commands",
+          "deleting the last key rewrites ledger.txt as an empty file"
+        ],
+        "evidenceIds": [
+          "ev_d75083182ddcc8d6",
+          "ev_0dce3e5882774802",
+          "ev_851cd346696822e2",
+          "ev_af9831383a841b03",
+          "ev_7c13363151484df5",
+          "ev_9417f0e12a9e3201",
+          "ev_443bd41ad511ef92",
+          "ev_52d15353c77bd0dc",
+          "ev_19df418415c63752",
+          "ev_604fe825ecc228c3"
+        ]
+      }
+    ]
+  },
+  "behaviorCases": [
+    {
+      "id": "empty_dump",
+      "description": "Empty work directory: dump/sum/get must not create ledger.txt",
+      "critical": true,
+      "evidenceId": "ev_856d8c75432d1323",
+      "fileEvidenceId": "ev_d75083182ddcc8d6",
+      "steps": [
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "EMPTY\n",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 0\n",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "get",
+            "missing"
+          ],
+          "exitCode": 0,
+          "stdout": "MISSING missing\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "init_and_put",
+      "description": "init creates an empty ledger, put/get/dump/sum observe it",
+      "critical": true,
+      "evidenceId": "ev_ce7f1873411e749b",
+      "fileEvidenceId": "ev_0dce3e5882774802",
+      "steps": [
+        {
+          "argv": [
+            "init"
+          ],
+          "exitCode": 0,
+          "stdout": "OK init\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "argv": [
+            "put",
+            "alpha",
+            "5"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put alpha 5\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3"
+          }
+        },
+        {
+          "argv": [
+            "get",
+            "alpha"
+          ],
+          "exitCode": 0,
+          "stdout": "VALUE alpha 5\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3"
+          }
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "alpha=5\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3"
+          }
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 5\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "add_existing_and_new",
+      "description": "add updates an existing key and creates a new key with old=0",
+      "critical": true,
+      "evidenceId": "ev_0b0e00cf3dd21f73",
+      "fileEvidenceId": "ev_851cd346696822e2",
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "alpha",
+            "5"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put alpha 5\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9b04461129fe25c2cc256ec4df708e48cc1c8da1034b13b906c3f85876b5cdb3"
+          }
+        },
+        {
+          "argv": [
+            "add",
+            "alpha",
+            "3"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add alpha 5 8\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "033c4defef16978d0c854db03eaaf197fa7635f9cbbf8301fc357a80498d4d48"
+          }
+        },
+        {
+          "argv": [
+            "add",
+            "beta",
+            "-2"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add beta 0 -2\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c"
+          }
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "alpha=8\nbeta=-2\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c"
+          }
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 6\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c"
+          }
+        },
+        {
+          "argv": [
+            "get",
+            "beta"
+          ],
+          "exitCode": 0,
+          "stdout": "VALUE beta -2\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "8c09604214c0f3fa9c9f671bc9eaa22a85eed21112734089fa7f21e1d4a08c7c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "put_overwrite_and_del",
+      "description": "put overwrites a key and del reports 1 only when a key was removed",
+      "critical": true,
+      "evidenceId": "ev_f40e5a9946786369",
+      "fileEvidenceId": "ev_af9831383a841b03",
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "x",
+            "10"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put x 10\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "8f8c5d71806e92862d1ce451ad2058a4edfb70d661f261113c7c9d43fdf5069a"
+          }
+        },
+        {
+          "argv": [
+            "put",
+            "y",
+            "20"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put y 20\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "1be16b2a4a67df71041953f0767dfeff63d113b2e5b4a68bc7e80fd5aa893968"
+          }
+        },
+        {
+          "argv": [
+            "put",
+            "x",
+            "7"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put x 7\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "e0329b4ab7f7f37051a967b7d667a33c7bc0423eaf34fb16699c9063ec9bd646"
+          }
+        },
+        {
+          "argv": [
+            "del",
+            "y"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del y 1\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9"
+          }
+        },
+        {
+          "argv": [
+            "del",
+            "y"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del y 0\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9"
+          }
+        },
+        {
+          "argv": [
+            "del",
+            "missing"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del missing 0\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9"
+          }
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "x=7\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9"
+          }
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 7\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "a274dd5c057346f9ef97380a70ed61ab567bcde91fa866853ca5fb84381580b9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative_and_sorted_keys",
+      "description": "Negative values and lexicographically sorted dump lines",
+      "critical": true,
+      "evidenceId": "ev_bfd776126234191d",
+      "fileEvidenceId": "ev_7c13363151484df5",
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "zeta",
+            "-4"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put zeta -4\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "c4593b4b78affe86a391fe2204165b85aa1801c378e1243d36aaa725e0962539"
+          }
+        },
+        {
+          "argv": [
+            "put",
+            "alpha",
+            "9"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put alpha 9\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "8ee65879e9b6bb74fca49a8690069971c55fc421ec9b48b6688ec0ae11d3b008"
+          }
+        },
+        {
+          "argv": [
+            "put",
+            "mid",
+            "0"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put mid 0\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "858f0b121d15165fcde09ab31b44c3a25f780bc918f6a84c30c3d14af2136f26"
+          }
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "alpha=9\nmid=0\nzeta=-4\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "858f0b121d15165fcde09ab31b44c3a25f780bc918f6a84c30c3d14af2136f26"
+          }
+        }
+      ]
+    },
+    {
+      "id": "get_missing_then_add",
+      "description": "get reports MISSING before add; del of the last key leaves an empty ledger file",
+      "critical": true,
+      "evidenceId": "ev_6cd3092c6962ab54",
+      "fileEvidenceId": "ev_9417f0e12a9e3201",
+      "steps": [
+        {
+          "argv": [
+            "get",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "MISSING k\n",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "add",
+            "k",
+            "4"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add k 0 4\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "d509abb3550a8e720b11f44c7221097336869dfad1c3eb01e98c2e051c148901"
+          }
+        },
+        {
+          "argv": [
+            "get",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "VALUE k 4\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "d509abb3550a8e720b11f44c7221097336869dfad1c3eb01e98c2e051c148901"
+          }
+        },
+        {
+          "argv": [
+            "del",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del k 1\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "argv": [
+            "get",
+            "k"
+          ],
+          "exitCode": 0,
+          "stdout": "MISSING k\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalid_unknown_command",
+      "description": "Unknown command exits 2 with an ERR line on stderr and does not create files",
+      "critical": true,
+      "evidenceId": "ev_eb6c72456bc4ca7a",
+      "fileEvidenceId": "ev_443bd41ad511ef92",
+      "steps": [
+        {
+          "argv": [
+            "bogus"
+          ],
+          "exitCode": 2,
+          "stdout": "",
+          "stderr": "ERR unknown-command bogus\n"
+        }
+      ]
+    },
+    {
+      "id": "invalid_put_args",
+      "description": "put with too few arguments exits 2 without creating files",
+      "critical": true,
+      "evidenceId": "ev_3004a491ce8c8599",
+      "fileEvidenceId": "ev_52d15353c77bd0dc",
+      "steps": [
+        {
+          "argv": [
+            "put",
+            "onlykey"
+          ],
+          "exitCode": 2,
+          "stdout": "",
+          "stderr": "ERR usage put <key> <int>\n"
+        }
+      ]
+    },
+    {
+      "id": "invalid_add_value",
+      "description": "add with a non-integer delta exits 2 without creating files",
+      "critical": true,
+      "evidenceId": "ev_d268766f093a0ff2",
+      "fileEvidenceId": "ev_19df418415c63752",
+      "steps": [
+        {
+          "argv": [
+            "add",
+            "k",
+            "abc"
+          ],
+          "exitCode": 2,
+          "stdout": "",
+          "stderr": "ERR invalid-integer abc\n"
+        }
+      ]
+    },
+    {
+      "id": "complex_sequence",
+      "description": "Mixed init/add/put/del sequence preserves sorted ledger and sum",
+      "critical": true,
+      "evidenceId": "ev_97cad996f361ead1",
+      "fileEvidenceId": "ev_604fe825ecc228c3",
+      "steps": [
+        {
+          "argv": [
+            "init"
+          ],
+          "exitCode": 0,
+          "stdout": "OK init\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "argv": [
+            "add",
+            "a",
+            "2"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add a 0 2\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "e7a7672885cd4dbbdbd668c4ce816c7e47e700d56fa73ac5cfdc9e33c99e09c7"
+          }
+        },
+        {
+          "argv": [
+            "add",
+            "b",
+            "5"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add b 0 5\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "37b727179fa534debb9118a2254562625d83ebd0586cece43f5118e6a37e3cc3"
+          }
+        },
+        {
+          "argv": [
+            "put",
+            "a",
+            "10"
+          ],
+          "exitCode": 0,
+          "stdout": "OK put a 10\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "cb55dbf8253d60859456b371566857f4204d7d6bc24685a0ad1951768199506e"
+          }
+        },
+        {
+          "argv": [
+            "del",
+            "b"
+          ],
+          "exitCode": 0,
+          "stdout": "OK del b 1\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "4867a68458787b5fca0685bb0f3d0b8455b1d18eede9f618cc00d7c3e762f05b"
+          }
+        },
+        {
+          "argv": [
+            "add",
+            "c",
+            "-3"
+          ],
+          "exitCode": 0,
+          "stdout": "OK add c 0 -3\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493"
+          }
+        },
+        {
+          "argv": [
+            "dump"
+          ],
+          "exitCode": 0,
+          "stdout": "a=10\nc=-3\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493"
+          }
+        },
+        {
+          "argv": [
+            "sum"
+          ],
+          "exitCode": 0,
+          "stdout": "SUM 7\n",
+          "stderr": "",
+          "expectedFiles": {
+            "ledger.txt": "9c5d56f4e34d01403f7ae4dacda11b9556fa65d79b8e5768a0b1a6c46fc78493"
+          }
+        }
+      ]
+    }
+  ],
+  "cleanRoom": {
+    "guardVersion": "clean-room-guard/1",
+    "sourcePolicy": "observed-behavior-only",
+    "decompiledBodyPasted": false,
+    "generatedFromEvidenceOnly": true,
+    "checks": [
+      {
+        "name": "evidence.bindings",
+        "passed": true,
+        "detail": "21 evidence refs resolved with matching payload sha256; states/transitions/operations/cases all bound"
+      },
+      {
+        "name": "evidence.runtime-channels",
+        "passed": true,
+        "detail": "runtime evidence channels present: file-event, process-io"
+      },
+      {
+        "name": "source.no-decompiler-markers",
+        "passed": true,
+        "detail": "2 generated source file(s) scanned; no decompiler/pseudocode markers"
+      },
+      {
+        "name": "source.no-verbatim-decompiled-body",
+        "passed": true,
+        "detail": "2 generated source file(s) checked against 0 decompiled reference bodies; no verbatim copy detected"
+      },
+      {
+        "name": "source.no-binary-embed-or-target-invocation",
+        "passed": true,
+        "detail": "generated sources contain no embedded binary/hash and do not invoke or read the original target"
+      },
+      {
+        "name": "source.template-provenance",
+        "passed": true,
+        "detail": "2 generated source file(s) carry BehaviorSpecV2 provenance (spec id bspec_67c55e86725526e8)"
+      }
+    ],
+    "passed": true
+  },
+  "differential": {
+    "cases": 10,
+    "passed": 10,
+    "failed": 0,
+    "threshold": 1.0,
+    "criticalMismatches": 0,
+    "candidateKinds": [
+      "rust",
+      "python"
+    ],
+    "status": "verified"
+  },
+  "limitations": [
+    "BehaviorSpecV2 is derived exclusively from observed runtime evidence records (process I/O and file snapshots); no decompiled function bodies or original target source are used.",
+    "Differential verification compares only the declared probe case suite; it does not prove behavioral equivalence for arbitrary inputs or hidden OS side channels.",
+    "Clean-room Rust/Python skeletons cover the observed ledger CLI contract; general third-party targets require manually authored behavior specs and probe cases.",
+    "The schema and binding validator support api-sequence/registry-event/window-event/render-event evidence channels, but this benign CLI run only produces process-io, file-event and binary-identity records."
+  ]
+}

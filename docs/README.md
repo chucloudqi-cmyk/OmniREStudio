@@ -15,6 +15,7 @@
 - [WS2 L2 D3D11 Pipeline Trace Acceptance](17-ws2-l2-d3d11-pipeline-trace.md)
 - [Uninstaller Self-Deletion Regression Fix](18-uninstaller-self-delete-fix.md)
 - [WS2 L3 D2D Pipeline Trace Acceptance](19-ws2-l3-d2d-pipeline-trace.md)
+- [WS4 Behavior Spec V2 + Clean-Room Differential Runner](20-ws4-behavior-spec-differential.md)
 
 Repository README: [../README.md](../README.md)
 

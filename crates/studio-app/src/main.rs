@@ -12,7 +12,8 @@ use studio_core::ir::AnalysisIR;
 use studio_core::guest_runner::{find_linux_guest_assets, find_qemu_binary, find_windows_guest_image, run_guest_capability, run_guest_image_probe, run_linux_guest_selftest, run_minimal_sample_loop, SampleLoopReport};
 use studio_core::model::LlamaCppGateway;
 use studio_core::testrun::run_static_test_suite;
-use studio_core::reconstruction::run_reconstruction;
+use studio_core::dossier::run_static_dossier;
+use studio_core::diff_runner::run_behavior_diff;
 use studio_core::assistant::{ask_workstation_assistant, load_baidu_policy, save_study_note, WORKSTATION_GUIDE};
 use studio_core::model_deploy::{deploy_models, find_models_dir, load_deployment, scan_model_candidates};
 use studio_core::selfrepair::run_self_repair;
@@ -34,7 +35,7 @@ fn arg_value(args: &[String], key: &str) -> Option<String> {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--json]\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static dossier + runnable verification scaffold\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--json]\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -134,7 +135,7 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
             "localModelEightRolePipeline": true,
             "qemuGuestRunner": true, "qemuGuestRunnerScope": "linux-tcg-verified + windows-whpx image boot verified via --guest-image-probe (agent, proc/module/window inventory, GDI screenshot)", "guestAgent": true, "guestSnapshotRollback": true, "linuxTcgGuestVerified": true, "windowsGuestImage": find_windows_guest_image().is_some(), "windowsGuestImageBootVerified": true, "windowsGuestCapabilityOps": true,
             "fridaAdapter": "verified (v2.0-alpha): firewall rules pre-authorized in guest image; fixed D:\\frida.cmd launch with per-run --token; 10/10 fresh-snapshot automated runs confirmed (798-825 API calls, 9 APIs, 5 confirmed categories)", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": true, "fridaAcceptance": {"confirmed": 10, "total": 10}, "fridaPartialNativeProbe": true, "guiUiaAdapter": "verified (v2.0-beta): COM UI Automation Control View tree (bounded depth 12/nodes 5000, worker timeout) + authorized pattern actions; fallback win32-window-list", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
-            "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static 8-stage dossier; dynamic/render stages blocked", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
+            "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static-dossier only (8 static stages; dynamic/render stages blocked)", "behaviorSpecV2": true, "cleanRoomGuard": "clean-room-guard/1", "differentialRunner": true, "behaviorDiffScope": "partial: verified for self-authored examples/behavior-test-app probe suite; general targets require authored specs/cases", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
             "referenceUiAligned": "partial: 9 native views mapped to the 10 reference images"
         }
     })
@@ -267,11 +268,11 @@ fn main() {
         let Some(ir_path) = args.get(i + 1) else { eprintln!("--reconstruct requires <analysis-ir.json>"); std::process::exit(2); };
         let out_dir = arg_value(&args, "--out").map(PathBuf::from);
         let json = args.iter().any(|a| a == "--json");
-        match run_reconstruction(&data_dir, Path::new(ir_path), out_dir.as_deref()) {
+        match run_static_dossier(&data_dir, Path::new(ir_path), out_dir.as_deref()) {
             Ok(rep) => {
                 if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
                 else {
-                    println!("OmniRE Studio 8-stage reconstruction dossier");
+                    println!("OmniRE Studio 8-stage static dossier (static-dossier)");
                     for st in &rep.stages { println!("[{:02}] {} — {} :: {}", st.index, st.name, st.status, st.detail); }
                     println!("overall={} claims={} confirmed={} unknowns={} planned_guest_experiments={}", rep.overall, rep.claims, rep.confirmed, rep.unknowns, rep.planned_guest_experiments);
                     println!("output: {}", rep.output_dir);
@@ -279,6 +280,43 @@ fn main() {
                 }
             }
             Err(e) => { eprintln!("reconstruction failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--behavior-diff") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(target_arg) = arg_value(&args, "--target") else { eprintln!("--behavior-diff requires --target <exe>"); std::process::exit(2); };
+        let target = PathBuf::from(&target_arg);
+        if !target.is_file() { eprintln!("--target file not found: {}", target.display()); std::process::exit(2); }
+        let out_dir = arg_value(&args, "--out").map(PathBuf::from);
+        let threshold = match arg_value(&args, "--threshold") {
+            Some(s) => match s.parse::<f64>() { Ok(v) if (0.0..=1.0).contains(&v) => Some(v), _ => { eprintln!("--threshold must be a number in [0,1]"); std::process::exit(2); } },
+            None => None,
+        };
+        match run_behavior_diff(&data_dir, &target, out_dir.as_deref(), threshold) {
+            Ok(run) => {
+                let verdict = run.differential.verdict.clone();
+                if json {
+                    let combined = serde_json::json!({
+                        "differential": run.differential,
+                        "behaviorSpec": run.spec,
+                        "cleanRoom": run.clean_room,
+                        "outDir": run.out_dir,
+                    });
+                    println!("{}", serde_json::to_string_pretty(&combined).unwrap_or_else(|_| "{}".into()));
+                } else {
+                    println!("OmniRE Studio WS4 BehaviorSpecV2 + clean-room differential run");
+                    println!("target: {} (sha256={})", run.differential.target, run.differential.target_sha256);
+                    println!("behavior spec: {} (status={}) states={} transitions={} ops={} evidenceRefs={}", run.spec.spec_id, run.spec.status, run.spec.states.len(), run.spec.transitions.len(), run.spec.io_contract.operations.len(), run.spec.evidence_refs.len());
+                    println!("clean-room guard: {} ({})", if run.clean_room.passed { "passed" } else { "failed" }, run.clean_room.guard_version);
+                    println!("differential: cases={} passed={} failed={} mismatches={} critical={} threshold={:.2} passRate={:.3} verdict={}", run.differential.cases, run.differential.passed, run.differential.failed, run.differential.mismatches.len(), run.differential.critical_mismatches, run.differential.threshold, run.differential.pass_rate, run.differential.verdict);
+                    for c in &run.differential.candidates { println!("  candidate {}: buildOk={} passed={}/{} artifact={}", c.kind, c.build_ok, c.passed, c.cases, c.artifact); }
+                    println!("output: {}", run.out_dir);
+                    println!("NOTE: verdict applies only to the declared probe case suite; no general behavioral-equivalence claim is made.");
+                }
+                if verdict != "verified" { std::process::exit(2); }
+            }
+            Err(e) => { eprintln!("behavior-diff failed: {}", e); std::process::exit(1); }
         }
         return;
     }
