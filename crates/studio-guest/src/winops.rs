@@ -161,6 +161,8 @@ pub fn dispatch(op: &str, args: &Value) -> Option<Result<Value, String>> {
         "module_list" => Some(module_list(args)),
         "window_list" => Some(window_list(args)),
         "screen_capture" => Some(screen_capture(args)),
+        "uia_dump_tree" => Some(crate::uia::dump_tree(args)),
+        "uia_invoke" => Some(crate::uia::invoke(args)),
         _ => None,
     }
 }

@@ -522,6 +522,31 @@ pub struct GuestCapabilityReport {
     pub warnings: Vec<String>, pub limitations: Vec<String>, pub boot_log_tail: Vec<String>, pub finished_at: String,
 }
 
+/// Validate a guest UIA tree payload against the fields required by schemas/uia-tree.v2.schema.json.
+pub fn validate_uia_tree_v2(v: &serde_json::Value) -> Result<usize, String> {
+    if v.get("schemaVersion").and_then(|x| x.as_u64()) != Some(2) { return Err("UIA tree schemaVersion must be 2".into()); }
+    if !v.get("rootHwnd").map(|x| x.is_string()).unwrap_or(false) { return Err("UIA tree rootHwnd must be a string".into()); }
+    if !v.get("truncated").map(|x| x.is_boolean()).unwrap_or(false) { return Err("UIA tree truncated must be a boolean".into()); }
+    if let Some(w) = v.get("warnings") { if !w.is_array() { return Err("UIA tree warnings must be an array".into()); } }
+    let nodes = v.get("nodes").and_then(|x| x.as_array()).ok_or_else(|| "UIA tree nodes must be an array".to_string())?;
+    for (i, n) in nodes.iter().enumerate() {
+        for k in ["path", "controlType", "name"] {
+            if !n.get(k).map(|x| x.is_string()).unwrap_or(false) { return Err(format!("UIA node {} missing required string field '{}'", i, k)); }
+        }
+    }
+    Ok(nodes.len())
+}
+
+#[allow(clippy::type_complexity)]
+fn win32_window_inventory_fallback(session: &mut GuestSession, work_dir: &Path, warning: String) -> Result<(String, String, String, serde_json::Value, Option<GuestArtifact>, Vec<String>, Vec<String>), String> {
+    let v = session.request("window_list", serde_json::json!({})).map_err(|e| format!("window_list fallback: {}", e))?;
+    let path = work_dir.join("guest-windows.json");
+    fs::write(&path, serde_json::to_string_pretty(&v).unwrap_or_default()).map_err(|e| e.to_string())?;
+    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    let art = GuestArtifact { kind: "guest-window-inventory".into(), mime: "application/json".into(), path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
+    Ok(("win32-enum-windows-fallback".into(), "window_list".into(), "fallback_win32_window_list".into(), v, Some(art), vec![warning], vec!["UIA COM dump unavailable or invalid in this guest; fell back to Win32 EnumWindows inventory (hwnd/pid/title/class/rect/visible), not a UIA control-pattern tree".into()]))
+}
+
 /// Boot the installed guest image and execute one capability-specific real guest operation.
 /// frida/dynamic capabilities are mapped honestly to Win32 process+module inventory (Frida is not installed in guest).
 pub fn run_guest_capability(image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration, capability: &str, args: &serde_json::Value) -> Result<GuestCapabilityReport, String> {
@@ -549,12 +574,29 @@ pub fn run_guest_capability(image: &Path, accel: &str, memory_mb: u64, work_dir:
             let art = GuestArtifact { kind: "guest-render-frame".into(), mime: if ext == "png" { "image/png".into() } else { "image/bmp".into() }, path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
             Ok(("win32-gdi-screen-capture".into(), "screen_capture".into(), "guest_captured".into(), data, Some(art), Vec::new(), vec!["Win32 GDI BitBlt capture inside the isolated Windows guest (desktop or window rect); not DWM/D3D11 swapchain hooking".into(), "Guest render artifact only; no host screen was captured".into()]))
         } else if cap.contains("gui") || cap.contains("uia") || cap.contains("window") {
-            let v = session.request("window_list", serde_json::json!({})).map_err(|e| format!("window_list: {}", e))?;
-            let path = work_dir.join("guest-windows.json");
-            fs::write(&path, serde_json::to_string_pretty(&v).unwrap_or_default()).map_err(|e| e.to_string())?;
-            let bytes = fs::read(&path).map_err(|e| e.to_string())?;
-            let art = GuestArtifact { kind: "guest-window-inventory".into(), mime: "application/json".into(), path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
-            Ok(("win32-enum-windows".into(), "window_list".into(), "guest_observed".into(), v, Some(art), Vec::new(), vec!["Win32 EnumWindows inventory (hwnd/pid/title/class/rect/visible); not a full UI Automation control-pattern tree or action trace".into()]))
+            let uia_args = serde_json::json!({
+                "hwnd": args.get("hwnd").cloned().unwrap_or(serde_json::json!(0)),
+                "maxDepth": args.get("maxDepth").cloned().unwrap_or(serde_json::json!(12)),
+                "maxNodes": args.get("maxNodes").cloned().unwrap_or(serde_json::json!(5000)),
+                "timeoutMs": args.get("timeoutMs").cloned().unwrap_or(serde_json::json!(8000)),
+            });
+            match session.request("uia_dump_tree", uia_args) {
+                Ok(v) => match validate_uia_tree_v2(&v) {
+                    Ok(node_count) => {
+                        let path = work_dir.join("guest-uia-tree.json");
+                        fs::write(&path, serde_json::to_string_pretty(&v).unwrap_or_default()).map_err(|e| e.to_string())?;
+                        let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+                        let art = GuestArtifact { kind: "guest-uia-tree".into(), mime: "application/json".into(), path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
+                        let warnings: Vec<String> = v.get("warnings").and_then(|w| w.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+                        Ok(("uia-com-control-view".into(), "uia_dump_tree".into(), "full_uia".into(), v, Some(art), warnings, vec![
+                            format!("UI Automation Control View tree from COM IUIAutomation/CUIAutomation8: {} nodes; bounded maxDepth/maxNodes and worker timeout; truncated flag is authoritative.", node_count),
+                            "Read-only UIA property/pattern inspection. Pattern actions are exposed only through uia_invoke with authorized=true for authorized test targets.".into(),
+                        ]))
+                    }
+                    Err(e) => win32_window_inventory_fallback(&mut session, work_dir, format!("UIA tree failed schema validation: {}; fell back to Win32 EnumWindows", e)),
+                },
+                Err(e) => win32_window_inventory_fallback(&mut session, work_dir, format!("UIA COM dump failed ({}); fell back to Win32 EnumWindows", e)),
+            }
         } else if cap.contains("frida") || cap.contains("dynamic") || cap.contains("instrument") {
             let p = session.request("proc_list", serde_json::json!({"limit": 300})).map_err(|e| format!("proc_list: {}", e))?;
             let m = session.request("module_list", serde_json::json!({"limit": 128})).map_err(|e| format!("module_list: {}", e))?;
@@ -843,5 +885,150 @@ mod tests {
         assert_eq!(img.len() % 512, 0);
         assert!(img.windows(4).any(|w| w == b"init"));
         assert!(img.windows(11).any(|w| w == b"dev/console"));
+    }
+}
+
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct UiaTestReport {
+    pub schema_version: u32, pub status: String, pub app_file: String, pub app_sha256: String,
+    pub guest_os: String, pub guest_arch: String, pub accelerator: String,
+    pub window_hwnd: Option<i64>, pub window_title: String, pub node_count: usize, pub truncated: bool,
+    pub button_path: Option<String>, pub checkbox_path: Option<String>,
+    pub unauthorized_refused: bool, pub invoke_ok: bool, pub toggle_ok: bool,
+    pub status_after_invoke: String, pub status_after_toggle: String,
+    pub initial_tree_path: String, pub after_invoke_tree_path: String, pub after_toggle_tree_path: String,
+    pub report_path: String, pub warnings: Vec<String>, pub limitations: Vec<String>, pub events: Vec<String>, pub finished_at: String,
+}
+
+fn uia_test_log(log_path: &Path, events: &mut Vec<String>, msg: impl Into<String>) {
+    let m = msg.into(); events.push(m.clone());
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log_path) { let _ = writeln!(f, "[{}] {}", now_iso(), m); }
+}
+
+/// Regression loop for WS3: launch the self-authored Win32 UIA test app in the isolated guest, dump the UIA tree,
+/// exercise authorized UIA actions, re-dump and verify observable state transitions.
+pub fn run_guest_uia_test(image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration, app_path: &Path) -> Result<UiaTestReport, String> {
+    if !image.is_file() { return Err(format!("guest image not found: {}", image.display())); }
+    if !app_path.is_file() { return Err(format!("UIA test app not found: {}", app_path.display())); }
+    fs::create_dir_all(work_dir).map_err(|e| e.to_string())?;
+    let log_path = work_dir.join("uia-test.log"); let _ = fs::remove_file(&log_path);
+    let report_path = work_dir.join("uia-test-report.json");
+    let qemu_log = work_dir.join("qemu-uia-test.log");
+    let disk_path = work_dir.join("uia-test-disk.img");
+    let empty_payload = work_dir.join("uia-payload-empty");
+    let _ = fs::remove_dir_all(&empty_payload); fs::create_dir_all(&empty_payload).map_err(|e| e.to_string())?;
+    let app_file = app_path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| "uia-test-app.exe".into());
+    let app_bytes = fs::read(app_path).map_err(|e| format!("read UIA test app: {}", e))?;
+    let app_sha256 = crate::util::sha256_hex(&app_bytes);
+    let mut events = Vec::new();
+    uia_test_log(&log_path, &mut events, format!("uia regression start: app={} sha256={}", app_file, app_sha256));
+    let disk_name = "uia-test-app.exe".to_string();
+    let (disk_size, _files, _) = crate::sample_disk::create_sample_fat_disk_with_extras(&empty_payload, &[(app_path.to_path_buf(), disk_name.clone())], &[], &disk_path)?;
+    uia_test_log(&log_path, &mut events, format!("scratch FAT32 disk {} MB with self-authored UIA test app", disk_size / 1048576));
+    let mut session = match GuestSession::start_image_with_disk(image, &disk_path, &qemu_log, accel, memory_mb, boot_timeout) {
+        Ok(s) => s,
+        Err(e) => { let _ = fs::remove_file(&disk_path); let _ = fs::remove_dir_all(&empty_payload); return Err(e); }
+    };
+    let sys = session.request("sysinfo", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
+    let guest_os = sys.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let guest_arch = sys.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let _ = session.ping();
+    std::thread::sleep(Duration::from_millis(1500));
+    session.qmp_type_command("d:\\uia-test-app.exe")?;
+    uia_test_log(&log_path, &mut events, "typed Run dialog command: d:\\uia-test-app.exe");
+    let mut window_hwnd: Option<i64> = None; let mut window_title = String::new(); let mut window_pid: Option<u64> = None;
+    let tw = Instant::now();
+    while tw.elapsed() < Duration::from_secs(15) {
+        std::thread::sleep(Duration::from_millis(900));
+        let wl = session.request("window_list", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
+        if let Some(arr) = wl.get("windows").and_then(|x| x.as_array()) {
+            if let Some(w) = arr.iter().find(|w| w.get("title").and_then(|t| t.as_str()).map(|t| t.contains("OmniRE UIA Test App")).unwrap_or(false)) {
+                window_hwnd = w.get("hwnd").and_then(|x| x.as_i64());
+                window_title = w.get("title").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                window_pid = w.get("pid").and_then(|x| x.as_u64());
+                break;
+            }
+        }
+    }
+    uia_test_log(&log_path, &mut events, format!("app window hwnd={:?} pid={:?} title={}", window_hwnd, window_pid, window_title));
+    let initial_path = work_dir.join("uia-tree-initial.json");
+    let after_invoke_path = work_dir.join("uia-tree-after-invoke.json");
+    let after_toggle_path = work_dir.join("uia-tree-after-toggle.json");
+    let mut node_count = 0usize; let mut truncated = false; let mut button_path: Option<String> = None; let mut checkbox_path: Option<String> = None;
+    let mut unauthorized_refused = false; let mut invoke_ok = false; let mut toggle_ok = false;
+    let mut status_after_invoke = String::new(); let mut status_after_toggle = String::new();
+    let mut warnings: Vec<String> = Vec::new();
+    let limitations: Vec<String> = vec!["UI Automation Control View traversal only; bounded maxDepth=12 and maxNodes=5000 with worker timeout; truncated=true whenever limits cut descendants.".into(),
+        "Pattern actions are restricted to explicitly authorized test windows (uia_invoke requires authorized=true; hwnd=0 rejected); never run actions against third-party targets without authorization.".into()];
+    let mut status = "fallback_win32_window_list".to_string();
+    if let Some(hwnd) = window_hwnd {
+        match session.request("uia_dump_tree", serde_json::json!({"hwnd": hwnd, "maxDepth": 12, "maxNodes": 5000, "timeoutMs": 8000})) {
+            Ok(tree) => match validate_uia_tree_v2(&tree) {
+                Ok(n) => {
+                    node_count = n; truncated = tree.get("truncated").and_then(|x| x.as_bool()).unwrap_or(false);
+                    if let Some(ws) = tree.get("warnings").and_then(|x| x.as_array()) { warnings.extend(ws.iter().filter_map(|x| x.as_str().map(|s| s.to_string()))); }
+                    let _ = fs::write(&initial_path, serde_json::to_string_pretty(&tree).unwrap_or_default());
+                    let nodes = tree.get("nodes").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+                    let find_path = |ct: &str, needle: &str| nodes.iter().find(|n| n.get("controlType").and_then(|x| x.as_str()) == Some(ct) && n.get("name").and_then(|x| x.as_str()).map(|s| s.contains(needle)).unwrap_or(false)).and_then(|n| n.get("path").and_then(|x| x.as_str()).map(|s| s.to_string()));
+                    button_path = find_path("Button", "Invoke Me");
+                    checkbox_path = find_path("CheckBox", "Enable Option");
+                    let initial_status = nodes.iter().filter(|n| n.get("controlType").and_then(|x| x.as_str()) == Some("Text")).filter_map(|n| n.get("name").and_then(|x| x.as_str())).find(|s| s.starts_with("status:" )).unwrap_or("").to_string();
+                    uia_test_log(&log_path, &mut events, format!("initial UIA dump nodes={} truncated={} button={:?} checkbox={:?} status='{}'", n, truncated, button_path, checkbox_path, initial_status));
+                    status = "partial_uia".into();
+                    if let (Some(bp), Some(cp)) = (button_path.clone(), checkbox_path.clone()) {
+                        // Negative authorization check: must refuse without authorized=true.
+                        let refused = session.request("uia_invoke", serde_json::json!({"hwnd": hwnd, "path": bp, "action": "invoke", "authorized": false}));
+                        unauthorized_refused = refused.is_err();
+                        uia_test_log(&log_path, &mut events, format!("unauthorized uia_invoke refused={}", unauthorized_refused));
+                        if unauthorized_refused {
+                            if session.request("uia_invoke", serde_json::json!({"hwnd": hwnd, "path": bp, "action": "invoke", "authorized": true})).is_ok() {
+                                invoke_ok = true; std::thread::sleep(Duration::from_millis(550));
+                                if let Ok(t2) = session.request("uia_dump_tree", serde_json::json!({"hwnd": hwnd, "maxDepth": 12, "maxNodes": 5000, "timeoutMs": 8000})) {
+                                    let _ = fs::write(&after_invoke_path, serde_json::to_string_pretty(&t2).unwrap_or_default());
+                                    status_after_invoke = t2.get("nodes").and_then(|x| x.as_array()).map(|a| a.iter().filter(|n| n.get("controlType").and_then(|x| x.as_str()) == Some("Text")).filter_map(|n| n.get("name").and_then(|x| x.as_str())).find(|s| s.starts_with("status:")).unwrap_or("").to_string()).unwrap_or_default();
+                                }
+                            }
+                            if session.request("uia_invoke", serde_json::json!({"hwnd": hwnd, "path": cp, "action": "toggle", "authorized": true})).is_ok() {
+                                toggle_ok = true; std::thread::sleep(Duration::from_millis(550));
+                                if let Ok(t3) = session.request("uia_dump_tree", serde_json::json!({"hwnd": hwnd, "maxDepth": 12, "maxNodes": 5000, "timeoutMs": 8000})) {
+                                    let _ = fs::write(&after_toggle_path, serde_json::to_string_pretty(&t3).unwrap_or_default());
+                                    status_after_toggle = t3.get("nodes").and_then(|x| x.as_array()).map(|a| a.iter().filter(|n| n.get("controlType").and_then(|x| x.as_str()) == Some("Text")).filter_map(|n| n.get("name").and_then(|x| x.as_str())).find(|s| s.starts_with("status:")).unwrap_or("").to_string()).unwrap_or_default();
+                                }
+                            }
+                            if invoke_ok && toggle_ok && status_after_invoke.contains("invoked") && status_after_toggle.contains("toggled") { status = "full_uia".into(); }
+                        }
+                    }
+                    uia_test_log(&log_path, &mut events, format!("final status={} invoke_ok={} toggle_ok={} status_after_invoke='{}' status_after_toggle='{}'", status, invoke_ok, toggle_ok, status_after_invoke, status_after_toggle));
+                }
+                Err(e) => { warnings.push(format!("UIA tree failed schema validation: {}; fell back to Win32 window list", e)); let _ = session.request("window_list", serde_json::json!({})); }
+            },
+            Err(e) => { warnings.push(format!("UIA COM dump failed: {}; fell back to Win32 window list", e)); let _ = session.request("window_list", serde_json::json!({})); }
+        }
+    } else {
+        warnings.push("UIA test app window was not detected in the guest window list; fell back to Win32 window list".into());
+    }
+    let boot_tail: Vec<String> = session.boot_log.iter().rev().take(8).cloned().collect::<Vec<_>>().into_iter().rev().collect();
+    session.shutdown();
+    let _ = fs::remove_file(&disk_path); let _ = fs::remove_dir_all(&empty_payload);
+    let report = UiaTestReport { schema_version: 2, status, app_file, app_sha256, guest_os, guest_arch, accelerator: accel.into(), window_hwnd, window_title, node_count, truncated, button_path, checkbox_path, unauthorized_refused, invoke_ok, toggle_ok, status_after_invoke, status_after_toggle, initial_tree_path: initial_path.to_string_lossy().to_string(), after_invoke_tree_path: after_invoke_path.to_string_lossy().to_string(), after_toggle_tree_path: after_toggle_path.to_string_lossy().to_string(), report_path: report_path.to_string_lossy().to_string(), warnings, limitations, events, finished_at: now_iso() };
+    let _ = fs::write(&report_path, serde_json::to_string_pretty(&report).unwrap_or_default());
+    let _ = boot_tail;
+    Ok(report)
+}
+
+#[cfg(test)]
+mod uia_tests {
+    use super::*;
+
+    #[test]
+    fn uia_tree_schema_validator_accepts_and_rejects() {
+        let good = serde_json::json!({"schemaVersion": 2, "rootHwnd": "0x10", "truncated": false, "warnings": [], "nodes": [{"path": "0", "controlType": "Window", "name": "Test"}]});
+        assert_eq!(validate_uia_tree_v2(&good).unwrap(), 1);
+        let bad_schema = serde_json::json!({"schemaVersion": 1, "rootHwnd": "0x10", "truncated": false, "nodes": []});
+        assert!(validate_uia_tree_v2(&bad_schema).is_err());
+        let bad_node = serde_json::json!({"schemaVersion": 2, "rootHwnd": "0x10", "truncated": false, "nodes": [{"path": "0"}]});
+        assert!(validate_uia_tree_v2(&bad_node).unwrap_err().contains("controlType"));
     }
 }

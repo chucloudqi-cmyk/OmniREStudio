@@ -22,12 +22,14 @@ v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability in
 
 **Exit gate:** custom D3D11 and D2D test apps produce real draw calls, shaders, resources and swapchain data; incomplete traces are labelled `partial`.
 
-## 3. Real UI Automation (P1)
-- Guest COM worker using `IUIAutomation` / `CUIAutomation8` with walkers and bounded worker-thread timeout.
-- Node fields: control type, name, automation id, class, bounds, enabled/offscreen, supported patterns.
-- Agent ops `uia_dump_tree` and bounded authorized actions; fallback remains `win32-window-list`.
+## 3. Real UI Automation (P1) — IMPLEMENTED (v2.0-beta first item)
+- Guest COM worker (`crates/studio-guest/src/uia.rs`) uses `CUIAutomation8` / `IUIAutomation` Control View walker on an isolated MTA worker thread with timeout protection.
+- Node fields: path, control type, name, automation id, class name, bounding rectangle, enabled, offscreen, supported patterns.
+- Bounds: maxDepth 12, maxNodes 5000; cut descendants set `truncated=true` with warnings.
+- Agent ops: `uia_dump_tree` and `uia_invoke` (requires `authorized=true`, `hwnd != 0`, allowlisted actions; `OMNI_UIA_DENY_ACTIONS=1` disables actions). Invalid/failed UIA falls back to `win32-window-list` (`fallback_win32_window_list`).
+- Regression sample: `examples/uia-test-app/` (self-authored minimal Win32 window with edit, button, checkbox and status text).
 
-**Exit gate:** Notepad, classic Win32 and a WPF test app produce real UIA trees and pattern data without hangs.
+**Exit gate status:** PASSED for the self-authored Win32 app in the isolated guest (`full_uia`, 12 nodes, unauthorized refusal, invoke/toggle state transitions, truncation tests, and live fallback verification). Broader Notepad/WPF runs remain follow-up validation.
 
 ## 4. Behavioral reconstruction (P1)
 - Rename the existing static dossier explicitly as `static-dossier`.

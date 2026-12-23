@@ -10,6 +10,7 @@
 - [v2.0 Roadmap and Engineering Plan](12-v2-roadmap.md)
 - [Frida Automation v2.0-alpha Acceptance Record](13-frida-v2-acceptance.md)
 - [WS6 Engineering Baseline](14-ws6-engineering-baseline.md)
+- [WS3 UI Automation Acceptance](15-ws3-uia-acceptance.md)
 
 Repository README: [../README.md](../README.md)
 

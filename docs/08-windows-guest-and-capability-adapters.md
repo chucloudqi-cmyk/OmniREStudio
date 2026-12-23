@@ -11,6 +11,6 @@
 
 ## Adapter scope
 - **render-capture**: DWM desktop GDI screenshots only. No D3D11/D2D pipeline capture.
-- **gui-uia**: Win32 `EnumWindows` window list only. Not a full UI Automation tree.
+- **gui-uia**: COM `IUIAutomation` / `CUIAutomation8` worker (MTA, independent thread) traverses the Control View with maxDepth 12 / maxNodes 5000 and worker timeout; returns `uia-tree.v2` (`schemaVersion: 2`, `truncated`, `warnings`). `uia_invoke` performs `invoke/toggle/select/expand/collapse/setValue` only when `authorized=true` and `hwnd != 0` (`OMNI_UIA_DENY_ACTIONS=1` hard-disables actions). Failures or invalid schema fall back to Win32 `EnumWindows` window inventory (`fallback_win32_window_list`).
 - **frida**: manual diagnostic verified API argument capture; automated loop remains partial.
 

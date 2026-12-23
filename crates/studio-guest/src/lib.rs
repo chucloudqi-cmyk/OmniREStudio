@@ -1,6 +1,9 @@
 #[cfg(windows)]
 #[path = "winops.rs"]
 mod winops;
+#[cfg(windows)]
+#[path = "uia.rs"]
+mod uia;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -72,7 +75,7 @@ pub fn handle_request(req: &GuestRequest, kv: &mut BTreeMap<String, String>) -> 
     }
     match req.op.as_str() {
         "ping" => GuestResponse::ok(req.id, serde_json::json!({"pong": true, "protocol": GUEST_PROTOCOL_VERSION})),
-        "cap_list" => { let mut ops = vec!["ping", "sysinfo", "cap_list", "kv_set", "kv_get", "echo"]; #[cfg(windows)] ops.extend_from_slice(&["proc_list", "module_list", "window_list", "screen_capture"]); GuestResponse::ok(req.id, serde_json::json!({"ops": ops})) },
+        "cap_list" => { let mut ops = vec!["ping", "sysinfo", "cap_list", "kv_set", "kv_get", "echo"]; #[cfg(windows)] ops.extend_from_slice(&["proc_list", "module_list", "window_list", "screen_capture", "uia_dump_tree", "uia_invoke"]); GuestResponse::ok(req.id, serde_json::json!({"ops": ops})) },
         "sysinfo" => GuestResponse::ok(req.id, serde_json::json!({
             "os": std::env::consts::OS, "arch": std::env::consts::ARCH, "pid": std::process::id(),
             "kernel": read_trim("/proc/sys/kernel/osrelease").or_else(|| uname_info().0), "hostname": read_trim("/proc/sys/kernel/hostname").or_else(|| uname_info().1),

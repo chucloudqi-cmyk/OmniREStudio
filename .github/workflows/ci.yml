@@ -13,7 +13,7 @@ jobs:
       - name: Test workspace
         run: cargo test --workspace
       - name: Build release app
-        run: cargo build --release -p studio-app
+        run: cargo build --release -p studio-app -p uia-test-app
       - name: Install cargo-audit
         uses: taiki-e/install-action@v2
         with:
@@ -38,6 +38,7 @@ jobs:
           & Join-Path $toolDir 'cargo-cyclonedx.exe' cyclonedx --format json --manifest-path crates/studio-app/Cargo.toml --override-filename sbom
           New-Item -ItemType Directory -Force -Path sbom | Out-Null
           Copy-Item crates/*/sbom.json sbom/
+          if (Test-Path examples/*/sbom.json) { Copy-Item examples/*/sbom.json sbom/ }
       - name: Upload CycloneDX SBOM artifact
         uses: actions/upload-artifact@v7
         with:

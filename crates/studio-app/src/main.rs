@@ -20,6 +20,7 @@ use studio_core::sample_disk::create_sample_fat_disk;
 use studio_core::util::sha256_hex;
 use studio_core::knowledge::{kb_stats, load_kb, record_frida_behavior, record_ir, record_verified_behavior, search_kb};
 use studio_core::frida_bridge::{run_guest_frida_loop, FridaHookReport};
+use studio_core::guest_runner::run_guest_uia_test;
 use studio_core::pipeline::run_model_pipeline;
 use studio_core::router::CapabilityRouter;
 use studio_core::toolpack::{find_plugin_executable, validate_tool_pack, ToolCatalog};
@@ -131,7 +132,7 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
             "diffVerifyAdapter": catalog.packs.iter().any(|p| p.tool_pack_id == "org.omnire.diff-verify" && find_plugin_executable(p, &[]).is_some()),
             "localModelEightRolePipeline": true,
             "qemuGuestRunner": true, "qemuGuestRunnerScope": "linux-tcg-verified + windows-whpx image boot verified via --guest-image-probe (agent, proc/module/window inventory, GDI screenshot)", "guestAgent": true, "guestSnapshotRollback": true, "linuxTcgGuestVerified": true, "windowsGuestImage": find_windows_guest_image().is_some(), "windowsGuestImageBootVerified": true, "windowsGuestCapabilityOps": true,
-            "fridaAdapter": "verified (v2.0-alpha): firewall rules pre-authorized in guest image; fixed D:\\frida.cmd launch with per-run --token; 10/10 fresh-snapshot automated runs confirmed (798-825 API calls, 9 APIs, 5 confirmed categories)", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": true, "fridaAcceptance": {"confirmed": 10, "total": 10}, "fridaPartialNativeProbe": true, "guiUiaAdapter": "partial: Win32 EnumWindows window inventory (no full UIA action tree)", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
+            "fridaAdapter": "verified (v2.0-alpha): firewall rules pre-authorized in guest image; fixed D:\\frida.cmd launch with per-run --token; 10/10 fresh-snapshot automated runs confirmed (798-825 API calls, 9 APIs, 5 confirmed categories)", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": true, "fridaAcceptance": {"confirmed": 10, "total": 10}, "fridaPartialNativeProbe": true, "guiUiaAdapter": "verified (v2.0-beta): COM UI Automation Control View tree (bounded depth 12/nodes 5000, worker timeout) + authorized pattern actions; fallback win32-window-list", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
             "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static 8-stage dossier; dynamic/render stages blocked", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
             "referenceUiAligned": "partial: 9 native views mapped to the 10 reference images"
         }
@@ -337,6 +338,33 @@ fn main() {
         }
         return;
     }
+    if args.iter().any(|a| a == "--guest-uia-test") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found (set OMNI_QEMU_IMAGE)"); std::process::exit(2); };
+        let probe = probe_qemu();
+        let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
+        let app = arg_value(&args, "--app").map(PathBuf::from).or_else(|| {
+            ["target/release/uia-test-app.exe", "examples/uia-test-app/target/release/uia-test-app.exe", "runtime/uia-test-app.exe"].iter().map(PathBuf::from).find(|p| p.is_file())
+        });
+        let Some(app) = app else { eprintln!("--guest-uia-test requires --app <uia-test-app.exe> (or build: cargo build --release -p uia-test-app)"); std::process::exit(2); };
+        let work = data_dir.join("guest-uia-test");
+        match run_guest_uia_test(&image, &accel, 4096, &work, Duration::from_secs(180), &app) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio WS3 UI Automation regression (guest {} / {} / {})", rep.guest_os, rep.guest_arch, rep.accelerator);
+                    println!("  status={} nodes={} truncated={} hwnd={:?}", rep.status, rep.node_count, rep.truncated, rep.window_hwnd);
+                    println!("  button={:?} checkbox={:?} unauthorizedRefused={} invokeOk={} toggleOk={}", rep.button_path, rep.checkbox_path, rep.unauthorized_refused, rep.invoke_ok, rep.toggle_ok);
+                    println!("  statusAfterInvoke='{}' statusAfterToggle='{}'", rep.status_after_invoke, rep.status_after_toggle);
+                    for w in &rep.warnings { println!("  warning: {}", w); }
+                    println!("  report: {}", rep.report_path);
+                }
+                if rep.status != "full_uia" { std::process::exit(1); }
+            }
+            Err(e) => { eprintln!("guest UIA regression failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
     if args.iter().any(|a| a == "--guest-frida") {
         let json = args.iter().any(|a| a == "--json");
         let Some(sample_arg) = arg_value(&args, "--sample") else { eprintln!("--guest-frida requires --sample <exe> [--payload-dir <dir>]"); std::process::exit(2); };
@@ -434,7 +462,12 @@ fn main() {
         let probe = probe_qemu();
         let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
         let work = data_dir.join("guest-actions");
-        match run_guest_capability(&image, &accel, 4096, &work, Duration::from_secs(180), &cap, &serde_json::json!({})) {
+        let mut cap_args = serde_json::Map::new();
+        if let Some(v) = arg_value(&args, "--hwnd") {
+            let n = if let Some(h) = v.trim().strip_prefix("0x").or_else(|| v.trim().strip_prefix("0X")) { u64::from_str_radix(h, 16).unwrap_or(0) } else { v.trim().parse::<u64>().unwrap_or(0) };
+            cap_args.insert("hwnd".into(), serde_json::json!(n));
+        }
+        match run_guest_capability(&image, &accel, 4096, &work, Duration::from_secs(180), &cap, &serde_json::Value::Object(cap_args)) {
             Ok(rep) => {
                 if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
                 else {

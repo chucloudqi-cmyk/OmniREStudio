@@ -1,0 +1,13 @@
+[package]
+name = "uia-test-app"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Minimal self-authored Win32 regression app for OmniRE UI Automation tests"
+
+[[bin]]
+name = "uia-test-app"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }

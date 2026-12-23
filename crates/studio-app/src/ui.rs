@@ -2610,7 +2610,7 @@ impl StudioApp {
         card_frame().show(ui, |ui| {
             ui.label(RichText::new("Commercial adapters — user-supplied only").color(C_TEXT).size(13.4).strong());
             ui.label(RichText::new("IDA · Binary Ninja · BinDiff are NOT bundled, cracked, patched or hidden. examples/tool-pack.ida-user-supplied.json and tool-pack.binaryninja-user-supplied.json are manifests only; offline import requires signature verification + legal-license attestation + user-installed executable path.").color(C_MUTED).size(11.1));
-            ui.label(RichText::new("Built-in adapters: static-disasm.exe, diff-verify.exe and the verified Frida API-hook loop (firewall pre-authorized in the guest image, per-run token auth, 10/10 automated acceptance runs). gui-uia and render-capture remain partial (EnumWindows inventory / DWM GDI capture only).").color(C_DIM).size(10.8));
+            ui.label(RichText::new("Built-in adapters: static-disasm.exe, diff-verify.exe and the verified Frida API-hook loop (firewall pre-authorized in the guest image, per-run token auth, 10/10 automated acceptance runs). gui-uia is verified COM UI Automation (Control View, bounded depth/nodes, worker timeout, authorized actions); render-capture remains partial (DWM GDI capture only).").color(C_DIM).size(10.8));
         });
     }
 
