@@ -58,6 +58,21 @@
               "object",
               "null"
             ]
+          },
+          "format": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "artifactPath": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "pixelSource": {
+            "type": "string"
           }
         }
       }
@@ -67,6 +82,24 @@
       "items": {
         "type": "string"
       }
+    },
+    "requestedBackend": {
+      "type": "string"
+    },
+    "fallbackUsed": {
+      "type": "boolean"
+    },
+    "fallbackReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pipelineHooksUsed": {
+      "type": "boolean"
+    },
+    "capturedAt": {
+      "type": "string"
     }
   }
 }

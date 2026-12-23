@@ -11,7 +11,7 @@
 
 ## Partial
 - Frida API hooks work in a manual diagnostic (796 calls / 9 APIs with arguments), but automated guest firewall/UAC acceptance is not reliable.
-- `render-capture` is DWM desktop GDI capture only. `gui-uia` covers Control View only (no Raw/Content views or event subscription).
+- `render-capture` supports L0 GDI (`pixels-only`) and L1 DXGI Desktop Duplication (`frame-only`); L2/L3 D3D11/D2D pipeline traces (draw calls, shaders, resources, swapchain) are not implemented. `gui-uia` covers Control View only (no Raw/Content views or event subscription).
 
 ## Not implemented
 - D3D11/D2D pipeline capture, full UI Automation, behavioral reimplementation, automated Frida confirmation, 100% coverage or external certification.

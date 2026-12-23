@@ -13,14 +13,16 @@ v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability in
 
 **Exit gate:** PASSED — 10/10 fresh-snapshot automated runs confirmed; each produced hook arguments/returns, `frida-hook-report.json`, confirmations and a KB entry. Remaining optional follow-up: virtio-serial/COM transport and a Rust frida-core bridge.
 
-## 2. Render capture (P0/P1)
-- L0: DWM desktop GDI (current, keep as explicit fallback).
-- L1: Windows Graphics Capture / DXGI Desktop Duplication for reliable desktop frames.
-- L2: D3D11 trace (Present / Draw* / Clear* / shader and resource bindings) via Frida vtable hooks or ETW.
-- L3: D2D trace via `d2d1.dll` render-target hooks; never infer D2D from D3D data.
+## 2. Render capture (P0/P1) — L1 IMPLEMENTED (v2.0-beta)
+- L0: DWM desktop GDI (`pixels-only`) — explicit fallback.
+- L1: **DXGI Desktop Duplication** (`frame-only`) implemented in guest agent (`dxgi_desktop_capture`) and host `render_capture.rs` via `CaptureBackend` trait; verified live in the isolated guest (1024×768 PNG, fallbackUsed=false). WGC remains optional future L1 alternate.
+- L2: D3D11 trace (Present / Draw* / Clear* / shaders / resources) — planned.
+- L3: D2D trace via `d2d1.dll` render-target hooks — planned; never infer D2D from D3D data.
 - Optional: RenderDoc frame export integration.
+- Coverage model: `pixels-only` → UI `GDI only`; `frame-only` → UI `Frame only`; `pipeline-partial` / `pipeline-complete` → UI `Pipeline trace (partial/complete)`.
+- Self-authored regression targets: `examples/render-test-app/` (`render-test-app-d3d11`, `render-test-app-d2d`).
 
-**Exit gate:** custom D3D11 and D2D test apps produce real draw calls, shaders, resources and swapchain data; incomplete traces are labelled `partial`.
+**Exit gate status:** L1 PASSED live in guest (DXGI frame-only, honest L0 fallback policy unit-tested, frame-only evidence omits pipeline arrays). L2/L3 exit gate (real draw calls, shaders, resources, swapchain) remains open.
 
 ## 3. Real UI Automation (P1) — IMPLEMENTED (v2.0-beta first item)
 - Guest COM worker (`crates/studio-guest/src/uia.rs`) uses `CUIAutomation8` / `IUIAutomation` Control View walker on an isolated MTA worker thread with timeout protection.

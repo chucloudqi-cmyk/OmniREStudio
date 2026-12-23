@@ -561,18 +561,29 @@ pub fn run_guest_capability(image: &Path, accel: &str, memory_mb: u64, work_dir:
     #[allow(clippy::type_complexity)]
     let exec: Result<(String, String, String, serde_json::Value, Option<GuestArtifact>, Vec<String>, Vec<String>), String> = (|| {
         if cap.contains("render") || cap.contains("capture") || cap.contains("screen") {
-            let hwnd = args.get("hwnd").cloned().unwrap_or(serde_json::json!(0));
-            let v = session.request("screen_capture", serde_json::json!({ "hwnd": hwnd })).map_err(|e| format!("screen_capture: {}", e))?;
-            let fmt = v.get("format").and_then(|x| x.as_str()).unwrap_or("png").to_string();
-            let b64 = v.get("base64").and_then(|x| x.as_str()).unwrap_or("");
-            let bytes = b64_decode(b64)?;
-            if bytes.len() < 64 { return Err("guest screen_capture returned too few bytes".into()); }
-            let ext = if fmt == "png" { "png" } else { "bmp" };
-            let path = work_dir.join(format!("guest-screen.{}", ext));
-            fs::write(&path, &bytes).map_err(|e| e.to_string())?;
-            let mut data = v.clone(); if let Some(o) = data.as_object_mut() { o.remove("base64"); }
-            let art = GuestArtifact { kind: "guest-render-frame".into(), mime: if ext == "png" { "image/png".into() } else { "image/bmp".into() }, path: path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
-            Ok(("win32-gdi-screen-capture".into(), "screen_capture".into(), "guest_captured".into(), data, Some(art), Vec::new(), vec!["Win32 GDI BitBlt capture inside the isolated Windows guest (desktop or window rect); not DWM/D3D11 swapchain hooking".into(), "Guest render artifact only; no host screen was captured".into()]))
+            let hwnd = args.get("hwnd").and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| { let t = s.trim(); if let Some(h) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) { i64::from_str_radix(h, 16).ok() } else { t.parse::<i64>().ok() } })));
+            let req = crate::render_capture::CaptureRequest {
+                hwnd,
+                backend_preference: args.get("backend").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                timeout_ms: args.get("timeoutMs").and_then(|v| v.as_u64()).unwrap_or(1500),
+                max_frames: 1,
+            };
+            let evidence = crate::render_capture::capture_with_fallback(&mut session, &req, work_dir)?;
+            let ev_json = serde_json::to_value(&evidence).map_err(|e| format!("serialize render evidence: {}", e))?;
+            let ev_path = work_dir.join("render-evidence-v2.json");
+            fs::write(&ev_path, serde_json::to_string_pretty(&ev_json).unwrap_or_default()).map_err(|e| e.to_string())?;
+            let bytes = fs::read(&ev_path).map_err(|e| e.to_string())?;
+            let art = GuestArtifact { kind: "render-frame-evidence-v2".into(), mime: "application/json".into(), path: ev_path.to_string_lossy().to_string(), size: bytes.len() as u64, sha256: crate::util::sha256_hex(&bytes) };
+            let fallback = evidence.fallback_used;
+            let backend = evidence.backend.clone();
+            let coverage = evidence.coverage.clone();
+            let executed_op = if fallback { "gdi_fallback_after_l1".to_string() } else if backend == crate::render_capture::BACKEND_DXGI { "dxgi_desktop_capture".to_string() } else { "screen_capture".to_string() };
+            let status = if fallback { "fallback_frame".to_string() } else if backend == crate::render_capture::BACKEND_DXGI { "frame_captured".to_string() } else { "guest_captured".to_string() };
+            let warnings = evidence.fallback_reason.clone().into_iter().collect::<Vec<String>>();
+            let adapter = backend;
+            let limitations = evidence.limitations.clone();
+            let _ = coverage;
+            Ok((adapter, executed_op, status, ev_json, Some(art), warnings, limitations))
         } else if cap.contains("gui") || cap.contains("uia") || cap.contains("window") {
             let uia_args = serde_json::json!({
                 "hwnd": args.get("hwnd").cloned().unwrap_or(serde_json::json!(0)),

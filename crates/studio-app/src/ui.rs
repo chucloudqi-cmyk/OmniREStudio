@@ -618,7 +618,7 @@ impl StudioApp {
                     if !capture.is_null() {
                         ui.label(RichText::new(format!("Capture: {} {}×{} · {} bytes · sha256 {}…", capture.get("format").and_then(|v| v.as_str()).unwrap_or("?"), capture.get("width").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("height").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("bytes").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("sha256").and_then(|v| v.as_str()).unwrap_or("").chars().take(16).collect::<String>())).color(C_MUTED).size(10.8).monospace());
                     }
-                    ui.label(RichText::new("Real process/window inventory and Win32 GDI frame returned from the isolated Windows Guest via guest agent. No host screen capture; not DWM/D3D11.").color(C_DIM).size(10.2));
+                    ui.label(RichText::new("Real process/window inventory and Win32 GDI frame (GDI only coverage) returned from the isolated Windows Guest via guest agent. No host screen capture; no D3D11/D2D pipeline trace.").color(C_DIM).size(10.2));
                     if let Some(sha) = rep.get("sampleSha256").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) { ui.label(RichText::new(format!("Sample SHA-256: {}", sha)).color(C_DIM).size(10.0).monospace()); }
                 });
             });
@@ -2301,13 +2301,17 @@ fn paint_er_box(painter: &egui::Painter, rect: Rect, title: &str, header: Color3
 
 impl StudioApp {
     fn page_render(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+        let render_ev = fs::read_to_string(self.data_dir.join("guest-actions").join("render-evidence-v2.json")).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+        let render_cov = render_ev.as_ref().and_then(|v| v.get("coverage")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let render_cov_label = if render_cov.is_empty() { "NO FRAME CAPTURED" } else { studio_core::render_capture::coverage_label(&render_cov) };
+        let render_cov_color = match render_cov.as_str() { "pixels-only" => C_AMBER, "frame-only" => C_CYAN, "pipeline-partial" => C_PURPLE, "pipeline-complete" => C_GREEN, _ => C_DIM };
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 page_title(ui, "RENDER GRAPH", "From pixels to code", "Trace a rendered frame back through DrawCalls, pipeline state, shaders and resources to the code that produced it. Capture requires the isolated Windows guest + render-capture adapter.");
             });
             ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 badge(ui, if self.vm_probe.ready { "GUEST READY" } else { "GUEST BLOCKED" }, if self.vm_probe.ready { C_GREEN } else { C_AMBER });
-                badge(ui, "WARP + D3D11/D2D PLAN", C_PURPLE);
+                badge(ui, render_cov_label, render_cov_color);
                 if ghost_button(ui, "Broker Runtime →") { self.view = View::Runtime; }
             });
         });
@@ -2328,6 +2332,43 @@ impl StudioApp {
                 ui.label(RichText::new("→").color(C_DIM));
                 stage_card(ui, "06", "Correlated Code", "function / pseudo / resource", C_GREEN, "PLAN");
             });
+        });
+        ui.add_space(8.0);
+        card_frame().show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                section_caption(ui, "RENDER EVIDENCE · ACTUAL COVERAGE");
+                badge(ui, render_cov_label, render_cov_color);
+                if let Some(ev) = &render_ev {
+                    let backend = ev.get("backend").and_then(|v| v.as_str()).unwrap_or("?");
+                    let frames = ev.get("frames").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+                    let fallback = ev.get("fallbackUsed").and_then(|v| v.as_bool()).unwrap_or(false);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new(format!("backend={} · frames={} · fallback={}", backend, frames, fallback)).color(C_MUTED).size(10.4).monospace());
+                    });
+                } else {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new("run: OmniREStudio --guest-action render-capture --json").color(C_DIM).size(10.2).monospace());
+                    });
+                }
+            });
+            if let Some(ev) = &render_ev {
+                ui.add_space(3.0);
+                if let Some(reason) = ev.get("fallbackReason").and_then(|v| v.as_str()) { ui.label(RichText::new(format!("L1 fallback reason: {}", reason)).color(C_AMBER).size(10.4).monospace()); }
+                let lims = ev.get("limitations").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                for l in lims.iter().take(3) { ui.label(RichText::new(format!("• {}", l.as_str().unwrap_or(""))).color(C_MUTED).size(10.3)); }
+                let frames = ev.get("frames").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                for fr in frames.iter().take(2) {
+                    let w = fr.get("width").and_then(|v| v.as_u64()).unwrap_or(0); let h = fr.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+                    let sha = fr.get("imageSha256").and_then(|v| v.as_str()).unwrap_or(""); let path = fr.get("artifactPath").and_then(|v| v.as_str()).unwrap_or("");
+                    ui.label(RichText::new(format!("frame: {}×{} · {} · sha256 {}… · {}", w, h, fr.get("format").and_then(|v| v.as_str()).unwrap_or("?"), sha.chars().take(16).collect::<String>(), path)).color(C_CYAN).size(10.2).monospace());
+                    let has_pipeline = fr.get("drawCalls").and_then(|v| v.as_array()).map(|a| !a.is_empty()).unwrap_or(false);
+                    ui.label(RichText::new(if has_pipeline { "pipeline arrays present (L2/L3)" } else { "pixels only — drawCalls/shaders/resources/swapchain omitted (never faked as empty pipeline arrays)" }).color(C_DIM).size(10.0));
+                }
+            } else {
+                ui.add_space(3.0);
+                ui.label(RichText::new("No render-evidence-v2.json found under data/guest-actions. L0 = GDI only; L1 = Frame only (DXGI Desktop Duplication, automatic fallback to L0); L2/L3 pipeline traces remain planned.").color(C_DIM).size(10.4));
+            }
         });
         ui.add_space(8.0);
         self.page_guest_render_capture(ui);
@@ -2807,7 +2848,7 @@ WORKSPACE
 • Workbench — multi-pane entity tree, code/hex/strings viewer, inspector and graph.
 • Behavior Graph — causal map of entities and static relations.
 • Agent Pipeline — explicit state machine + Planner / Static Analyst / Independent Reviewer / Spec Writer on the local llama.cpp server.
-• Render Graph — planned WARP + D3D11/D2D capture pipeline (guest blocked).
+• Render Graph — L0 DWM GDI + L1 DXGI Desktop Duplication frames; L2/L3 pipeline hooks remain planned.
 • Evidence / ER — stable-ID projection of Analysis IR.
 • Tool Packs — plugin isolation diagram + manifest/license validation.
 • Runtime / Broker — layered Execution Broker and live probes.

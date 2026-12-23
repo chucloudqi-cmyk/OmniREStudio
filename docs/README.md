@@ -11,6 +11,7 @@
 - [Frida Automation v2.0-alpha Acceptance Record](13-frida-v2-acceptance.md)
 - [WS6 Engineering Baseline](14-ws6-engineering-baseline.md)
 - [WS3 UI Automation Acceptance](15-ws3-uia-acceptance.md)
+- [WS2 Render Capture L1 Acceptance](16-ws2-l1-render-capture.md)
 
 Repository README: [../README.md](../README.md)
 

@@ -13,7 +13,7 @@ jobs:
       - name: Test workspace
         run: cargo test --workspace
       - name: Build release app
-        run: cargo build --release -p studio-app -p uia-test-app
+        run: cargo build --release -p studio-app -p uia-test-app -p render-test-app
       - name: Install cargo-audit
         uses: taiki-e/install-action@v2
         with:

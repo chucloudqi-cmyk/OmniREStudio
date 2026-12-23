@@ -120,6 +120,40 @@ fn save_hbitmap_png(hbm: isize, width: i32, height: i32) -> Result<Vec<u8>, Stri
     }
 }
 
+/// Encode a top-down BGRA8 pixel buffer as PNG using GDI+ (GdipCreateBitmapFromScan0).
+pub(crate) fn save_bgra_png(pixels: &[u8], width: i32, height: i32) -> Result<Vec<u8>, String> {
+    type FnFromScan0 = unsafe extern "system" fn(i32, i32, i32, u32, *const u8, *mut *mut c_void) -> i32;
+    unsafe {
+        if pixels.len() < (width as usize) * (height as usize) * 4 { return Err("bgra buffer too small".into()); }
+        let lib = LoadLibraryW(wide("gdiplus.dll").as_ptr());
+        if lib == 0 { return Err("LoadLibrary(gdiplus.dll) failed".into()); }
+        let get = |name: &[u8]| -> *const c_void { GetProcAddress(lib, name.as_ptr()).map(|f| f as *const c_void).unwrap_or(std::ptr::null()) };
+        let p_start: FnStartup = std::mem::transmute(get(b"GdiplusStartup\0"));
+        let p_shutdown: FnShutdown = std::mem::transmute(get(b"GdiplusShutdown\0"));
+        let p_from_scan0: FnFromScan0 = std::mem::transmute(get(b"GdipCreateBitmapFromScan0\0"));
+        let p_save: FnSaveToFile = std::mem::transmute(get(b"GdipSaveImageToFile\0"));
+        let p_dispose: FnDisposeImage = std::mem::transmute(get(b"GdipDisposeImage\0"));
+        if p_start as usize == 0 || p_from_scan0 as usize == 0 || p_save as usize == 0 || p_dispose as usize == 0 { return Err("GDI+ scan0 symbols unavailable".into()); }
+        let input = GdiplusStartupInput { gdiplus_version: 1, debug_event_callback: std::ptr::null(), suppress_background_thread: 0, suppress_external_codecs: 0 };
+        let mut token: usize = 0;
+        if p_start(&mut token, &input, std::ptr::null_mut()) != 0 { return Err("GdiplusStartup failed".into()); }
+        let mut bitmap: *mut c_void = std::ptr::null_mut();
+        let st = p_from_scan0(width, height, width * 4, 0x26200A, pixels.as_ptr(), &mut bitmap);
+        if st != 0 || bitmap.is_null() { if p_shutdown as usize != 0 { p_shutdown(token); } return Err(format!("GdipCreateBitmapFromScan0 failed: {}", st)); }
+        let ts = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let path = std::env::temp_dir().join(format!("omni_dxgi_{}_{}.png", std::process::id(), ts));
+        let wpath = wide(&path.to_string_lossy());
+        let png_clsid = Guid { data1: 0x557CF406, data2: 0x1A04, data3: 0x11D3, data4: [0x9A, 0x73, 0x00, 0x00, 0xF8, 0x1E, 0xF3, 0x2E] };
+        let save = p_save(bitmap, wpath.as_ptr(), &png_clsid, std::ptr::null());
+        p_dispose(bitmap);
+        if p_shutdown as usize != 0 { p_shutdown(token); }
+        if save != 0 { return Err(format!("GdipSaveImageToFile failed: {}", save)); }
+        let bytes = std::fs::read(&path).map_err(|e| format!("read capture png: {}", e))?;
+        let _ = std::fs::remove_file(&path);
+        Ok(bytes)
+    }
+}
+
 fn screen_capture(args: &Value) -> Result<Value, String> {
     let hwnd = args.get("hwnd").and_then(|v| v.as_u64()).unwrap_or(0) as isize;
     unsafe {
@@ -163,6 +197,7 @@ pub fn dispatch(op: &str, args: &Value) -> Option<Result<Value, String>> {
         "screen_capture" => Some(screen_capture(args)),
         "uia_dump_tree" => Some(crate::uia::dump_tree(args)),
         "uia_invoke" => Some(crate::uia::invoke(args)),
+        "dxgi_desktop_capture" => Some(crate::desktop_capture::dxgi_desktop_capture(args)),
         _ => None,
     }
 }
