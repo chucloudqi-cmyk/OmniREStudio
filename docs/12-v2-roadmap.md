@@ -3,7 +3,7 @@
 v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability into a tested, bounded and auditable module. A capability stays marked `PARTIAL` until its exit criteria pass.
 
 ## 1. Frida automation (P0)
-**Problem:** unattended Windows Firewall/UAC acceptance in fresh snapshots is unreliable; only the manual diagnostic (796 API calls, 9 distinct APIs with arguments/returns) is verified.
+**Status (v2.0-alpha):** implemented and verified — the guest image now ships pre-authorized firewall rules (`OmniRE Frida Server`, TCP 27042, plus program rules for `D:\frida-server.exe` and `C:\OmniRE\frida-server.exe`), runtime UAC/firewall keyboard automation was removed, frida-server requires a per-run `--token`, and `GetProcAddress` records ordinals/names. A 10-run fresh-snapshot acceptance passed **10/10** (798-825 API calls, 9 distinct APIs, 5 confirmed categories per run; see `13-frida-v2-acceptance.md`).
 
 **Implementation:**
 - Bake firewall rules and a token-protected frida-server launch path into the guest image build (see `scripts/guest/preconfigure-frida-firewall.ps1`); never rely on QMP keyboard automation for UAC.
@@ -11,7 +11,7 @@ v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability in
 - Replace the embedded Python client with a small Rust `frida-core` bridge to cut size and timeout variables.
 - Add `captureCompleteness` to reports and never create a KB entry unless calls were captured.
 
-**Exit gate:** 10 fresh-snapshot automated runs, at least 9 successful; each produces hook arguments/returns, `frida-hook-report.json`, confirmations and a KB entry.
+**Exit gate:** PASSED — 10/10 fresh-snapshot automated runs confirmed; each produced hook arguments/returns, `frida-hook-report.json`, confirmations and a KB entry. Remaining optional follow-up: virtio-serial/COM transport and a Rust frida-core bridge.
 
 ## 2. Render capture (P0/P1)
 - L0: DWM desktop GDI (current, keep as explicit fallback).

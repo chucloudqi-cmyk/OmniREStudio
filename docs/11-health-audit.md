@@ -10,7 +10,7 @@ This is a working v0.1.0 engineering prototype. It is **not** a 100% reverse-eng
 - Repository secrets scan and garbled-text scan: clean. No VM images, samples, model weights or binaries committed.
 
 ## Partial or open
-- Automated Frida firewall/UAC handshake is unreliable.
+- Frida automation is verified for the local guest image (pre-authorized firewall rules, fixed launch path, per-run token, 10/10 fresh-snapshot acceptance). Replacing SLIRP hostfwd with virtio-serial/COM transport remains future work.
 - Render capture is GDI only; GUI inventory is not UIA; no behavioral reimplementation.
 - No code signing, SBOM/CVE audit, external security audit or reproducible-build certification yet.
 - Frida network mode needs continued boundary documentation and possibly an authenticated/non-network transport.

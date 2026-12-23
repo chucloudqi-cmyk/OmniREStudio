@@ -10,7 +10,7 @@
 | Slim Windows guest probe | 6/6; 96 processes, 37 windows, GDI capture OK |
 | Windows sample loop | captured; process/window inventory and desktop GDI frame |
 | Frida manual diagnostic | 796 API calls, 9 distinct APIs with arguments/returns; categories mapped Detected -> Confirmed |
-| Frida automated loop | partial - firewall/UAC acceptance unreliable; not claimed as complete |
+| Frida automated loop | 10/10 fresh-snapshot acceptance runs confirmed; 798-825 API calls, 9 distinct APIs and 5 confirmed categories per run; final rebuilt executable direct run exit 0 |
 | Installer/uninstaller | final 11.25 GB package: 3,592 files / 11,770,684,873 bytes; outside writes 0; uninstall removed directory |
 
 The private Windows GUI test sample used during development is not included in this repository.

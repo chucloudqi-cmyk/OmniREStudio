@@ -8,6 +8,7 @@
 - [Health and Release Audit](11-health-audit.md)
 - [GitHub Launch Playbook](github-launch-kit.md)
 - [v2.0 Roadmap and Engineering Plan](12-v2-roadmap.md)
+- [Frida Automation v2.0-alpha Acceptance Record](13-frida-v2-acceptance.md)
 
 Repository README: [../README.md](../README.md)
 

@@ -31,13 +31,13 @@ cd dist\OmniREStudio_final
 - **Isolated Windows Guest**: QEMU 11.2.0 with WHPX; guest agent provides `ping`, `sysinfo`, `proc_list`, `module_list`, `window_list` and `screen_capture`. Conservative guest cleanup reduced processes from 132 to 96.
 - **Sample loop**: injects a disposable FAT32 disk, launches a sample inside the guest, observes new processes and windows, captures a DWM-composited desktop GDI frame, and displays the result in Dashboard and Render Graph.
 - **Knowledge base**: 68 built-in reverse-engineering seeds across 30 categories; real guest reports can be stored as `verified-behavior` entries with `--knowledge --record-sample`.
-- **Frida API-hook prototype**: bundled frida-server and host client. A manual diagnostic captured 796 API calls across 9 APIs with arguments and return values, and mapped observed categories from `Detected` to `Confirmed`.
+- **Frida API-hook loop (verified)**: bundled frida-server and host client. The local guest image ships pre-authorized firewall rules; runtime launch uses a fixed path and per-run token auth. **10/10 fresh-snapshot automated acceptance runs confirmed**, capturing 798-825 API calls across 9 APIs with arguments/returns and mapping 5 observed categories from `Detected` to `Confirmed`.
 
 ## What is partial or not implemented
 
-- **Automated `--guest-frida` is partial.** Unattended Windows Firewall/UAC acceptance in fresh snapshots is not yet reliable. Only the manual diagnostic is verified; automated Frida capture is not claimed as complete.
 - **`render-capture` is DWM desktop GDI capture only** - no D3D11/D2D DrawCall, Shader, Resource or Swapchain capture. `gui-uia` is a Win32 `EnumWindows` window inventory, not a full UI Automation tree.
 - The 8-stage reconstruction feature produces a **static dossier and verification scaffold**, not a behavioral reimplementation.
+- Frida hooks cover a fixed Windows API allowlist, and the transport still uses SLIRP `restrict=on` + loopback hostfwd (a virtio-serial/COM transport is planned).
 - Samples are never executed on the host; commercial tools (IDA, Binary Ninja, BinDiff) are not bundled; the local distribution ships one 1.5B model and no multi-model bundle.
 - **No 100% capability claim and no authoritative certification.** Code signing, third-party security audit, SBOM/CVE review and reproducible-release checks are future work.
 
