@@ -5,6 +5,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 use studio_core::ir::AnalysisIR;
+use studio_core::ir_diff::compare_ir_structural;
 use studio_core::util::{now_iso, sha256_hex};
 
 const VERSION: &str = "1.0.0";
@@ -38,97 +39,6 @@ fn pe_summary(bytes: &[u8]) -> Option<PeSummary> {
 
 fn detect(bytes: &[u8]) -> &'static str {
     if bytes.starts_with(b"MZ") { "pe" } else if bytes.starts_with(b"\x7fELF") { "elf" } else if bytes.starts_with(&[0xfe, 0xed, 0xfa, 0xce]) || bytes.starts_with(&[0xfe, 0xed, 0xfa, 0xcf]) { "macho" } else { "unknown" }
-}
-
-#[derive(Default, Debug)]
-struct StructuralDiff {
-    claims_added: Vec<String>,
-    claims_removed: Vec<String>,
-    entities_added: Vec<String>,
-    entities_removed: Vec<String>,
-    evidence_added: Vec<String>,
-    evidence_removed: Vec<String>,
-    unknowns_added: Vec<String>,
-    unknowns_removed: Vec<String>,
-    relations_added: Vec<String>,
-    relations_removed: Vec<String>,
-    claim_set_equal: bool,
-    entity_set_equal: bool,
-    evidence_equal: bool,
-    unknowns_equal: bool,
-    relations_equal: bool,
-    overall_structural_equal: bool,
-    original_validation_errors: Vec<String>,
-    candidate_validation_errors: Vec<String>,
-}
-
-fn signature_set<T, F>(items: &[T], sig: F) -> BTreeSet<String>
-where F: FnMut(&T) -> String {
-    items.iter().map(sig).collect()
-}
-
-fn claim_signature(c: &studio_core::ir::Claim) -> String {
-    json!({
-        "category": c.category, "state": c.state.as_str(), "statement": c.statement,
-        "confidence": c.confidence, "evidenceIds": c.evidence_ids, "note": c.note
-    }).to_string()
-}
-
-fn entity_signature(e: &studio_core::ir::Entity) -> String {
-    json!({"kind": e.kind, "name": e.name, "address": e.address, "source": e.source, "tags": e.tags}).to_string()
-}
-
-fn evidence_signature(e: &studio_core::ir::Evidence) -> String {
-    json!({
-        "id": e.id, "kind": e.kind, "title": e.title, "method": e.method,
-        "confidence": e.confidence, "trustDomain": format!("{:?}", e.trust_domain),
-        "summary": e.summary, "anchor": e.anchor, "artifactRef": e.artifact_ref, "tags": e.tags
-    }).to_string()
-}
-
-fn unknown_signature(u: &studio_core::ir::Unknown) -> String {
-    json!({"question": u.question, "impact": u.impact, "priority": u.priority, "evidenceIds": u.evidence_ids}).to_string()
-}
-
-fn relation_signature(r: &studio_core::ir::Relation) -> String {
-    json!({"from": r.from, "to": r.to, "kind": r.kind, "evidenceIds": r.evidence_ids}).to_string()
-}
-
-fn compare_ir_structural(a: &AnalysisIR, b: &AnalysisIR) -> StructuralDiff {
-    let (claims_added, claims_removed) = set_diff(
-        &signature_set(&a.claims, claim_signature),
-        &signature_set(&b.claims, claim_signature),
-    );
-    let (entities_added, entities_removed) = set_diff(
-        &signature_set(&a.entities, entity_signature),
-        &signature_set(&b.entities, entity_signature),
-    );
-    let (evidence_added, evidence_removed) = set_diff(
-        &signature_set(&a.evidence, evidence_signature),
-        &signature_set(&b.evidence, evidence_signature),
-    );
-    let (unknowns_added, unknowns_removed) = set_diff(
-        &signature_set(&a.unknowns, unknown_signature),
-        &signature_set(&b.unknowns, unknown_signature),
-    );
-    let (relations_added, relations_removed) = set_diff(
-        &signature_set(&a.relations, relation_signature),
-        &signature_set(&b.relations, relation_signature),
-    );
-    let claim_set_equal = claims_added.is_empty() && claims_removed.is_empty();
-    let entity_set_equal = entities_added.is_empty() && entities_removed.is_empty();
-    let evidence_equal = evidence_added.is_empty() && evidence_removed.is_empty();
-    let unknowns_equal = unknowns_added.is_empty() && unknowns_removed.is_empty();
-    let relations_equal = relations_added.is_empty() && relations_removed.is_empty();
-    let overall_structural_equal = claim_set_equal && entity_set_equal && evidence_equal && unknowns_equal && relations_equal;
-    let original_validation_errors = a.validate_ir().err().unwrap_or_default();
-    let candidate_validation_errors = b.validate_ir().err().unwrap_or_default();
-    StructuralDiff {
-        claims_added, claims_removed, entities_added, entities_removed, evidence_added, evidence_removed,
-        unknowns_added, unknowns_removed, relations_added, relations_removed,
-        claim_set_equal, entity_set_equal, evidence_equal, unknowns_equal, relations_equal,
-        overall_structural_equal, original_validation_errors, candidate_validation_errors,
-    }
 }
 
 fn main() {

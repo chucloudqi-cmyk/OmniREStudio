@@ -1,0 +1,307 @@
+{
+  "schema": "workbench-cli-smoke/v1",
+  "status": "confirmed",
+  "generatedAt": "2026-12-23T16:10:43.299186Z",
+  "purpose": "End-to-end CLI smoke for the M3 lightweight workbench: case layout, evidence store, bounded thumbnails, portable offline report with pagination, bounded single-file export, and Run Diff JSON+HTML on two runs of the same target. Uses the release OmniREStudio.exe; generated case data stays outside the repository.",
+  "product": {
+    "name": "OmniRE Studio",
+    "version": "3.0.0-alpha.1",
+    "binaryPath": "D:\\AI WORK\\omni-studio\\target\\release\\OmniREStudio.exe",
+    "binaryBytes": 35178231,
+    "binarySha256": "744ee84d13148c329e089663866d4b635fac73d99684cfbbd623426454cc959b"
+  },
+  "workDir": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench",
+  "sampleInputs": {
+    "target": {
+      "path": "D:\\AI WORK\\omni-studio\\target\\release\\render-test-app-d3d11.exe",
+      "bytes": 3303123,
+      "sha256": "bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c"
+    },
+    "artifacts": [
+      {
+        "name": "analyst-notes.txt",
+        "bytes": 1032,
+        "sha256": "646a062e38caba41142a99f509cd235f3762782754aaf8d2ac8cdfadcf1ec239"
+      },
+      {
+        "name": "capture-800x600.png",
+        "bytes": 1227339,
+        "sha256": "fee00c1857bdf26c6e83920b56de1d8c6a27cd5759f557b613a4433c6f397e4d"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "step": "analyze -> case run-001 (with artifacts + single-file)",
+      "exitCode": 0,
+      "summary": {
+        "caseId": "case_20261223161042_bd9eee4d",
+        "runId": "run-001",
+        "claimCount": 6,
+        "evidenceCount": 5,
+        "artifactCount": 3,
+        "timelineEntries": 20,
+        "singleFileBytes": 91659,
+        "singleFileBudgetBytes": 6291456,
+        "reportEmbeddedThumbnails": 1,
+        "reportDegradedThumbnails": 0
+      }
+    },
+    {
+      "step": "case-add-run -> run-002 from edited IR (same target)",
+      "exitCode": 0,
+      "summary": {
+        "caseId": "case_20261223161042_bd9eee4d",
+        "runId": "run-002",
+        "runDir": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\runs\\run-002",
+        "manifestPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\runs\\run-002\\manifest.json",
+        "portableReportPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\index.html",
+        "singleFileReportPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\single-file.html",
+        "singleFileBytes": 177145,
+        "singleFileBudgetBytes": 6291456,
+        "singleFileDegradedThumbnails": 0,
+        "artifactCount": 3,
+        "claimCount": 7,
+        "evidenceCount": 5,
+        "timelineEntries": 42,
+        "reportEmbeddedThumbnails": 1,
+        "reportDegradedThumbnails": 0
+      }
+    },
+    {
+      "step": "case-report --single-file --single-file-budget-mb 6",
+      "exitCode": 0,
+      "summary": {
+        "schemaVersion": 1,
+        "caseId": "case_20261223161042_bd9eee4d",
+        "portableReportPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\index.html",
+        "portableBytes": 45387,
+        "singleFileReportPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\single-file.html",
+        "singleFileBytes": 177145,
+        "singleFileBudgetBytes": 6291456,
+        "embeddedThumbnails": 1,
+        "degradedThumbnails": 0,
+        "timelineEntries": 42,
+        "runs": 2,
+        "artifacts": 6,
+        "claims": 13,
+        "evidence": 10,
+        "unknowns": 11
+      }
+    },
+    {
+      "step": "run-diff --from-run run-001 --to-run run-002",
+      "exitCode": 0,
+      "output": "reports/diffs/run-001__run-002/run-diff.json + run-diff.html"
+    }
+  ],
+  "case": {
+    "caseId": "case_20261223161042_bd9eee4d",
+    "targetSha256": "bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c",
+    "runCount": 2,
+    "runs": [
+      {
+        "runId": "run-001",
+        "createdAt": "2026-12-23T16:10:42Z",
+        "label": "baseline static pass",
+        "runConfig": "release/static",
+        "snapshot": "baseline",
+        "runVersion": "3.0.0-alpha.1",
+        "manifestPath": "runs/run-001/manifest.json",
+        "analysisId": "an_20261223161042_035ec8a6dd3d338f",
+        "artifactCount": 3
+      },
+      {
+        "runId": "run-002",
+        "createdAt": "2026-12-23T16:10:42Z",
+        "label": "candidate recheck",
+        "runConfig": "release/static+recheck",
+        "snapshot": "candidate",
+        "runVersion": "3.0.0-alpha.1",
+        "manifestPath": "runs/run-002/manifest.json",
+        "analysisId": "an_20261223160356_m3candidate",
+        "artifactCount": 3
+      }
+    ],
+    "fixedLayout": [
+      "case.json",
+      "runs/<run-id>/manifest.json",
+      "runs/<run-id>/analysis-ir.json",
+      "evidence/<sha256>.<ext>",
+      "reports/index.html",
+      "reports/assets/thumbnails/<sha256>.thumb.jpg|png",
+      "reports/single-file.html",
+      "reports/diffs/<from>__<to>/run-diff.json",
+      "reports/diffs/<from>__<to>/run-diff.html"
+    ],
+    "evidenceFiles": [
+      {
+        "path": "evidence/646a062e38caba41142a99f509cd235f3762782754aaf8d2ac8cdfadcf1ec239.txt",
+        "bytes": 1032,
+        "sha256": "646a062e38caba41142a99f509cd235f3762782754aaf8d2ac8cdfadcf1ec239",
+        "manifestHashMatches": true
+      },
+      {
+        "path": "evidence/bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c.exe",
+        "bytes": 3303123,
+        "sha256": "bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c",
+        "manifestHashMatches": true
+      },
+      {
+        "path": "evidence/fee00c1857bdf26c6e83920b56de1d8c6a27cd5759f557b613a4433c6f397e4d.png",
+        "bytes": 1227339,
+        "sha256": "fee00c1857bdf26c6e83920b56de1d8c6a27cd5759f557b613a4433c6f397e4d",
+        "manifestHashMatches": true
+      }
+    ]
+  },
+  "reports": {
+    "portableReport": {
+      "path": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\index.html",
+      "bytes": 45387,
+      "sha256": "67fbba2e37bcf6e309d0733c057a3f44477dedcab772eb93f6db097534e8acba",
+      "timelineEntries": 42,
+      "timelinePageSize": 20,
+      "estimatedPages": 3,
+      "thumbnailReferences": 2,
+      "evidenceLinks": [
+        "../evidence/646a062e38caba41142a99f509cd235f3762782754aaf8d2ac8cdfadcf1ec239.txt",
+        "../evidence/bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c.exe",
+        "../evidence/fee00c1857bdf26c6e83920b56de1d8c6a27cd5759f557b613a4433c6f397e4d.png"
+      ],
+      "externalResourceRefs": {
+        "tag_link": 0,
+        "script_src": 0,
+        "abs_src_href": 0,
+        "protocol_relative": 0,
+        "css_import": 0,
+        "css_http_url": 0,
+        "iframe": 0,
+        "object_embed": 0,
+        "http_literal_portable": 0,
+        "http_literal_single": 0,
+        "http_literal_diff": 0
+      }
+    },
+    "singleFile": {
+      "path": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\single-file.html",
+      "bytes": 177145,
+      "budgetBytes": 6291456,
+      "sha256": "5e36ed424eab981a0aedd25c3b87b57c8d8475144b97dbe4320f6cb626474772",
+      "embeddedThumbnails": 1,
+      "degradedThumbnails": 0,
+      "embeddedJpegDataUris": 2,
+      "rawArtifactBytesInlined": false,
+      "note": "Single-file HTML embeds only the JPEG thumbnail data URI(s); raw PNG (1,227,339 B), target EXE (3,303,123 B) and notes text are not embedded; raw artifacts remain under evidence/."
+    }
+  },
+  "thumbnails": [
+    {
+      "path": "reports/assets/thumbnails/fee00c1857bdf26c6e83920b56de1d8c6a27cd5759f557b613a4433c6f397e4d.thumb.jpg",
+      "format": "jpeg",
+      "width": 480,
+      "height": 360,
+      "maxEdge": 480,
+      "bytes": 49210,
+      "sha256": "aa7ae3da38639023962cab6ebb3c42ae82410bc2cda8b2f4b4f385dcbef449b4"
+    }
+  ],
+  "runDiff": {
+    "jsonPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\diffs\\run-001__run-002\\run-diff.json",
+    "jsonBytes": 5060,
+    "jsonSha256": "1ff423d28ddb397d4dbd2eea7ebf5f5e862f01b7f6054b2c494248ae25711e11",
+    "htmlPath": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\cli-workbench\\case\\reports\\diffs\\run-001__run-002\\run-diff.html",
+    "htmlBytes": 8455,
+    "htmlSha256": "d06c4269697e60274ee43acd3909e41a10c702f9ba6a33c9e5c60acd6c1088d2",
+    "schema": "run-diff/v1",
+    "fromRun": "run-001",
+    "toRun": "run-002",
+    "summary": {
+      "sameTarget": true,
+      "metadataChangeCount": 7,
+      "overallStructuralEqual": false,
+      "claimSetEqual": false,
+      "entitySetEqual": true,
+      "evidenceEqual": true,
+      "unknownsEqual": false,
+      "relationsEqual": true,
+      "claimsAdded": 2,
+      "claimsRemoved": 1,
+      "entitiesAdded": 0,
+      "entitiesRemoved": 0,
+      "evidenceAdded": 0,
+      "evidenceRemoved": 0,
+      "unknownsAdded": 1,
+      "unknownsRemoved": 0,
+      "relationsAdded": 0,
+      "relationsRemoved": 0,
+      "artifactsAdded": 0,
+      "artifactsRemoved": 0
+    },
+    "metadataChangeFields": [
+      "analysisId",
+      "counts.claims",
+      "counts.unknowns",
+      "irSha256",
+      "label",
+      "runConfig",
+      "snapshot"
+    ],
+    "structuralCounts": {
+      "claimsAdded": 2,
+      "claimsRemoved": 1,
+      "entitiesAdded": 0,
+      "entitiesRemoved": 0,
+      "evidenceAdded": 0,
+      "evidenceRemoved": 0,
+      "unknownsAdded": 1,
+      "unknownsRemoved": 0,
+      "relationsAdded": 0,
+      "relationsRemoved": 0
+    },
+    "structuralSample": {
+      "claimsAdded": [
+        "{\"category\":\"dynamic-load\",\"confidence\":\"inferred\",\"evidenceIds\":[\"ev_510d4397a06bba0b\"],\"note\":\"Added by M3 workbench smoke to exercise Run Diff on the same target.\",\"state\":\"Unverified\",\"statement\":\"Candidate run rechecked static import clues against the same target\"}",
+        "{\"category\":\"dynamic-load\",\"confidence\":\"inferred\",\"evidenceIds\":[\"ev_742c8ee90c842245\"],\"note\":\"Import presence is a static clue only; it does not prove runtime behavior or malicious intent.\",\"state\":\"Detected\",\"statement\":\"Static import clue [dynamic-load]: GetProcAddress, Load"
+      ],
+      "claimsRemoved": [
+        "{\"category\":\"dynamic-load\",\"confidence\":\"inferred\",\"evidenceIds\":[\"ev_742c8ee90c842245\"],\"note\":\"Import presence is a static clue only; it does not prove runtime behavior or malicious intent.\",\"state\":\"Detected\",\"statement\":\"Static import clue [dynamic-load]: GetProcAddress, Load"
+      ],
+      "unknownsAdded": [
+        "{\"evidenceIds\":[\"ev_510d4397a06bba0b\"],\"impact\":\"Static-only coverage leaves runtime behavior unknown\",\"priority\":\"medium\",\"question\":\"Candidate run: should dynamic verification be scheduled for the rechecked import clues?\"}"
+      ]
+    },
+    "limitations": [
+      "Reuses the diff-verify structural Analysis IR comparison and adds run manifest metadata changes; this is not behavioral equivalence proof.",
+      "List entries are compact semantic signatures. Runtime behavior, GUI visuals and shader output require captured dynamic evidence.",
+      "Raw artifact lists compare content SHA-256 only; paths are intentionally not used as identity."
+    ]
+  },
+  "checks": {
+    "case_has_two_runs_same_target": true,
+    "fixed_run_layout_present": true,
+    "all_manifest_artifacts_present_and_hash_match": true,
+    "generated_inputs_copied_byte_identically": true,
+    "thumbnail_generated_bounded_480_and_jpeg": true,
+    "reports_have_no_external_resource_references": true,
+    "portable_evidence_links_resolve": true,
+    "portable_report_is_self_contained_and_paginated": true,
+    "single_file_budget_and_thumbnail_only_embedding": true,
+    "single_file_retains_raw_evidence_links_but_not_bytes": true,
+    "run_diff_schema_and_summary": true,
+    "run_diff_structural_arrays_match_summary": true,
+    "run_diff_metadata_covers_run_annotations": true,
+    "run_diff_outputs_self_contained": true
+  },
+  "notCommitted": [
+    "generated PNG/notes inputs",
+    "target executable",
+    "case directory with copied evidence/thumbnails/reports",
+    "CLI stdout/stderr logs"
+  ],
+  "limitations": [
+    "This harness validates the offline workbench pipeline and generated reports; it does not execute the analyzed target.",
+    "The second run was produced by editing the first run IR (same target SHA) to exercise structural Run Diff; it is a synthetic annotation change, not a new independent analysis result.",
+    "Single-file degradation under a tighter effective budget is covered by the studio-core unit test with synthetic thumbnails rather than this CLI run (this case fits well under 6 MiB)."
+  ]
+}

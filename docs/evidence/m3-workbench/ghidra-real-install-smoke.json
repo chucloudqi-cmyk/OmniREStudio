@@ -1,0 +1,121 @@
+{
+  "schema": "ghidra-real-install-smoke/v1",
+  "status": "confirmed",
+  "generatedAt": "2026-12-23T16:02:32.666199Z",
+  "purpose": "Acceptance smoke against a real locally installed Ghidra 12.2 (analyzeHeadless + postScript ExportFunctions.java), driven by the release OmniREStudio CLI in inventory mode. Proves the official tool adapter works with a real installation, not only the bundled fake-Ghidra test fixture.",
+  "product": {
+    "name": "OmniRE Studio",
+    "version": "3.0.0-alpha.1"
+  },
+  "environment": {
+    "ghidraHome": "C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2",
+    "ghidraVersionReported": "12.2",
+    "javaHome": "C:\\Users\\RedMi\\AppData\\Local\\Programs\\jdk-25",
+    "hostPlatform": "Windows 10 x86_64",
+    "note": "Ghidra distribution and JDK are referenced by path only; neither is copied into the repository."
+  },
+  "target": {
+    "path": "D:\\AI WORK\\omni-studio\\target\\release\\render-test-app-d3d11.exe",
+    "sizeBytes": 3303123,
+    "sha256": "bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c",
+    "inputHashMatchesToolResult": true
+  },
+  "invocation": {
+    "argv": [
+      "OmniREStudio.exe",
+      "--ghidra-headless",
+      "D:\\AI WORK\\omni-studio\\target\\release\\render-test-app-d3d11.exe",
+      "--out",
+      "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\ghidra-real\\project-output",
+      "--mode",
+      "inventory",
+      "--ghidra-home",
+      "C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2",
+      "--timeout-ms",
+      "300000",
+      "--json"
+    ],
+    "mode": "inventory",
+    "launcherPid": 5472,
+    "launcherExitCode": null,
+    "startedAtUtc": "2026-12-23T15:59:14.194383Z",
+    "finishedAtUtc": "2026-12-23T16:01:10.323743Z",
+    "durationMs": 116129.4,
+    "launcherNote": "The smoke launched the CLI detached; after completion the launcher PID was no longer present and java.exe process count was 0. Exit code was not captured from the detached process; completion is established by the written ToolRunResult and exported JSON."
+  },
+  "toolRunResult": {
+    "tool": "ghidra-headless",
+    "version": "12.2",
+    "license": "Apache-2.0",
+    "inputHash": "bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c",
+    "outputHash": "1f99894896333e08420143219056b208b422846080c2dd08e2cec4d74ef832b0",
+    "coverage": "function-inventory",
+    "unavailableReason": null
+  },
+  "export": {
+    "path": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\ghidra-real\\project-output\\ghidra-inventory.json",
+    "sizeBytes": 506286,
+    "sha256": "1f99894896333e08420143219056b208b422846080c2dd08e2cec4d74ef832b0",
+    "schemaVersion": 1,
+    "program": "render-test-app-d3d11.exe",
+    "language": "x86:LE:64:default",
+    "mode": "inventory",
+    "functionCount": 6870,
+    "functionsArrayLength": 6870,
+    "sampleFunctions": [
+      {
+        "entry": "140001000",
+        "name": "FUN_140001000",
+        "size": 1
+      },
+      {
+        "entry": "140001010",
+        "name": "pre_c_init",
+        "size": 269
+      },
+      {
+        "entry": "140001130",
+        "name": "pre_cpp_init",
+        "size": 73
+      }
+    ],
+    "outputHashMatchesToolResult": true
+  },
+  "ghidraLog": {
+    "stdoutLog": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\ghidra-real\\project-output\\analyzeHeadless.stdout.log",
+    "stdoutLines": 471,
+    "stderrLogBytes": 0,
+    "warningLines": 231,
+    "warningCategories": {
+      "invalid-or-missing-function": 4,
+      "leading-underscore-no-return-name": 2,
+      "other": 225
+    },
+    "warningSamples": [
+      "WARN  Invalid or missing function at 1800bea08 (ExportDataDirectory)",
+      "WARN  Invalid or missing function at 1800a0bb4 (ExportDataDirectory)",
+      "WARN  Invalid or missing function at 180022fe8 (ExportDataDirectory)",
+      "WARN  Invalid or missing function at 18004e7c0 (ExportDataDirectory)"
+    ],
+    "note": "Warnings are Ghidra auto-analysis diagnostics (e.g. export-directory entries without function bodies, leading-underscore no-return names). They did not block post-script export or project save."
+  },
+  "cleanup": {
+    "launcherPidExited": true,
+    "javaProcessesRemaining": 0
+  },
+  "reproduce": {
+    "script": "See invocation.argv; set --ghidra-home to a real Ghidra installation. The same invocation is documented in docs/24-v3.0-roadmap.md."
+  },
+  "notCommitted": [
+    "Ghidra installation",
+    "JDK",
+    "target executable",
+    "Ghidra project database",
+    "analyzeHeadless logs"
+  ],
+  "limitations": [
+    "Only inventory mode was exercised in this smoke; decompile mode with the real installation is covered by the adapter code path but was not timed here.",
+    "Launcher exit code was not captured because the CLI ran detached; leaked-process cleanup was checked via tasklist (0 java.exe).",
+    "The output hash is supplied by the CLI ToolRunResult and is independently recomputed here as export.sha256 for the exported JSON; project database internals are not hashed."
+  ]
+}

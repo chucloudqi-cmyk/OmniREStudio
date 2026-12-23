@@ -48,3 +48,16 @@
 | Huorong AV false-positive check | ADV:Trojan/SelfRemove.BA detections matched only temporary C:\Temp selftest probe binaries (5,060,7xx bytes), not the product uninstaller; no quarantine entries added by product tests; probes removed |
 
 The private Windows GUI test sample used during development is not included in this repository.
+
+
+## v3.0-alpha.1 M3 workbench / supply-chain update (2026-12-23)
+
+| Test | Result |
+|---|---|
+| `cargo test --workspace` | **165 passed / 0 failed** (studio-core 120, studio-guest 32, studio-installer 4, diff-verify 3, static-disasm 5, studio-app CLI guard 1) |
+| `cargo clippy --workspace --all-targets -- -D warnings` | 0 warnings |
+| `cargo audit` (v0.23.0) | exit 0; **343 dependencies, 0 vulnerabilities, 2 allowed unmaintained warnings** (`paste`, `ttf-parser`; `chrono` removed at source via `fatfs` default-features=false) |
+| `cargo deny check` (v0.22.3) | exit 0; advisories ok, bans ok, licenses ok, sources ok (host-graph unmatched ignore/allowance warnings are non-fatal) |
+| M3 Case workbench CLI smoke (release binary) | **14/14 assertions** — 2 runs same target, 3 evidence artifacts hash-verified, 480×360 JPEG thumbnail, 45,387 B portable report (42 timeline entries, page size 20), 177,145 B single-file HTML ≤ 6 MiB with thumbnail-only embedding, Run Diff claims +2/−1, unknowns +1, 7 metadata changes; zero external refs (`docs/evidence/m3-workbench/workbench-cli-smoke.json`) |
+| Real Ghidra 12.2 inventory smoke | `analyzeHeadless` + `ExportFunctions.java` on JDK 25: **6,870 functions** exported in **116.1 s**, input/output SHA-256 matched `ToolRunResult`, 0 residual `java.exe` (`docs/evidence/m3-workbench/ghidra-real-install-smoke.json`) |
+| Dual real `llama-server` concurrency smoke | llama-server 1.2.0-dev build 13603, two processes sharing 1.5B GGUF, chat completions **200/200**, **1,576.7 ms** wall-clock overlap, both exited, 0 residual (`docs/evidence/m3-workbench/dual-llama-concurrent-inference.json`; CPU-only `gpu-layers=0`) |

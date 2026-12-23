@@ -1,0 +1,234 @@
+{
+  "schema": "dual-llama-concurrent-smoke/v1",
+  "status": "confirmed",
+  "generatedAt": "2026-12-23T16:03:16.253010Z",
+  "purpose": "Real concurrent inference through two independent loopback llama-server processes to validate the local dual-model runtime lane; this is not a performance benchmark.",
+  "llamaServer": {
+    "path": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\llama\\llama-server.exe",
+    "sizeBytes": 10240,
+    "sha256": "8a21f5642b792a44a403bb87c4fb93fb9f159b2b96b93f1d38a0bc6f3c439c60",
+    "version": "version: 1.2.0-dev (build 13603, commit a46f1ce76)"
+  },
+  "model": {
+    "path": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+    "sizeBytes": 1117320768,
+    "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+    "sharedByProcesses": true
+  },
+  "serverArgsCommon": {
+    "host": "127.0.0.1",
+    "ctxSize": 2048,
+    "threads": 4,
+    "gpuLayers": 0,
+    "maxTokens": 64
+  },
+  "servers": [
+    {
+      "label": "alpha",
+      "pid": 21756,
+      "port": 18091,
+      "baseUrl": "http://127.0.0.1:18091",
+      "command": [
+        "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\llama\\llama-server.exe",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18091",
+        "--model",
+        "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+        "--ctx-size",
+        "2048",
+        "--threads",
+        "4",
+        "--gpu-layers",
+        "0"
+      ],
+      "logPath": "C:\\Users\\RedMi\\AppData\\Local\\Temp\\omni-dual-llama-2y3lfr2a\\llama-server-1.log",
+      "health": {
+        "ready": true,
+        "readyMs": 1614.5,
+        "status": 200,
+        "body": "{\"status\":\"ok\"}"
+      },
+      "processSnapshotWhileRunning": {
+        "pid": 21756,
+        "image": "llama-server.exe",
+        "session": "Console",
+        "memUsage": "1,723,308 K"
+      }
+    },
+    {
+      "label": "beta",
+      "pid": 18116,
+      "port": 18092,
+      "baseUrl": "http://127.0.0.1:18092",
+      "command": [
+        "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\llama\\llama-server.exe",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18092",
+        "--model",
+        "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+        "--ctx-size",
+        "2048",
+        "--threads",
+        "4",
+        "--gpu-layers",
+        "0"
+      ],
+      "logPath": "C:\\Users\\RedMi\\AppData\\Local\\Temp\\omni-dual-llama-2y3lfr2a\\llama-server-2.log",
+      "health": {
+        "ready": true,
+        "readyMs": 15.1,
+        "status": 200,
+        "body": "{\"status\":\"ok\"}"
+      },
+      "processSnapshotWhileRunning": {
+        "pid": 18116,
+        "image": "llama-server.exe",
+        "session": "Console",
+        "memUsage": "1,723,248 K"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "server": "alpha",
+      "pid": 21756,
+      "port": 18091,
+      "url": "http://127.0.0.1:18091/v1/chat/completions",
+      "request": {
+        "model": "local",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply with exactly one short line beginning ALPHA-OK: then one sentence about offline binary triage."
+          }
+        ],
+        "max_tokens": 64,
+        "temperature": 0.0,
+        "seed": 42,
+        "stream": false,
+        "cache_prompt": false
+      },
+      "httpStatus": 200,
+      "error": null,
+      "startEpochMs": 1798041798747.755,
+      "endEpochMs": 1798041800324.4297,
+      "elapsedMs": 1576.7,
+      "responseBytes": 854,
+      "responseSha256": "c8a9845bddc272f706f2932c56fda0f6fb6b6c57f4db9de0f3b17cc552bab758",
+      "content": "ALPHA-OK: Offline binary triage involves analyzing and categorizing binary files to identify potential issues or vulnerabilities.",
+      "contentSha256": "2a44ebe5e234e906698d3c01d2efe8e566ff5dcd5d68fa548ea9d4ac648ed0ac",
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 49,
+        "total_tokens": 73,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "prompt_n": 49,
+        "predicted_n": 24,
+        "prompt_ms": 378.091,
+        "predicted_ms": 1196.482,
+        "prompt_per_second": 129.59843000759076,
+        "predicted_per_second": 19.223022159965634
+      },
+      "modelReported": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+    },
+    {
+      "server": "beta",
+      "pid": 18116,
+      "port": 18092,
+      "url": "http://127.0.0.1:18092/v1/chat/completions",
+      "request": {
+        "model": "local",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply with exactly one short line beginning BETA-OK: then one sentence about portable evidence reports."
+          }
+        ],
+        "max_tokens": 64,
+        "temperature": 0.0,
+        "seed": 43,
+        "stream": false,
+        "cache_prompt": false
+      },
+      "httpStatus": 200,
+      "error": null,
+      "startEpochMs": 1798041798747.6174,
+      "endEpochMs": 1798041800425.325,
+      "elapsedMs": 1677.7,
+      "responseBytes": 837,
+      "responseSha256": "07cb556c823c10f4f523820cc911d029082355af8572d3a5e74c0f213ec3f2c5",
+      "content": "BETA-OK: Portable evidence reports can be used to quickly and easily document and share evidence in a variety of settings.",
+      "contentSha256": "2a0b23d3d99962111691bcf1fb453eb58e347ac285c4f3c1a6d84b9ad7685eba",
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 49,
+        "total_tokens": 75,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "prompt_n": 49,
+        "predicted_n": 26,
+        "prompt_ms": 399.172,
+        "predicted_ms": 1261.615,
+        "prompt_per_second": 122.75410098904732,
+        "predicted_per_second": 19.815870927343127
+      },
+      "modelReported": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+    }
+  ],
+  "cleanup": {
+    "terminated": [
+      21756,
+      18116
+    ],
+    "killed": [],
+    "errors": [],
+    "otherLlamaServerProcessesVisible": [],
+    "exitCodes": [
+      1,
+      1
+    ],
+    "residualPids": [],
+    "residualDetails": [],
+    "allExited": true,
+    "workDir": "C:\\Users\\RedMi\\AppData\\Local\\Temp\\omni-dual-llama-2y3lfr2a",
+    "logsRemoved": true
+  },
+  "limitations": [
+    "Two independent processes on one host; this validates process-level concurrency and API responsiveness, not VRAM capacity or GPU throughput (gpu-layers=0 forced).",
+    "Wall-clock overlap is measured from client request start/end timestamps; server-side scheduling details are not independently instrumented.",
+    "Model weights and binaries are referenced by path/digest only and are not committed."
+  ],
+  "workDir": "C:\\Users\\RedMi\\AppData\\Local\\Temp\\omni-dual-llama-2y3lfr2a",
+  "modelsEndpoint": [
+    {
+      "status": 200,
+      "body": "{\"models\":[{\"name\":\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\",\"model\":\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\",\"modified_at\":\"\",\"size\":\"\",\"digest\":\"\",\"type\":\"model\",\"description\":\"\",\"tags\":[\"\"],\"capabilities\":[\"completion\"],\"parameters\":\"\",\"details\":{\"parent_model\":\"\",\"format\":\"gguf\",\"family\":\"\",\"families\":[\"\"],\"parameter_size\":\"\",\"quantization_level\":\"\"}}],\"object\":\"list\",\"data\":[{\"id\":\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\",\"aliases\":[\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\"],\"tags\":[],\"object\":\"model\",\"architectu"
+    },
+    {
+      "status": 200,
+      "body": "{\"models\":[{\"name\":\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\",\"model\":\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\",\"modified_at\":\"\",\"size\":\"\",\"digest\":\"\",\"type\":\"model\",\"description\":\"\",\"tags\":[\"\"],\"capabilities\":[\"completion\"],\"parameters\":\"\",\"details\":{\"parent_model\":\"\",\"format\":\"gguf\",\"family\":\"\",\"families\":[\"\"],\"parameter_size\":\"\",\"quantization_level\":\"\"}}],\"object\":\"list\",\"data\":[{\"id\":\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\",\"aliases\":[\"D:\\\\AI WORK\\\\omni-studio\\\\dist\\\\OmniREStudio_final\\\\runtime\\\\models\\\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\"],\"tags\":[],\"object\":\"model\",\"architectu"
+    }
+  ],
+  "concurrency": {
+    "barrierReleasedEpochMs": {
+      "beta": 1798041798747.6165,
+      "alpha": 1798041798747.7542
+    },
+    "wallClockOverlap": true,
+    "overlapMs": 1576.7,
+    "totalWallMs": 1678.3
+  }
+}

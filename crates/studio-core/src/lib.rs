@@ -1,5 +1,6 @@
 pub mod util;
 pub mod ir;
+pub mod ir_diff;
 pub mod toolpack;
 pub mod tool_runner;
 pub mod router;
@@ -32,3 +33,4 @@ pub mod sample_disk;
 pub mod frida_bridge;
 
 pub mod render_capture;
+pub mod workbench;

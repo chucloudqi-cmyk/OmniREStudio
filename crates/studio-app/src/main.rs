@@ -19,6 +19,10 @@ use studio_core::assistant::{ask_workstation_assistant, load_baidu_policy, save_
 use studio_core::model_deploy::{deploy_models, find_models_dir, load_deployment, scan_model_candidates};
 use studio_core::model_router::ModelRouter;
 use studio_core::tool_runner::{run_ghidra_headless, GhidraHeadlessAdapter, GhidraHeadlessMode};
+use studio_core::workbench::{
+    add_analysis_run_to_case, clamp_single_file_budget_mb, render_case_reports, run_diff_case,
+    CaseReportOptions, CaseRunOptions, CaseRunResult, SINGLE_FILE_DEFAULT_BUDGET_BYTES,
+};
 use studio_core::selfrepair::run_self_repair;
 use studio_core::sample_disk::{create_sample_fat_disk, create_sample_fat_disk_from_file, stage_single_file_payload};
 use studio_core::util::sha256_hex;
@@ -34,6 +38,39 @@ use ui::{default_data_dir, find_gguf_model, find_llama_server, run_gui};
 
 fn arg_value(args: &[String], key: &str) -> Option<String> {
     args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).cloned()
+}
+
+fn arg_values(args: &[String], key: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for i in 0..args.len() {
+        if args[i] == key {
+            if let Some(v) = args.get(i + 1) {
+                if !v.starts_with("--") { out.push(v.clone()); }
+            }
+        }
+    }
+    out
+}
+
+fn single_file_budget_bytes_from_args(args: &[String]) -> usize {
+    arg_value(args, "--single-file-budget-mb")
+        .and_then(|v| v.parse::<u64>().ok())
+        .map(clamp_single_file_budget_mb)
+        .unwrap_or(SINGLE_FILE_DEFAULT_BUDGET_BYTES)
+}
+
+fn case_run_options_from_args(args: &[String]) -> CaseRunOptions {
+    CaseRunOptions {
+        run_id: arg_value(args, "--run-id"),
+        label: arg_value(args, "--run-label"),
+        run_config: arg_value(args, "--run-config"),
+        snapshot: arg_value(args, "--run-snapshot"),
+        run_version: arg_value(args, "--run-version"),
+        artifacts: arg_values(args, "--artifact").into_iter().map(PathBuf::from).collect(),
+        copy_target: !args.iter().any(|a| a == "--no-copy-target"),
+        single_file: args.iter().any(|a| a == "--single-file"),
+        single_file_budget_bytes: single_file_budget_bytes_from_args(args),
+    }
 }
 
 fn unsafe_host_exec_requested(args: &[String]) -> bool {
@@ -54,7 +91,7 @@ fn require_unsafe_host_exec_opt_in(args: &[String], command: &str) {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--virtio] [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 runtime transport live selftest (COM2 fallback default; --virtio probes Windows virtio-serial port omni-runtime)
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>] [--case-dir <case>] [--run-id <id>] [--run-label <label>] [--run-config <cfg>] [--run-snapshot <snap>] [--run-version <ver>] [--artifact <file>]... [--single-file] [--single-file-budget-mb 4..8]\n  OmniREStudio --case-add-run <case-dir> --ir <analysis-ir.json> [--run-id <id>] [--run-label <label>] [--run-config <cfg>] [--run-snapshot <snap>] [--run-version <ver>] [--artifact <file>]... [--single-file] [--single-file-budget-mb 4..8] [--json]  Add an existing analysis IR as a run in a Case session and regenerate the portable offline report\n  OmniREStudio --case-report <case-dir> [--single-file] [--single-file-budget-mb 4..8] [--json]  Regenerate reports/index.html (and optional bounded reports/single-file.html)\n  OmniREStudio --run-diff <case-dir> --from-run <id> --to-run <id> [--out <dir>] [--json]  Compare two runs of the same target via shared diff-verify structural IR diff; emits run-diff.json + run-diff.html\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--virtio] [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 runtime transport live selftest (COM2 fallback default; --virtio probes Windows virtio-serial port omni-runtime)
   OmniREStudio --guest-runtime-faults [image.qcow2] --agent-exe <omni-guest-agent.exe> [--accel whpx|tcg] [--memory-mb 4096] [--json]  M1 WS8 COM2 live fault-injection matrix (reuse/reconnect/half-frame/oversize/timeout/agent-kill/QEMU-exit)\n  OmniREStudio --guest-render-m2 [image.qcow2] --agent-exe <omni-guest-agent.exe> [--d3d11-exe <exe>] [--d2d-exe <exe>] [--wgc-exe <exe>] [--accel whpx|tcg] [--memory-mb 4096] [--boot-timeout 180] [--json]  M2 WS7 guest-render acceptance: QPC handshake + D3D11/D2D/WGC 5/5 frames -> RenderEvidence v3\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
@@ -292,6 +329,75 @@ fn main() {
                 if ev.coverage != studio_core::render_capture::COVERAGE_PIPELINE_PARTIAL && ev.coverage != studio_core::render_capture::COVERAGE_PIPELINE_COMPLETE { eprintln!("unexpected coverage {}", ev.coverage); std::process::exit(1); }
             }
             Err(e) => { eprintln!("D2D pipeline trace failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--case-add-run") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(case_arg) = args.get(i + 1).filter(|a| !a.starts_with("--")) else { eprintln!("--case-add-run requires <case-dir>"); std::process::exit(2); };
+        let Some(ir_arg) = arg_value(&args, "--ir") else { eprintln!("--case-add-run requires --ir <analysis-ir.json>"); std::process::exit(2); };
+        let opts = case_run_options_from_args(&args);
+        match add_analysis_run_to_case(Path::new(case_arg), Path::new(&ir_arg), &opts) {
+            Ok(res) => {
+                if json { println!("{}", serde_json::to_string_pretty(&res).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("Case run added: {} (case {})", res.run_id, res.case_id);
+                    println!("  manifest: {}", res.manifest_path);
+                    println!("  artifacts: {} · claims: {} · evidence: {} · timeline entries: {}", res.artifact_count, res.claim_count, res.evidence_count, res.timeline_entries);
+                    println!("  portable report: {}", res.portable_report_path);
+                    if let Some(sf) = &res.single_file_report_path {
+                        println!("  single-file report: {} ({} bytes / budget {} bytes, degraded thumbnails {})", sf, res.single_file_bytes.unwrap_or(0), res.single_file_budget_bytes.unwrap_or(0), res.single_file_degraded_thumbnails.unwrap_or(0));
+                    }
+                }
+            }
+            Err(e) => { eprintln!("CASE ADD RUN FAIL: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--case-report") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(case_arg) = args.get(i + 1).filter(|a| !a.starts_with("--")) else { eprintln!("--case-report requires <case-dir>"); std::process::exit(2); };
+        let opts = CaseReportOptions {
+            single_file: args.iter().any(|a| a == "--single-file"),
+            single_file_budget_bytes: single_file_budget_bytes_from_args(&args),
+        };
+        match render_case_reports(Path::new(case_arg), &opts) {
+            Ok(res) => {
+                if json { println!("{}", serde_json::to_string_pretty(&res).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("Case report regenerated for {}", res.case_id);
+                    println!("  portable report: {} ({} bytes)", res.portable_report_path, res.portable_bytes);
+                    if let Some(sf) = &res.single_file_report_path {
+                        println!("  single-file report: {} ({} bytes / budget {} bytes, embedded thumbnails {}, degraded {})", sf, res.single_file_bytes.unwrap_or(0), res.single_file_budget_bytes.unwrap_or(0), res.embedded_thumbnails, res.degraded_thumbnails);
+                    }
+                    println!("  runs={} artifacts={} claims={} evidence={} unknowns={} timelineEntries={}", res.runs, res.artifacts, res.claims, res.evidence, res.unknowns, res.timeline_entries);
+                }
+            }
+            Err(e) => { eprintln!("CASE REPORT FAIL: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--run-diff") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(case_arg) = args.get(i + 1).filter(|a| !a.starts_with("--")) else { eprintln!("--run-diff requires <case-dir>"); std::process::exit(2); };
+        let Some(from_run) = arg_value(&args, "--from-run") else { eprintln!("--run-diff requires --from-run <run-id>"); std::process::exit(2); };
+        let Some(to_run) = arg_value(&args, "--to-run") else { eprintln!("--run-diff requires --to-run <run-id>"); std::process::exit(2); };
+        let out_dir = arg_value(&args, "--out").map(PathBuf::from);
+        match run_diff_case(Path::new(case_arg), &from_run, &to_run, out_dir.as_deref()) {
+            Ok(res) => {
+                if json {
+                    match fs::read_to_string(&res.json_path) {
+                        Ok(text) => println!("{}", text),
+                        Err(e) => { eprintln!("read diff json failed: {}", e); std::process::exit(1); }
+                    }
+                } else {
+                    println!("Run Diff: {} -> {}", res.from_run, res.to_run);
+                    println!("  overallStructuralEqual={} metadataChanges={} claims +{}/-{} evidence +{}/-{} artifacts +{}/-{}", res.summary.overall_structural_equal, res.summary.metadata_change_count, res.summary.claims_added, res.summary.claims_removed, res.summary.evidence_added, res.summary.evidence_removed, res.summary.artifacts_added, res.summary.artifacts_removed);
+                    println!("  json: {}", res.json_path);
+                    println!("  html: {}", res.html_path);
+                }
+            }
+            Err(e) => { eprintln!("RUN DIFF FAIL: {}", e); std::process::exit(1); }
         }
         return;
     }
@@ -1002,8 +1108,23 @@ fn main() {
                     summary = refresh_summary_from_ir(summary);
                 }
                 if let Ok(txt) = fs::read_to_string(&summary.ir_path) { if let Ok(ir) = serde_json::from_str::<AnalysisIR>(&txt) { let _ = record_ir(&data_dir, &ir); } }
-                if json { println!("{}", serde_json::to_string_pretty(&summary).unwrap_or_else(|_| "{}".into())); }
-                else {
+                let mut case_run: Option<CaseRunResult> = None;
+                if let Some(case_arg) = arg_value(&args, "--case-dir") {
+                    let opts = case_run_options_from_args(&args);
+                    match add_analysis_run_to_case(Path::new(&case_arg), Path::new(&summary.ir_path), &opts) {
+                        Ok(res) => case_run = Some(res),
+                        Err(e) => { eprintln!("CASE RUN FAIL: {}", e); std::process::exit(1); }
+                    }
+                }
+                if json {
+                    let mut value = serde_json::to_value(&summary).unwrap_or_else(|_| serde_json::json!({}));
+                    if let Some(cr) = &case_run {
+                        if let Some(obj) = value.as_object_mut() {
+                            obj.insert("caseRun".into(), serde_json::to_value(cr).unwrap_or(serde_json::Value::Null));
+                        }
+                    }
+                    println!("{}", serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()));
+                } else {
                     println!("OmniRE Studio static analysis complete");
                     println!("  analysisId: {}", summary.analysis_id);
                     println!("  target: {}", summary.target);
@@ -1012,6 +1133,14 @@ fn main() {
                     println!("  dynamic_executed: {} (execution level {})", summary.dynamic_executed, summary.execution_level);
                     println!("  IR: {}", summary.ir_path);
                     println!("  report: {}", summary.report_path);
+                    if let Some(cr) = &case_run {
+                        println!("  case run: {} (case {})", cr.run_id, cr.case_id);
+                        println!("  case manifest: {}", cr.manifest_path);
+                        println!("  portable report: {}", cr.portable_report_path);
+                        if let Some(sf) = &cr.single_file_report_path {
+                            println!("  single-file report: {} ({} bytes / budget {} bytes, degraded thumbnails {})", sf, cr.single_file_bytes.unwrap_or(0), cr.single_file_budget_bytes.unwrap_or(0), cr.single_file_degraded_thumbnails.unwrap_or(0));
+                        }
+                    }
                 }
             }
             Err(e) => { eprintln!("analysis failed: {}", e); std::process::exit(1); }

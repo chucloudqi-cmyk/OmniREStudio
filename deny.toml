@@ -5,10 +5,23 @@ targets = []
 [advisories]
 version = 2
 yanked = "warn"
+# Dependency advisory decisions (reviewed 2026-12-23, v3.0-alpha.1):
+# - chrono (RUSTSEC-2026-0543): REMOVED at source. fatfs 0.3.6 only needs chrono under its default
+#   `chrono` feature; studio-core now builds fatfs with default-features=false, features=["std","alloc"].
+#   Do not re-enable fatfs's chrono feature.
+# - paste (RUSTSEC-2024-0436): explicit ignore. No fixed release exists (1.0.15 is latest). It is a
+#   build-time proc-macro reachable only through wgpu-hal -> metal on macOS; the Windows release and
+#   all non-Metal targets do not compile it. Recheck when eframe/wgpu is upgraded (or when the optional
+#   wgpu renderer is dropped): remove this ignore as soon as the dependency graph uses `pastey` or no
+#   longer contains paste. Re-review on every RustSec advisory-db update and before v3.0 final.
+# - ttf-parser (RUSTSEC-2026-0192): explicit ignore. No fixed release exists (0.25.1 is latest); the
+#   chain is eframe/egui 0.29 -> epaint -> ab_glyph -> owned_ttf_parser -> ttf-parser and is used only
+#   to rasterize bundled egui fonts (no user-supplied font files in the current UI). Recheck when
+#   egui/epaint upgrades to a maintained font backend or ttf-parser publishes a fixed release, and
+#   re-review before enabling user-supplied fonts or before v3.0 final; remove this ignore when fixed.
 ignore = [
-    "RUSTSEC-2026-0543", # chrono unmaintained (no fixed upgrade)
-    "RUSTSEC-2024-0436", # paste unmaintained (no fixed upgrade)
-    "RUSTSEC-2026-0192", # ttf-parser unmaintained (no fixed upgrade)
+    "RUSTSEC-2024-0436", # paste unmaintained; macOS-only wgpu-hal/metal proc-macro, no fixed upgrade (see above)
+    "RUSTSEC-2026-0192", # ttf-parser unmaintained; egui bundled-font rasterizer, no fixed upgrade (see above)
 ]
 
 [licenses]

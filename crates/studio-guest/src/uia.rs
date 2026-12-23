@@ -1,6 +1,8 @@
 #![cfg(windows)]
 use serde_json::{json, Value};
-use std::sync::mpsc;
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use windows::core::{BSTR, Interface, IUnknown};
 use windows::Win32::Foundation::HWND;
@@ -134,26 +136,255 @@ unsafe fn resolve_path(walker: &IUIAutomationTreeWalker, root: &IUIAutomationEle
     Ok(cur)
 }
 
-fn with_com<T: Send + 'static>(timeout: Duration, f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<(T, u64), String> {
-    let (tx, rx) = mpsc::channel();
-    let t0 = Instant::now();
-    std::thread::spawn(move || {
-        let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        let res = match init {
-            Ok(()) => {
-                let r = f();
-                unsafe { CoUninitialize(); }
-                r
-            }
-            Err(e) => Err(format!("CoInitializeEx(MTA) failed: {}", e)),
-        };
-        let _ = tx.send(res);
-    });
-    match rx.recv_timeout(timeout) {
-        Ok(Ok(v)) => Ok((v, t0.elapsed().as_millis() as u64)),
-        Ok(Err(e)) => Err(e),
-        Err(_) => Err(format!("uia_worker_timeout: COM UIA worker exceeded {} ms; background thread detached", timeout.as_millis())),
+// ---------------------------------------------------------------------------
+// Bounded COM worker pool (M3 hard-debt fix).
+//
+// The legacy implementation spawned a fresh OS thread for every UIA call and detached it on
+// timeout, so a hung provider could accumulate unbounded detached COM threads. The pool below
+// owns a fixed number of worker threads and a bounded pending-job queue. A hung call occupies at
+// most one fixed worker slot until it returns; no additional threads are ever created on timeout.
+// Callers time out independently, cancelling queued work when possible and returning an explicit
+// bounded-pool error when all capacity is saturated.
+// ---------------------------------------------------------------------------
+
+pub const DEFAULT_UIA_WORKER_POOL_SIZE: usize = 2;
+pub const MAX_UIA_WORKER_POOL_SIZE: usize = 4;
+pub const DEFAULT_UIA_MAX_PENDING_JOBS: usize = 8;
+
+type UiaJob = Box<dyn FnOnce() + Send + 'static>;
+
+struct QueuedUiaJob {
+    cancel: Arc<AtomicBool>,
+    run: UiaJob,
+}
+
+#[derive(Default)]
+struct UiaPoolState {
+    queue: VecDeque<QueuedUiaJob>,
+    active: usize,
+    completed: u64,
+    timed_out: u64,
+    cancelled_before_start: u64,
+    rejected_full: u64,
+}
+
+struct UiaPoolInner {
+    worker_count: usize,
+    max_pending: usize,
+    state: Mutex<UiaPoolState>,
+    cv: Condvar,
+}
+
+#[derive(Clone)]
+struct UiaPool {
+    inner: Arc<UiaPoolInner>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct UiaPoolStats {
+    workers: usize,
+    max_pending: usize,
+    active: usize,
+    queued: usize,
+    completed: u64,
+    timed_out: u64,
+    cancelled_before_start: u64,
+    rejected_full: u64,
+}
+
+fn bounded_worker_count(requested: usize) -> usize {
+    requested.clamp(1, MAX_UIA_WORKER_POOL_SIZE)
+}
+
+impl UiaPool {
+    fn new(workers: usize, max_pending: usize) -> Self {
+        let worker_count = bounded_worker_count(workers);
+        let inner = Arc::new(UiaPoolInner {
+            worker_count,
+            max_pending: max_pending.max(1),
+            state: Mutex::new(UiaPoolState::default()),
+            cv: Condvar::new(),
+        });
+        for idx in 0..worker_count {
+            let inner_c = Arc::clone(&inner);
+            let _ = std::thread::Builder::new()
+                .name(format!("uia-worker-{}", idx))
+                .spawn(move || uia_worker_loop(inner_c));
+        }
+        Self { inner }
     }
+
+    fn submit_raw(&self, run: UiaJob, cancel: Arc<AtomicBool>) -> Result<(), String> {
+        let mut st = self.inner.state.lock().map_err(|_| "uia_worker_pool_poisoned: pool state mutex poisoned".to_string())?;
+        if st.queue.len() >= self.inner.max_pending {
+            st.rejected_full += 1;
+            return Err(format!(
+                "uia_worker_pool_exhausted: {} bounded UIA worker(s) and {} queued job(s) already saturated; refusing to spawn unbounded COM threads",
+                self.inner.worker_count, self.inner.max_pending
+            ));
+        }
+        st.queue.push_back(QueuedUiaJob { cancel, run });
+        self.inner.cv.notify_one();
+        Ok(())
+    }
+
+    /// Remove a job that is still queued (not yet dispatched). Returns true if removed.
+    fn cancel_queued(&self, cancel: &Arc<AtomicBool>) -> bool {
+        if let Ok(mut st) = self.inner.state.lock() {
+            if let Some(pos) = st.queue.iter().position(|j| Arc::ptr_eq(&j.cancel, cancel)) {
+                st.queue.remove(pos);
+                st.cancelled_before_start += 1;
+                return true;
+            }
+        }
+        false
+    }
+
+    fn stats(&self) -> UiaPoolStats {
+        match self.inner.state.lock() {
+            Ok(st) => UiaPoolStats {
+                workers: self.inner.worker_count,
+                max_pending: self.inner.max_pending,
+                active: st.active,
+                queued: st.queue.len(),
+                completed: st.completed,
+                timed_out: st.timed_out,
+                cancelled_before_start: st.cancelled_before_start,
+                rejected_full: st.rejected_full,
+            },
+            Err(_) => UiaPoolStats {
+                workers: self.inner.worker_count,
+                max_pending: self.inner.max_pending,
+                active: 0,
+                queued: 0,
+                completed: 0,
+                timed_out: 0,
+                cancelled_before_start: 0,
+                rejected_full: 0,
+            },
+        }
+    }
+
+    fn run<T: Send + 'static>(
+        &self,
+        timeout: Duration,
+        f: impl FnOnce() -> Result<T, String> + Send + 'static,
+    ) -> Result<(T, u64), String> {
+        let (tx, rx) = mpsc::channel::<Result<T, String>>();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let started = Arc::new(AtomicBool::new(false));
+        let cancel_job = Arc::clone(&cancel);
+        let started_job = Arc::clone(&started);
+        let job: UiaJob = Box::new(move || {
+            if cancel_job.load(Ordering::SeqCst) {
+                let _ = tx.send(Err("uia_worker_cancelled_before_start: job cancelled while queued".to_string()));
+                return;
+            }
+            started_job.store(true, Ordering::SeqCst);
+            let res = run_com_job(f);
+            let _ = tx.send(res);
+        });
+        let t0 = Instant::now();
+        self.submit_raw(job, Arc::clone(&cancel))?;
+        match rx.recv_timeout(timeout) {
+            Ok(Ok(v)) => Ok((v, t0.elapsed().as_millis() as u64)),
+            Ok(Err(e)) => Err(e),
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                cancel.store(true, Ordering::SeqCst);
+                // Race: the worker may have completed between timeout and flagging cancellation.
+                match rx.try_recv() {
+                    Ok(Ok(v)) => return Ok((v, t0.elapsed().as_millis() as u64)),
+                    Ok(Err(e)) => return Err(e),
+                    Err(mpsc::TryRecvError::Empty) => {}
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        return Err("uia_worker_cancelled_before_start: pooled worker dropped cancelled job".to_string());
+                    }
+                }
+                let was_started = started.load(Ordering::SeqCst);
+                let removed_queued = if was_started { false } else { self.cancel_queued(&cancel) };
+                if let Ok(mut st) = self.inner.state.lock() {
+                    st.timed_out += 1;
+                }
+                if !was_started || removed_queued {
+                    Err(format!(
+                        "uia_worker_timeout: COM UIA job exceeded {} ms while queued/cancelling; cancelled before COM dispatch (bounded pool size {})",
+                        timeout.as_millis(), self.inner.worker_count
+                    ))
+                } else {
+                    Err(format!(
+                        "uia_worker_timeout: COM UIA worker exceeded {} ms; pooled worker slot remains occupied until the call returns (worker threads bounded to {})",
+                        timeout.as_millis(), self.inner.worker_count
+                    ))
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                Err("uia_worker_pool_disconnected: pooled UIA worker terminated without returning a result (panic or process teardown)".to_string())
+            }
+        }
+    }
+}
+
+fn run_com_job<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    struct ComGuard;
+    impl Drop for ComGuard {
+        fn drop(&mut self) {
+            unsafe { CoUninitialize(); }
+        }
+    }
+    let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    match init {
+        Ok(()) => {
+            let _guard = ComGuard;
+            f()
+        }
+        Err(e) => Err(format!("CoInitializeEx(MTA) failed: {}", e)),
+    }
+}
+
+fn uia_worker_loop(inner: Arc<UiaPoolInner>) {
+    loop {
+        let job = {
+            let mut st = match inner.state.lock() {
+                Ok(g) => g,
+                Err(_) => return,
+            };
+            loop {
+                if let Some(job) = st.queue.pop_front() {
+                    if job.cancel.load(Ordering::SeqCst) {
+                        st.cancelled_before_start += 1;
+                        continue;
+                    }
+                    st.active += 1;
+                    break job;
+                }
+                st = match inner.cv.wait(st) {
+                    Ok(g) => g,
+                    Err(_) => return,
+                };
+            }
+        };
+        let QueuedUiaJob { run, .. } = job;
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
+        if let Ok(mut st) = inner.state.lock() {
+            st.active = st.active.saturating_sub(1);
+            st.completed += 1;
+        }
+    }
+}
+
+fn global_uia_pool() -> &'static UiaPool {
+    static POOL: OnceLock<UiaPool> = OnceLock::new();
+    POOL.get_or_init(|| {
+        let requested = std::env::var("OMNI_UIA_WORKER_POOL_SIZE")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .unwrap_or(DEFAULT_UIA_WORKER_POOL_SIZE);
+        UiaPool::new(requested, DEFAULT_UIA_MAX_PENDING_JOBS)
+    })
+}
+
+fn with_com<T: Send + 'static>(timeout: Duration, f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<(T, u64), String> {
+    global_uia_pool().run(timeout, f)
 }
 
 fn create_automation() -> Result<IUIAutomation, String> {
@@ -193,7 +424,14 @@ pub fn dump_tree(args: &Value) -> Result<Value, String> {
         Ok(out)
     })?;
     let mut out = data;
-    if let Some(o) = out.as_object_mut() { o.insert("durationMs".into(), json!(elapsed_ms)); }
+    if let Some(o) = out.as_object_mut() {
+        o.insert("durationMs".into(), json!(elapsed_ms));
+        o.insert("workerPool".into(), json!({
+            "bounded": true,
+            "workers": global_uia_pool().stats().workers,
+            "maxPending": DEFAULT_UIA_MAX_PENDING_JOBS
+        }));
+    }
     Ok(out)
 }
 
@@ -250,6 +488,90 @@ mod tests {
         assert_eq!(control_type_name(50000), "Button");
         assert_eq!(control_type_name(50032), "Window");
         assert_eq!(control_type_name(59999), "ControlType(59999)");
+    }
+
+    #[test]
+    fn uia_worker_pool_size_is_hard_bounded() {
+        assert_eq!(bounded_worker_count(0), 1);
+        assert_eq!(bounded_worker_count(2), 2);
+        assert_eq!(bounded_worker_count(999), MAX_UIA_WORKER_POOL_SIZE);
+        const { assert!(DEFAULT_UIA_WORKER_POOL_SIZE <= MAX_UIA_WORKER_POOL_SIZE); }
+    }
+
+    #[test]
+    fn uia_pool_bounds_queue_and_rejects_when_saturated() {
+        let pool = UiaPool::new(1, 2);
+        let (started_tx, started_rx) = mpsc::channel::<()>();
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        pool.submit_raw(Box::new(move || {
+            let _ = started_tx.send(());
+            let _ = release_rx.recv_timeout(Duration::from_secs(3));
+        }), Arc::new(AtomicBool::new(false))).unwrap();
+        started_rx.recv_timeout(Duration::from_secs(2)).expect("first job should start");
+
+        let mut queued = Vec::new();
+        for _ in 0..2 {
+            let (tx, rx) = mpsc::channel::<()>();
+            pool.submit_raw(Box::new(move || { let _ = tx.send(()); }), Arc::new(AtomicBool::new(false))).unwrap();
+            queued.push(rx);
+        }
+        let err = pool.submit_raw(Box::new(|| {}), Arc::new(AtomicBool::new(false))).unwrap_err();
+        assert!(err.contains("uia_worker_pool_exhausted"), "{}", err);
+        let st = pool.stats();
+        assert_eq!(st.workers, 1);
+        assert_eq!(st.max_pending, 2);
+        assert_eq!(st.active, 1);
+        assert_eq!(st.queued, 2);
+        assert_eq!(st.rejected_full, 1);
+
+        release_tx.send(()).unwrap();
+        for rx in queued {
+            rx.recv_timeout(Duration::from_secs(2)).expect("queued job should complete");
+        }
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline && pool.stats().completed < 3 {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let st2 = pool.stats();
+        assert_eq!(st2.workers, 1, "pool must never grow past its configured worker bound");
+        assert_eq!(st2.completed, 3);
+    }
+
+    #[test]
+    fn uia_pool_timeout_keeps_slot_bounded_and_recovers_without_spawning() {
+        let pool = UiaPool::new(1, 2);
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let timeout_err = pool.run(Duration::from_millis(80), move || -> Result<(), String> {
+            let _ = release_rx.recv_timeout(Duration::from_secs(3));
+            Ok(())
+        }).unwrap_err();
+        assert!(timeout_err.contains("uia_worker_timeout"), "{}", timeout_err);
+        assert!(timeout_err.contains("bounded to 1"), "{}", timeout_err);
+        let st = pool.stats();
+        assert_eq!(st.workers, 1);
+        assert_eq!(st.active, 1);
+        assert!(st.timed_out >= 1);
+
+        // While the single worker is still blocked in COM, another call must not spawn a thread:
+        // it times out queued/cancelled or sees saturation, never increasing worker count.
+        let queued_err = pool.run(Duration::from_millis(60), || Ok(123u32)).unwrap_err();
+        assert!(queued_err.contains("uia_worker_timeout"), "{}", queued_err);
+        let st2 = pool.stats();
+        assert_eq!(st2.workers, 1);
+        assert_eq!(st2.queued, 0, "timed-out queued job must be removed from the queue");
+        assert!(st2.cancelled_before_start >= 1, "stats={:?}", st2);
+
+        release_tx.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let mut recovered = false;
+        while Instant::now() < deadline {
+            if let Ok((v, _)) = pool.run(Duration::from_millis(250), || Ok(7u32)) {
+                if v == 7 { recovered = true; break; }
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(recovered, "pool must recover once the hung COM call returns");
+        assert_eq!(pool.stats().workers, 1, "recovery must reuse the existing bounded pool");
     }
 
     #[test]
