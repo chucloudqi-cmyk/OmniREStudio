@@ -43,9 +43,33 @@ mod com {
 }
 
 fn main() {
-    let stdio_mode = std::env::args().any(|a| a == "--stdio");
+    let args: Vec<String> = std::env::args().collect();
+    let stdio_mode = args.iter().any(|a| a == "--stdio");
+    let runtime_server = args.iter().any(|a| a == "--runtime-server");
     #[cfg(target_os = "windows")]
     {
+        if runtime_server {
+            let path = args
+                .iter()
+                .position(|a| a == "--runtime-com")
+                .and_then(|i| args.get(i + 1))
+                .cloned()
+                .or_else(|| std::env::var("OMNI_GUEST_RUNTIME_COM").ok())
+                .unwrap_or_else(|| "\\\\.\\COM2".to_string());
+            match studio_guest::serial_com2::win_stream::ComPortStream::open(&path) {
+                Ok(stream) => match studio_guest::runtime_server::serve_runtime_connection(stream) {
+                    Ok(()) => return,
+                    Err(e) => {
+                        eprintln!("omni-guest-agent: runtime server on {} stopped: {}", path, e);
+                        std::process::exit(2);
+                    }
+                },
+                Err(e) => {
+                    eprintln!("omni-guest-agent: cannot open/configure runtime COM {}: {}", path, e);
+                    std::process::exit(2);
+                }
+            }
+        }
         if !stdio_mode {
             let path = std::env::var("OMNI_GUEST_COM").unwrap_or_else(|_| "\\\\.\\COM1".to_string());
             match com::open(&path) {
@@ -59,6 +83,8 @@ fn main() {
         }
     }
     let _ = stdio_mode;
+    #[cfg(not(target_os = "windows"))]
+    let _ = runtime_server;
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
     let _ = studio_guest::run_agent(stdin.lock(), stdout.lock());

@@ -11,6 +11,7 @@ pub mod model_router;
 pub mod pipeline;
 pub mod analysis;
 pub mod guest_runner;
+pub mod runtime_bridge;
 pub mod knowledge;
 pub mod testrun;
 pub mod dossier;

@@ -136,3 +136,99 @@ mod tests {
         assert_eq!(t.write_total_timeout_constant, COM2_WRITE_TOTAL_TIMEOUT_CONSTANT_MS);
     }
 }
+
+#[cfg(windows)]
+pub mod win_stream {
+    //! Synchronous bounded COM2 stream built on the serial_com2 DCB/COMMTIMEOUTS profile.
+    //! Read timeout is surfaced as `TimedOut`/`WouldBlock` (never as EOF) so the runtime server
+    //! keeps its session alive while waiting for bytes. Overlapped I/O + CancelIoEx is the next
+    //! hardening step for cancellation under a stalled guest driver.
+
+    use std::io::{self, Read, Write};
+    use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, ReadFile, WriteFile, FILE_ATTRIBUTE_NORMAL, OPEN_EXISTING};
+
+    pub struct ComPortStream {
+        handle: HANDLE,
+    }
+
+    impl ComPortStream {
+        pub fn open(path: &str) -> io::Result<Self> {
+            let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+            let handle = unsafe {
+                CreateFileW(
+                    wide.as_ptr(),
+                    GENERIC_READ | GENERIC_WRITE,
+                    0,
+                    std::ptr::null(),
+                    OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL,
+                    0,
+                )
+            };
+            if handle == INVALID_HANDLE_VALUE {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: handle was just opened successfully and remains owned by this function until
+            // wrapped in ComPortStream (or closed on the error path below).
+            if let Err(e) = unsafe { super::win::apply_com2_config(handle as isize) } {
+                unsafe { CloseHandle(handle); }
+                return Err(io::Error::other(e));
+            }
+            Ok(Self { handle })
+        }
+    }
+
+    impl Read for ComPortStream {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if buf.is_empty() {
+                return Ok(0);
+            }
+            let mut read: u32 = 0;
+            let requested = buf.len().min(u32::MAX as usize) as u32;
+            let ok = unsafe { ReadFile(self.handle, buf.as_mut_ptr(), requested, &mut read, std::ptr::null_mut()) };
+            if ok == 0 {
+                let e = io::Error::last_os_error();
+                if matches!(e.raw_os_error(), Some(121) | Some(1460)) {
+                    return Err(io::Error::new(io::ErrorKind::TimedOut, format!("COM2 read timeout: {}", e)));
+                }
+                return Err(e);
+            }
+            if read == 0 {
+                return Err(io::Error::new(io::ErrorKind::WouldBlock, "COM2 read returned no bytes"));
+            }
+            Ok(read as usize)
+        }
+    }
+
+    impl Write for ComPortStream {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            if buf.is_empty() {
+                return Ok(0);
+            }
+            let mut written: u32 = 0;
+            let requested = buf.len().min(u32::MAX as usize) as u32;
+            let ok = unsafe { WriteFile(self.handle, buf.as_ptr(), requested, &mut written, std::ptr::null_mut()) };
+            if ok == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(written as usize)
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl Drop for ComPortStream {
+        fn drop(&mut self) {
+            unsafe { CloseHandle(self.handle); }
+        }
+    }
+    #[test]
+    fn missing_com_port_open_fails() {
+        let result = ComPortStream::open("\\\\.\\OMNI_NONEXISTENT_COM");
+        assert!(result.is_err(), "opening a nonexistent COM device must fail");
+    }
+
+}

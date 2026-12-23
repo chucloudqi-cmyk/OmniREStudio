@@ -79,6 +79,33 @@ fn qemu_resource_args(vcpu: u32, memory_mb: u64) -> Vec<String> {
     vec!["-m".into(), memory_mb.to_string(), "-smp".into(), vcpu.to_string()]
 }
 
+/// WS8 runtime channel transport preference. Both modes use a loopback-only QEMU chardev socket
+/// (`server=on,wait=off`); no SLIRP/hostfwd network device is involved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuntimeChannelMode {
+    /// Preferred primary path: virtio-serial port named `omni-runtime`.
+    VirtioSerial,
+    /// Compatibility fallback: second 16550 UART (`COM2` in the Windows guest).
+    Com2,
+}
+
+/// Build QEMU arguments for the WS8 runtime channel. The host connects to the chardev TCP port
+/// with `RuntimeClient`; guest-side COM2 opens `\\.\COM2` with the bounded `serial_com2` profile.
+pub fn qemu_runtime_channel_args(mode: RuntimeChannelMode, chardev_port: u16) -> Vec<String> {
+    let chardev = format!("socket,id=omni_rt,host=127.0.0.1,port={},server=on,wait=off", chardev_port);
+    let mut args = vec!["-chardev".to_string(), chardev];
+    match mode {
+        RuntimeChannelMode::VirtioSerial => {
+            args.extend(["-device".to_string(), "virtio-serial-pci".to_string()]);
+            args.extend(["-device".to_string(), "virtserialport,chardev=omni_rt,name=omni-runtime".to_string()]);
+        }
+        RuntimeChannelMode::Com2 => {
+            args.extend(["-serial".to_string(), "chardev:omni_rt".to_string()]);
+        }
+    }
+    args
+}
+
 fn enforce_disk_limit(path: &Path, limit_bytes: u64, label: &str) -> Result<(), String> {
     if let Ok(md) = fs::metadata(path) {
         if md.len() > limit_bytes {
@@ -437,6 +464,8 @@ pub struct GuestSession {
     next_id: u64,
     pub serial_port: u16,
     pub qmp_port: u16,
+    /// Host loopback port of the WS8 runtime chardev when started with a runtime channel.
+    pub runtime_port: Option<u16>,
     pub boot_log: Vec<String>,
     pub qemu_log: PathBuf,
     runtime_deadline: Option<Instant>,
@@ -490,7 +519,7 @@ impl GuestSession {
                 Err(e) => return Err(format!("serial read before ready: {}", e)),
             }
         }
-        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, runtime_port: None, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
     }
     pub fn request(&mut self, op: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
         let id = self.next_id; self.next_id += 1;
@@ -656,7 +685,7 @@ impl GuestSession {
     /// Boot a full guest disk image (e.g. Windows 10 qcow2) with the serial guest agent.
     /// Network is disabled (-nic none). Uses WHPX when available, otherwise the caller may pass "tcg".
     #[allow(clippy::too_many_arguments)]
-    fn start_image_inner(image: &Path, snapshot_disk: Option<&Path>, extra_disk: Option<&Path>, frida_hostfwd: Option<u16>, qemu_log: &Path, accel: &str, vcpu: u32, memory_mb: u64, boot_timeout: Duration, disk_gb: u32) -> Result<Self, String> {
+    fn start_image_inner(image: &Path, snapshot_disk: Option<&Path>, extra_disk: Option<&Path>, frida_hostfwd: Option<u16>, runtime_channel: Option<RuntimeChannelMode>, qemu_log: &Path, accel: &str, vcpu: u32, memory_mb: u64, boot_timeout: Duration, disk_gb: u32) -> Result<Self, String> {
         let qemu = find_qemu_binary().ok_or_else(|| "qemu-system-x86_64 not found".to_string())?;
         GuestVmLimits { vcpu, memory_mb, runtime: boot_timeout, disk_gb }.validate()?;
         let disk_limit_bytes = u64::from(disk_gb).saturating_mul(1024 * 1024 * 1024);
@@ -677,6 +706,13 @@ impl GuestSession {
             .arg("-boot").arg("c")
             .arg("-serial").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", serial_port))
             .arg("-qmp").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", qmp_port));
+        let runtime_port = if let Some(mode) = runtime_channel {
+            let port = free_port()?;
+            for arg in qemu_runtime_channel_args(mode, port) { cmd.arg(arg); }
+            Some(port)
+        } else {
+            None
+        };
         if let Some(hp) = frida_hostfwd {
             // Isolated user-mode SLIRP with restrict=on: no guest internet access; only loopback hostfwd to guest frida-server.
             cmd.arg("-netdev").arg(format!("user,id=omninet,restrict=on,hostfwd=tcp:127.0.0.1:{}-:27042", hp))
@@ -723,15 +759,15 @@ impl GuestSession {
                 Err(e) => return Err(format!("serial read before ready: {}", e)),
             }
         }
-        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, runtime_port, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
     }
 
     pub fn start_image(image: &Path, snapshot_disk: Option<&Path>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
-        Self::start_image_inner(image, snapshot_disk, None, None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
+        Self::start_image_inner(image, snapshot_disk, None, None, None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
     }
 
     pub fn start_image_with_disk(image: &Path, extra_disk: &Path, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
-        Self::start_image_inner(image, None, Some(extra_disk), None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
+        Self::start_image_inner(image, None, Some(extra_disk), None, None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
     }
 
     pub(crate) fn qmp_type_command(&mut self, cmd: &str) -> Result<(), String> {
@@ -747,10 +783,17 @@ impl GuestSession {
     }
 
     pub fn start_image_with_disk_frida(image: &Path, extra_disk: &Path, host_port: u16, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
-        Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
+        Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
     }
+
+    /// Start a Windows guest with the WS8 runtime chardev attached (virtio-serial primary or COM2
+    /// fallback). The host runtime endpoint is exposed as `GuestSession::runtime_port`.
+    pub fn start_image_with_runtime_channel(image: &Path, extra_disk: &Path, mode: RuntimeChannelMode, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
+        Self::start_image_inner(image, None, Some(extra_disk), None, Some(mode), qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
+    }
+
     pub(crate) fn start_image_with_limits(image: &Path, qemu_log: &Path, accel: &str, limits: GuestVmLimits) -> Result<Self, String> {
-        Self::start_image_inner(image, None, None, None, qemu_log, accel, limits.vcpu, limits.memory_mb, limits.runtime, limits.disk_gb)
+        Self::start_image_inner(image, None, None, None, None, qemu_log, accel, limits.vcpu, limits.memory_mb, limits.runtime, limits.disk_gb)
     }
 }
 
@@ -1408,6 +1451,7 @@ mod hardening_tests {
             next_id: 1,
             serial_port: 0,
             qmp_port: 0,
+            runtime_port: None,
             boot_log: Vec::new(),
             qemu_log: PathBuf::new(),
             runtime_deadline: None,
@@ -1562,4 +1606,19 @@ mod hardening_tests {
         let _ = fs::remove_dir_all(&dir);
         assert!(!still_alive, "grandchild {} leaked after helper host process was abruptly killed", pid);
     }
+    #[test]
+    fn runtime_channel_args_are_loopback_only_and_support_virtio_and_com2() {
+        let virtio = qemu_runtime_channel_args(RuntimeChannelMode::VirtioSerial, 41234);
+        assert!(virtio.iter().any(|a| a.contains("socket,id=omni_rt,host=127.0.0.1,port=41234,server=on,wait=off")));
+        assert!(virtio.windows(2).any(|w| w[0] == "-device" && w[1] == "virtio-serial-pci"));
+        assert!(virtio.windows(2).any(|w| w[0] == "-device" && w[1] == "virtserialport,chardev=omni_rt,name=omni-runtime"));
+        assert!(!virtio.iter().any(|a| a.contains("hostfwd") || a == "-nic" || a.contains("user,")));
+
+        let com2 = qemu_runtime_channel_args(RuntimeChannelMode::Com2, 41235);
+        assert!(com2.iter().any(|a| a.contains("socket,id=omni_rt,host=127.0.0.1,port=41235,server=on,wait=off")));
+        assert!(com2.windows(2).any(|w| w[0] == "-serial" && w[1] == "chardev:omni_rt"));
+        assert!(!com2.iter().any(|a| a.contains("hostfwd") || a == "-nic" || a.contains("user,")));
+        assert!(!com2.iter().any(|a| a.contains("virtio-serial-pci")));
+    }
+
 }
