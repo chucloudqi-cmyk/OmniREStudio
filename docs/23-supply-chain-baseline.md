@@ -26,21 +26,26 @@ This document records the free supply-chain trust improvements added around the 
 
 1. **Repository ruleset on `main`** (`main-protection`, ruleset id `30313587`, active):
    - target: default branch (`~DEFAULT_BRANCH`)
-   - rules: `deletion` (block branch deletion), `non_fast_forward` (block force push), `required_linear_history`, `required_status_checks`
+   - rules: `deletion` (block branch deletion), `non_fast_forward` (block force push), `required_linear_history`, `required_status_checks` (with `strict_required_status_checks_policy: true`, i.e. PR branches must be up to date)
    - required status checks (GitHub Actions app `15368`): `Clippy`, `Test`, `Build`, `audit`, `deny` (the five parallel jobs in `.github/workflows/ci.yml`)
    - bypass actor: repository admin role (`actor_id: 5`, `bypass_mode: always`) so the single maintainer can still push directly; tightening to enforce rules for admins requires moving to a PR-based flow with a second reviewer
    - classic branch protection was removed because the Scorecard default token returned `internal error: some github tokens can't read classic branch protection`; repository rulesets are readable by the workflow's default OIDC token (as recommended by OSSF Scorecard)
-2. **Dependabot** — `.github/dependabot.yml` with weekly updates for Cargo (`/`) and GitHub Actions (`/`). It immediately opened 7 PRs (6 Cargo major-version candidates: `windows`, `windows-sys`, `egui`, `eframe`, `sha2`, `goblin`; 1 GitHub Actions patch: `github/codeql-action/upload-sarif` 4.39.5 → 4.39.7). They are deliberately left for individual review/CI, not auto-merged.
+2. **Dependabot** — `.github/dependabot.yml` with weekly updates for Cargo (`/`) and GitHub Actions (`/`). It immediately opened 7 PRs. The safe patch PR #1 (`github/codeql-action/upload-sarif` 4.39.5 → 4.39.7) was reviewed/approved by the maintainer, passed all five required CI checks (`Clippy`, `Test`, `Build`, `audit`, `deny`) and was squash-merged as commit `0b16b2d`; the remaining 6 major Cargo candidates (`windows`, `windows-sys`, `egui`, `eframe`, `sha2`, `goblin`) stay open for individual compatibility review and are not auto-merged.
 3. **CI hardening (commit `508a911`)** — `.github/workflows/ci.yml` split into five parallel jobs (`Clippy`, `Test`, `Build`, `audit`, `deny`), `permissions: contents: read` at workflow level, and all actions pinned by commit SHA (`actions/checkout@v7.0.1`, `dtolnay/rust-toolchain` pinned master, `actions/upload-artifact@v7.0.2`, `taiki-e/install-action@v2.91.7`). `slsa-provenance.yml` was also SHA-pinned. OpenSSF Scorecard reports **Pinned-Dependencies 10/10** and **Token-Permissions 10/10**.
 4. **Scorecard badge** added to `README.md`.
-5. **Supply-chain state after Dependabot**: published OpenSSF Scorecard score improved from **4.8 → 6.1** (2026-12-23T10:54:57Z), with Dependency-Update-Tool now **10/10**. The classic-protection internal error was then resolved by moving to the repository ruleset above; the next scorecard run after the ruleset commit reflects Branch-Protection from the ruleset.
+5. **Supply-chain state (observed Scorecard progression)**:
+   - `2026-12-23T10:51:58Z`: **4.8 / 10** (initial baseline)
+   - `2026-12-23T10:54:57Z`: **6.1 / 10** — Dependency-Update-Tool **10/10** after Dependabot
+   - `2026-12-23T10:57:26Z`: **5.8 / 10** — Branch-Protection **3/10** from the repository ruleset (no longer an internal error; overall average shifts because an unknown check becomes a low-scoring one)
+   - `2026-12-23T11:00:38Z`: **5.9 / 10** — CI-Tests **10/10** after approved/merged PR #1; Branch-Protection 3/10, Pinned-Dependencies 10/10, Token-Permissions 10/10, Security-Policy 10/10, Binary-Artifacts 10/10, Dangerous-Workflow 10/10, License 10/10, Dependency-Update-Tool 10/10
+   - After the 5.9 scan, `strict_required_status_checks_policy` was set to `true` on the ruleset; the next run reflects the up-to-date-branch rule.
 
 ## Remaining Scorecard gaps (honest)
 
-- **Code-Review / CI-Tests** — need pull requests and approved changesets; current flow pushes directly to `main`.
+- **Code-Review** — scored 0 (`0/20 approved changesets`) even after PR #1 was approved and merged, because most recent changesets landed via direct pushes; a sustained PR + review workflow is required. **CI-Tests** is now 10/10 (`1/1 merged PR checked by CI`).
 - **Vulnerabilities 7/10** — 3 unmaintained advisories (`chrono`, `paste`, `ttf-parser`) with no fixed upgrade; `cargo audit` treats them as allowed warnings, OSV/Scorecard counts them as vulnerabilities. Re-evaluate when upstream fixes land; Dependabot will surface upgrades.
-- **SAST** — Rust is not supported by CodeQL; adding a Rust-capable SAST action (e.g. Semgrep/`cargo-geiger`/audit workflow as available) is a future improvement, not yet integrated as a blocking gate.
+- **SAST 0/10** — `SAST tool is not run on all commits`; Rust is not supported by CodeQL, and no Rust-capable SAST action is integrated yet.
 - **CII-Best-Practices / Fuzzing / Maintained / Contributors** — organizational/age/process items; no fuzzing harness yet; project is a new single-maintainer repository.
-- **Packaging / Signed-Releases** — releases are intentionally source-only with no uploaded assets; SLSA provenance is uploaded as a workflow artifact rather than a release asset. Adding a signed release asset/provenance bundle would change the source-only release policy.
+- **Packaging / Signed-Releases** — Scorecard reports Packaging -1 and Signed-Releases -1 (`no releases found` at scan time; source-only v2.0.0 release has no uploaded signed assets). SLSA provenance is uploaded as a workflow artifact rather than a release asset; adding a signed release asset/provenance bundle would change the source-only release policy.
 - **Reproducible builds** — `cargo build` is not certified reproducible; feature unification can change `OmniREStudio.exe` bytes/size between build commands (documented in `docs/releases/v2.0.0.md`).
 - **Branch protection `enforce_admins`** — currently false so the maintainer can push directly; a PR-based workflow with a second reviewer would be needed for a stronger score.
