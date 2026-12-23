@@ -42,3 +42,6 @@ During diagnosis, Huorong reported `ADV:Trojan/SelfRemove.BA` (Behavior-Based) a
 - The real rebuilt `uninstall.exe` was not quarantined or flagged during the fake-install runs or the full 11.7 GB install/uninstall retest; Huorong quarantine entries did not increase after the tests.
 - All diagnostic probe files under `C:\Temp` were removed after the investigation.
 - The old hidden PowerShell self-delete was replaced by the standard `cmd.exe` delete/rmdir helper described above, which avoids hidden-shell self-removal behavior and writes no files outside the target directory.
+
+## Update — final v2.0-beta package (after WS2 L3)
+- Re-ran the full package test with the final `dist/OmniREStudio_final` (3,633 files, 11,761,662,886 bytes package on disk): installer exit 0 in 9.45 s, 3,633 files / 11,735,392,742 bytes reported, installed hashes matched dist (including the rebuilt `OmniREStudio.exe`, L3 D2D scripts and updated schema), zero outside-target changes; **uninstaller exit 0 in 2.70 s, `uninstallDirRemoved=true`, `dirRemovedAtFirstCheck=true`, leftovers none**. The same `uninstall.exe` binary (1,254,751 bytes, sha256 `206046f301690776f2cb6846450b84892cd19655b5db681a7ba04d587223e3d2`) was used.

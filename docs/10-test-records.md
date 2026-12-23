@@ -2,7 +2,7 @@
 
 | Test | Result |
 |---|---|
-| `cargo test --workspace` | 49 passed / 0 failed (studio-core 39, studio-guest 4, studio-installer 4, diff-verify 1, static-disasm 1) |
+| `cargo test --workspace` | 52 passed / 0 failed (studio-core 42 incl. 10 `render_capture` tests, studio-guest 4, studio-installer 4, diff-verify 1, static-disasm 1) |
 | `cargo clippy --workspace --all-targets -- -D warnings` | 0 warnings |
 | `cargo audit` (v0.23.0) | exit 0; 0 vulnerabilities; 3 allowed unmaintained warnings without fixed upgrades (chrono, paste, ttf-parser) |
 | `cargo deny check` (v0.22.3) | advisories ok, bans ok, licenses ok, sources ok |
@@ -20,14 +20,18 @@
 | UIA truncation bounds (host regression) | maxDepth=1 -> 7 nodes, truncated=true; maxNodes=2 -> 2 nodes, truncated=true |
 | Render capture L1 (guest `dxgi-duplication`) | frame_captured: backend=dxgi-duplication, coverage=frame-only, 1024×768 PNG 331,075 bytes; fallbackUsed=false; pipelineHooksUsed=false |
 | Render capture L2 D3D11 trace (Frida 17.32.1, `render-test-app-d3d11.exe`) | exit 0; backend=d3d11-pipeline-trace, coverage=pipeline-partial, pipelineHooksUsed=true, fallbackUsed=false; 5 frames; 64 events (5 Present, 5 ClearRenderTargetView, 15 Draw*, 2 DXBC shaders); 18 hooked APIs; evidence valid against `schemas/render-evidence.v2.schema.json` (jsonschema Draft202012Validator, 0 errors) |
-| Render capture L2 evidence + additive schema compatibility | existing L1 frame-only evidence also validates against updated render-evidence.v2 schema |
+| Render capture L3 D2D trace (Frida 17.32.1, `render-test-app-d2d.exe`) | exit 0; backend=d2d-pipeline-trace, coverage=pipeline-partial, pipelineHooksUsed=true, fallbackUsed=false; 5 frames; 23 events (5 BeginDraw, 5 Clear, 5 FillRectangle, 5 EndDraw, 1 D2D1CreateFactory, 1 CreateHwndRenderTarget, 1 CreateSolidColorBrush); 17 hooked APIs; 640×360 B8G8R8A8_UNORM; evidence valid (0 errors), shaders/swapchain omitted |
+| D2D ID2D1DeviceContext vtable smoke check (temporary unshipped probe) | 2 frames; 13 events (D2D1CreateDevice, ID2D1Device::CreateDeviceContext, SetTarget, CreateSolidColorBrush, 2×BeginDraw/Clear/FillRectangle/EndDraw); 22 hooked APIs incl. DC-specific SetTarget/GetTarget/SetUnitMode/DrawImage; errors [] |
+| Render capture L3 evidence + schema guard | L3 D2D, L2 D3D11 and existing L1 frame-only evidence all validate (0 errors); D2D evidence with trace.api=direct3d11 rejected by schema; `evidence_from_d2d_trace_report` rejects non-direct2d reports |
+| Render capture L2 evidence + schema compatibility | existing L1 frame-only evidence also validates against updated render-evidence.v2 schema |
 | Render capture fallback policy (unit) | L1 error -> L0 dwm-desktop-gdi pixels-only with fallbackUsed=true + fallbackReason + limitation; both-fail error surfaced |
 | Frame-only evidence schema guard (unit) | serialized frame omits drawCalls/pipelineEvents/shaders/resources/swapchain; valid_shape rejects pipeline arrays in frame-only coverage |
 | Pipeline coverage guards (unit) | pipeline-partial requires pipelineHooksUsed=true, non-empty limitations and captured drawCalls/pipelineEvents |
-| Trace report conversion (unit) | Frida trace report -> RenderFrameEvidence v2 with per-frame draws/shaders/resources/swapchain/pipelineEvents/trace provenance |
-| Render test apps | `render-test-app-d3d11.exe --frames 5` exit 0 (Clear + Draw + DrawIndexed + DrawInstanced + Present); `render-test-app-d2d.exe --frames 20` exit 0 |
+| D2D trace conversion (unit) | Direct2D report -> RenderFrameEvidence v2 with per-frame BeginDraw/Clear/FillRectangle/EndDraw, renderTarget + solidColorBrush resources, trace.api=direct2d, shaderCount=0, no shaders/swapchain |
+| Trace report conversion (unit) | Frida D3D11 trace report -> RenderFrameEvidence v2 with per-frame draws/shaders/resources/swapchain/pipelineEvents/trace provenance |
+| Render test apps | `render-test-app-d3d11.exe --frames 5` exit 0 (Clear + Draw + DrawIndexed + DrawInstanced + Present); `render-test-app-d2d.exe --frames 20` exit 0 (BeginDraw + Clear + FillRectangle + EndDraw) |
 | Uninstaller self-delete fix (isolated fake installs) | no-space and `OmniRE Studio O'Brien` paths: exit 0; directory gone at first check (0.0 ms extra wait); no leftovers |
-| Installer/uninstaller full package retest | final package: 3,626 files / 11,735,610,465 bytes reported; installer exit 0 in 6.99 s; outside-target changes 0; installed hashes match dist; uninstaller exit 0 in 1.54 s with uninstallDirRemoved=true, dirRemovedAtFirstCheck=true, leftovers none |
+| Installer/uninstaller full package retest | final v2.0-beta package: 3,633 files / 11,735,392,742 bytes reported; installer exit 0 in 9.45 s; outside-target changes 0; installed hashes match dist (exe, d2d scripts, schema, render targets, qcow2); uninstaller exit 0 in 2.70 s with uninstallDirRemoved=true, dirRemovedAtFirstCheck=true, leftovers none |
 | Huorong AV false-positive check | ADV:Trojan/SelfRemove.BA detections matched only temporary C:\Temp selftest probe binaries (5,060,7xx bytes), not the product uninstaller; no quarantine entries added by product tests; probes removed |
 
 The private Windows GUI test sample used during development is not included in this repository.

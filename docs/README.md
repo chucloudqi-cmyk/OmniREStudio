@@ -14,6 +14,7 @@
 - [WS2 Render Capture L1 Acceptance](16-ws2-l1-render-capture.md)
 - [WS2 L2 D3D11 Pipeline Trace Acceptance](17-ws2-l2-d3d11-pipeline-trace.md)
 - [Uninstaller Self-Deletion Regression Fix](18-uninstaller-self-delete-fix.md)
+- [WS2 L3 D2D Pipeline Trace Acceptance](19-ws2-l3-d2d-pipeline-trace.md)
 
 Repository README: [../README.md](../README.md)
 

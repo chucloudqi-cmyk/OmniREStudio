@@ -44,18 +44,18 @@ OmniREStudio.exe --render-trace-d3d11 --target runtime\render-test-app-d3d11.exe
 - `docs/evidence/ws2-l2/render-evidence-v2.json` — schema-conformant evidence (sha256 `37daaf3a50cfb9e628574c029adc01148c59b3576bbcac5da2ca5bf31f4e964d`).
 - `docs/evidence/ws2-l2/ws2-l2-trace.json` — raw Frida trace report (sha256 `1bf4d25e63509493ea7ba760bb1399bc27fa1dcc0feb5db38300882783e7011d`).
 - `docs/evidence/ws2-l2/capture-cli.json` — CLI JSON output of the recorded run.
-- Schema validation: Python `jsonschema.Draft202012Validator` against `schemas/render-evidence.v2.schema.json` → **0 errors** (schema sha256 `bb342c4e12aa26ee128c9f66144d31e8e7933ce3608aa705e3e5e451c7f40f35`). The existing L1 frame-only evidence (`target/render-l1-run/guest-actions/render-evidence-v2.json`) still validates (additive schema change).
+- Schema validation: Python `jsonschema.Draft202012Validator` against `schemas/render-evidence.v2.schema.json` → **0 errors** (schema sha256 `00bb4fe5512c90fabc1970d7fdbbcdc7ad78799400e75ca34d3867f63c6d9835`). The current schema also adds the L3 D2D conditional rule while remaining additive; L2, L3 D2D and existing L1 frame-only evidence all validate with 0 errors.
 
 ## Honest limitations (also embedded in `limitations[]`)
 1. Coverage is `pipeline-partial`: hooks cover D3D11 device/swapchain creation, `Present`, `ClearRenderTargetView`, all immediate-context `Draw*` variants and selected state setters; not every D3D11 method, pipeline stage, resource upload or command-list replay is traced.
 2. No frame pixels/backbuffer readback in L2 trace mode: `imageSha256`/`artifactPath` are empty and `bytes=0`.
 3. Draw/Present events are observed at the immediate-context COM call boundary; driver-internal draws and deferred command lists are not observed.
 4. Shader identity is limited to DXBC length + FNV-1a 32-bit hash (no disassembly/reflection/source correlation).
-5. Only the self-authored `render-test-app-d3d11.exe` regression target was traced on the local host; other D3D11 applications, D3D12 and D2D (L3) remain untested.
-6. `pipeline-complete` is not claimed; L3 D2D trace is still planned.
+5. Only the self-authored `render-test-app-d3d11.exe` regression target was traced on the local host; other D3D11 applications and D3D12 remain untested. Direct2D is covered by the separate L3 tracer (`19-ws2-l3-d2d-pipeline-trace.md`) and is never inferred from D3D11 events.
+6. `pipeline-complete` is not claimed; L3 D2D is implemented as a separate `pipeline-partial` tracer (`19-ws2-l3-d2d-pipeline-trace.md`).
 
 ## Tests
-- `cargo test --workspace`: **49 passed / 0 failed** (studio-core 39 including 7 `render_capture` tests, studio-guest 4, studio-installer 4, diff-verify 1, static-disasm 1).
+- `cargo test --workspace`: **49 passed / 0 failed** at L2 acceptance (studio-core 39 including 7 `render_capture` tests, studio-guest 4, studio-installer 4, diff-verify 1, static-disasm 1); the current suite is **52 passed** after adding the L3 D2D tests (see docs/19 and docs/10).
 - New unit tests cover: pipeline coverage guards (requires hooks + limitation + events), `D3d11TraceBackend` id/level/coverage + missing-target error, and real-shaped trace report conversion to `RenderFrameEvidence` v2 with per-frame Draw events, shaders, resources, swapchain and provenance.
 - `cargo clippy --workspace --all-targets -- -D warnings`: 0 warnings.
 - `cargo audit` (v0.23.0): 0 vulnerabilities (3 allowed unmaintained warnings without fixed upgrades).

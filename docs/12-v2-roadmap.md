@@ -13,16 +13,16 @@ v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability in
 
 **Exit gate:** PASSED — 10/10 fresh-snapshot automated runs confirmed; each produced hook arguments/returns, `frida-hook-report.json`, confirmations and a KB entry. Remaining optional follow-up: virtio-serial/COM transport and a Rust frida-core bridge.
 
-## 2. Render capture (P0/P1) — L1 + L2 PARTIAL IMPLEMENTED (v2.0-beta)
+## 2. Render capture (P0/P1) — L1 + L2 PARTIAL + L3 PARTIAL IMPLEMENTED (v2.0-beta)
 - L0: DWM desktop GDI (`pixels-only`) — explicit fallback.
 - L1: **DXGI Desktop Duplication** (`frame-only`) implemented in guest agent (`dxgi_desktop_capture`) and host `render_capture.rs` via `CaptureBackend` trait; verified live in the isolated guest (1024×768 PNG, fallbackUsed=false). WGC remains optional future L1 alternate.
 - L2: **D3D11 pipeline trace (`pipeline-partial`)** implemented as a host-local Frida COM-vtable tracer (`D3d11TraceBackend` + `scripts/frida/render_d3d11_trace.{js,py}` + `--render-trace-d3d11`). Live capture against `render-test-app-d3d11.exe` recorded 5 frames / 64 events (5 `Present`, 5 `ClearRenderTargetView`, 15 `Draw*`, 2 DXBC shaders, 18 hooked APIs) with schema-valid `render-evidence.v2`; limitations include no pixel readback, not every D3D11 method traced, shader hashes only and self-authored-target scope (see `17-ws2-l2-d3d11-pipeline-trace.md`).
-- L3: D2D trace via `d2d1.dll` render-target hooks — planned; never infer D2D from D3D data.
+- L3: **D2D pipeline trace (`pipeline-partial`)** implemented as a host-local Frida tracer (`D2dTraceBackend` + `scripts/frida/render_d2d_trace.{js,py}` + `--render-trace-d2d`) hooking `d2d1.dll!D2D1CreateFactory` / `D2D1CreateDevice` / `D2D1CreateDeviceContext` and `ID2D1RenderTarget` / `ID2D1DeviceContext` COM vtables (`BeginDraw`, `Clear`, `FillRectangle`, `DrawRectangle`, `FillEllipse`, `DrawBitmap`, `CreateSolidColorBrush`, `SetTransform`, `Flush`, `EndDraw`, plus `SetTarget`/`GetTarget`/`SetUnitMode`/`DrawImage`). Live capture against `render-test-app-d2d.exe` recorded 5 frames / 23 real D2D events with 17 hooked APIs and schema-valid evidence; D2D evidence never uses D3D11 events (the converter rejects `api != direct2d`). DeviceContext vtable hooks were verified with an unshipped smoke probe (see `19-ws2-l3-d2d-pipeline-trace.md`).
 - Optional: RenderDoc frame export integration.
 - Coverage model: `pixels-only` → UI `GDI only`; `frame-only` → UI `Frame only`; `pipeline-partial` / `pipeline-complete` → UI `Pipeline trace (partial/complete)`.
 - Self-authored regression targets: `examples/render-test-app/` (`render-test-app-d3d11`, `render-test-app-d2d`).
 
-**Exit gate status:** L1 PASSED live in guest (DXGI frame-only, honest L0 fallback policy unit-tested, frame-only evidence omits pipeline arrays). L2 `pipeline-partial` PASSED for the self-authored D3D11 regression target (real Present/Clear/Draw* events, shaders, resources and swapchain captured and schema-validated). `pipeline-complete`, L3 D2D and arbitrary third-party D3D11 apps remain open.
+**Exit gate status:** L1 PASSED live in guest (DXGI frame-only, honest L0 fallback policy unit-tested, frame-only evidence omits pipeline arrays). L2 `pipeline-partial` PASSED for the self-authored D3D11 regression target (real Present/Clear/Draw* events, shaders, resources and swapchain captured and schema-validated). L3 `pipeline-partial` PASSED for the self-authored D2D regression target (real BeginDraw/Clear/FillRectangle/EndDraw events captured through d2d1.dll / ID2D1RenderTarget / ID2D1DeviceContext vtables, schema-validated, no D3D11 substitution). `pipeline-complete` and arbitrary third-party D3D11/D2D apps remain open.
 
 ## 3. Real UI Automation (P1) — IMPLEMENTED (v2.0-beta first item)
 - Guest COM worker (`crates/studio-guest/src/uia.rs`) uses `CUIAutomation8` / `IUIAutomation` Control View walker on an isolated MTA worker thread with timeout protection.

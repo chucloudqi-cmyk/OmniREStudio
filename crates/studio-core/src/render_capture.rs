@@ -30,7 +30,7 @@ pub fn coverage_label(coverage: &str) -> &'static str {
     }
 }
 
-/// Capture level: 0 = DWM GDI pixels, 1 = WGC/DXGI frame, 2/3 = pipeline traces (future).
+/// Capture level: 0 = DWM GDI pixels, 1 = WGC/DXGI frame, 2 = D3D11/D2D pipeline traces, 3 = RenderDoc trace.
 pub fn backend_level(backend: &str) -> u8 {
     match backend {
         BACKEND_GDI => 0,
@@ -206,7 +206,7 @@ impl CaptureBackend for DxgiDuplicationBackend {
         }
         let (fmt, width, height, path, bytes, source) = decode_frame_response(&v, work_dir, "l1-dxgi")?;
         let mut limitations = vec![
-            "L1: DXGI Desktop Duplication provides composited desktop frame pixels only; no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace was captured (L2 D3D11 trace is a separate host-local pass; L3 D2D is not implemented).".to_string(),
+            "L1: DXGI Desktop Duplication provides composited desktop frame pixels only; no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace was captured (L2 D3D11 and L3 D2D pipeline traces are separate host-local passes).".to_string(),
             "L1 uses no graphics API hooks (pipelineHooksUsed=false).".to_string(),
         ];
         if let Some(arr) = v.get("limitations").and_then(|x| x.as_array()) { for s in arr.iter().filter_map(|x| x.as_str()) { let s = s.to_string(); if !limitations.contains(&s) { limitations.push(s); } } }
@@ -515,6 +515,229 @@ impl CaptureBackend for D3d11TraceBackend {
 }
 
 
+
+fn is_d2d_draw_event(ev: &Value) -> bool {
+    matches!(ev.get("event").and_then(|v| v.as_str()), Some("FillRectangle" | "DrawRectangle" | "FillEllipse" | "DrawBitmap" | "DrawImage" | "DrawLine"))
+}
+
+fn d2d_alpha_mode_name(id: u32) -> &'static str {
+    match id {
+        0 => "D2D1_ALPHA_MODE_UNKNOWN",
+        1 => "D2D1_ALPHA_MODE_PREMULTIPLIED",
+        2 => "D2D1_ALPHA_MODE_STRAIGHT",
+        3 => "D2D1_ALPHA_MODE_IGNORE",
+        _ => "D2D1_ALPHA_MODE_UNKNOWN",
+    }
+}
+
+/// Convert a raw Frida Direct2D trace report (captured by scripts/frida/render_d2d_trace.py)
+/// into schema-conformant RenderEvidenceV2 with honest `pipeline-partial` coverage.
+/// Direct2D events come only from d2d1.dll COM vtable hooks; D3D11 shaders/swapchain are never
+/// substituted into this evidence.
+pub fn evidence_from_d2d_trace_report(report: &Value, target: &Path, artifact_dir: &Path) -> Result<RenderFrameEvidence, String> {
+    let status = report.get("status").and_then(|v| v.as_str()).unwrap_or("");
+    if status != "captured" {
+        return Err(format!("D2D trace report status='{}' (expected captured); errors={}", status, report.get("errors").cloned().unwrap_or(Value::Null)));
+    }
+    if report.get("api").and_then(|v| v.as_str()) != Some("direct2d") {
+        return Err("trace report is not a Direct2D capture (api != direct2d); refusing to treat another API's events as D2D".into());
+    }
+    let events = report.get("events").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    if events.is_empty() { return Err("D2D trace report contains no pipeline events".into()); }
+    let rt = report.get("renderTarget");
+    let width = rt.and_then(|r| r.get("width")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let height = rt.and_then(|r| r.get("height")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let format_id = rt.and_then(|r| r.get("pixelFormat")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let alpha_id = rt.and_then(|r| r.get("alphaMode")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let format = dxgi_format_name(format_id).to_string();
+    let alpha_mode = d2d_alpha_mode_name(alpha_id).to_string();
+    let rt_pointer = rt.and_then(|r| r.get("pointer")).and_then(|v| v.as_str()).unwrap_or("0x0").to_string();
+    let rt_kind = rt.and_then(|r| r.get("kind")).and_then(|v| v.as_str()).unwrap_or("ID2D1RenderTarget").to_string();
+    let rt_hwnd = rt.and_then(|r| r.get("hwnd")).cloned().unwrap_or(Value::Null);
+    let brushes_all: Vec<Value> = report.get("brushes").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+
+    let end_frames: BTreeSet<u64> = events.iter()
+        .filter(|e| e.get("event").and_then(|v| v.as_str()) == Some("EndDraw"))
+        .filter_map(|e| e.get("frameIndex").and_then(|v| v.as_u64()))
+        .collect();
+    let all_frames: BTreeSet<u64> = events.iter().filter_map(|e| e.get("frameIndex").and_then(|v| v.as_u64())).collect();
+    let frames_to_emit: Vec<u64> = if end_frames.is_empty() { all_frames.into_iter().collect() } else { end_frames.into_iter().collect() };
+
+    let mut frames: Vec<RenderFrame> = Vec::new();
+    for fi in frames_to_emit {
+        let fevents: Vec<Value> = events.iter()
+            .filter(|e| e.get("frameIndex").and_then(|v| v.as_u64()) == Some(fi))
+            .cloned()
+            .collect();
+        if fevents.is_empty() { continue; }
+        let draw_calls: Vec<Value> = fevents.iter().filter(|e| is_d2d_draw_event(e)).cloned().collect();
+        let mut resources: Vec<Value> = Vec::new();
+        let mut seen_resources: BTreeSet<String> = BTreeSet::new();
+        if rt.is_some() && seen_resources.insert("renderTarget".into()) {
+            resources.push(serde_json::json!({
+                "kind": "renderTarget",
+                "interface": rt_kind.clone(),
+                "pointer": rt_pointer.clone(),
+                "hwnd": rt_hwnd.clone(),
+                "width": width,
+                "height": height,
+                "pixelFormat": format.clone(),
+                "pixelFormatId": format_id,
+                "alphaMode": alpha_mode.clone(),
+                "alphaModeId": alpha_id
+            }));
+        }
+        for ev in &fevents {
+            let name = ev.get("event").and_then(|v| v.as_str()).unwrap_or("");
+            if let Some(brush) = ev.get("brush").and_then(|v| v.as_str()).filter(|b| !b.is_empty() && *b != "0x0") {
+                if seen_resources.insert(format!("brush:{}", brush)) {
+                    let color = ev.get("brushColor").cloned()
+                        .or_else(|| ev.get("color").cloned())
+                        .or_else(|| brushes_all.iter().find(|b| b.get("pointer").and_then(|p| p.as_str()) == Some(brush)).and_then(|b| b.get("color")).cloned())
+                        .unwrap_or(Value::Null);
+                    if !color.is_null() {
+                        resources.push(serde_json::json!({"kind": "solidColorBrush", "pointer": brush, "color": color, "observedBy": name}));
+                    }
+                }
+            }
+        }
+        frames.push(RenderFrame {
+            image_sha256: String::new(), width, height, format: format.clone(), bytes: 0, artifact_path: String::new(),
+            captured_at: now_iso(),
+            pixel_source: "none (L3 D2D pipeline trace only; render target pixels not read back)".into(),
+            draw_calls, pipeline_events: fevents, shaders: Vec::new(), resources, swapchain: None,
+        });
+    }
+    if frames.is_empty() { return Err("D2D trace report produced no frames".into()); }
+
+    let mut event_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for ev in &events {
+        if let Some(name) = ev.get("event").and_then(|v| v.as_str()) {
+            *event_counts.entry(name.to_string()).or_insert(0) += 1;
+        }
+    }
+    let count_event = |name: &str| events.iter().filter(|e| e.get("event").and_then(|v| v.as_str()) == Some(name)).count();
+    let draw_count = events.iter().filter(|e| is_d2d_draw_event(e)).count();
+    let target_sha = report.get("targetSha256").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let trace = serde_json::json!({
+        "api": "direct2d",
+        "fridaVersion": report.get("fridaVersion").cloned().unwrap_or(Value::Null),
+        "target": target.to_string_lossy(),
+        "targetSha256": target_sha,
+        "pid": report.get("pid").cloned().unwrap_or(Value::Null),
+        "framesRequested": report.get("framesRequested").cloned().unwrap_or(Value::Null),
+        "framesObserved": report.get("framesObserved").cloned().unwrap_or(Value::Null),
+        "captureDurationMs": report.get("captureDurationMs").cloned().unwrap_or(Value::Null),
+        "hookedFunctions": report.get("hookedFunctions").cloned().unwrap_or(Value::Null),
+        "factory": report.get("factory").cloned().unwrap_or(Value::Null),
+        "device": report.get("device").cloned().unwrap_or(Value::Null),
+        "renderTarget": report.get("renderTarget").cloned().unwrap_or(Value::Null),
+        "renderTargets": report.get("renderTargets").cloned().unwrap_or(Value::Null),
+        "brushes": report.get("brushes").cloned().unwrap_or(Value::Null),
+        "eventCount": events.len(),
+        "eventCounts": event_counts,
+        "beginDrawCount": count_event("BeginDraw"),
+        "endDrawCount": count_event("EndDraw"),
+        "clearCount": count_event("Clear"),
+        "drawCallCount": draw_count,
+        "brushCount": count_event("CreateSolidColorBrush"),
+        "shaderCount": 0,
+        "swapchainObserved": false,
+        "apiSource": "d2d1.dll COM vtable hooks (Direct2D only; no D3D11 events substituted)",
+        "traceReportPath": artifact_dir.join("ws2-l3-trace.json").to_string_lossy(),
+    });
+
+    let mut limitations = vec![
+        "L3 pipeline-partial: Frida hooks d2d1.dll!D2D1CreateFactory / D2D1CreateDevice / D2D1CreateDeviceContext, ID2D1Factory::CreateHwndRenderTarget / CreateWicBitmapRenderTarget / CreateDxgiSurfaceRenderTarget / CreateDCRenderTarget, the ID2D1RenderTarget vtable slots BeginDraw / EndDraw / Clear / FillRectangle / DrawRectangle / FillEllipse / DrawBitmap / CreateSolidColorBrush / SetTransform / Flush and ID2D1DeviceContext extra slots SetTarget / GetTarget / SetUnitMode / DrawImage; not every Direct2D method, effect graph, geometry/tessellation, text layout or GPU rasterization stage is traced.".to_string(),
+        "Render target pixels are not read back in L3 trace mode (imageSha256 and artifactPath are empty and bytes=0); a Direct2D HWND render target presents through DWM rather than an IDXGISwapChain, so no DXGI swapchain is claimed.".to_string(),
+        "Direct2D performs built-in rasterization and exposes no shader bytecode through these interfaces; the shaders array is omitted instead of borrowing D3D11 shader data.".to_string(),
+        "Events are observed at the immediate Direct2D COM call boundary in the target process; deferred command lists, display-list replay and driver-internal work are not observed.".to_string(),
+        "Only the self-authored examples/render-test-app render-test-app-d2d.exe regression target was traced on the local host; it creates ID2D1HwndRenderTarget (ID2D1RenderTarget vtable). ID2D1DeviceContext vtable hooks are installed only when a device context is created by a target and were not exercised by this regression run.".to_string(),
+    ];
+    if report.get("errors").and_then(|v| v.as_array()).map(|a| !a.is_empty()).unwrap_or(false) {
+        limitations.push(format!("Frida reported non-fatal tracer errors: {}", report.get("errors").cloned().unwrap_or(Value::Null)));
+    }
+
+    let ev = RenderFrameEvidence {
+        schema_version: 2,
+        backend: BACKEND_D2D_TRACE.into(),
+        coverage: COVERAGE_PIPELINE_PARTIAL.into(),
+        frames,
+        limitations,
+        requested_backend: BACKEND_D2D_TRACE.into(),
+        fallback_used: false,
+        fallback_reason: None,
+        pipeline_hooks_used: true,
+        captured_at: now_iso(),
+        trace: Some(trace),
+    };
+    ev.valid_shape()?;
+    Ok(ev)
+}
+
+/// L3: Direct2D pipeline trace via the bundled Frida runtime against a local target process.
+/// Coverage is `pipeline-partial`: real D2D BeginDraw/Clear/FillRectangle/Draw*/EndDraw events
+/// are observed through d2d1.dll COM vtable hooks; pixels, all D2D methods, effects and
+/// device-context targets beyond the traced call boundary remain outside this pass.
+pub struct D2dTraceBackend {
+    frida_dir: Option<PathBuf>,
+}
+
+impl D2dTraceBackend {
+    pub fn new() -> Self { Self { frida_dir: None } }
+    pub fn with_frida_dir(dir: PathBuf) -> Self { Self { frida_dir: Some(dir) } }
+}
+
+impl Default for D2dTraceBackend {
+    fn default() -> Self { Self::new() }
+}
+
+impl CaptureBackend for D2dTraceBackend {
+    fn id(&self) -> &'static str { BACKEND_D2D_TRACE }
+    fn coverage(&self) -> &'static str { COVERAGE_PIPELINE_PARTIAL }
+
+    fn capture(&self, _session: &mut GuestSession, _req: &CaptureRequest, _work_dir: &Path) -> Result<RenderFrameEvidence, String> {
+        Err("L3 D2D pipeline trace is a host-local Frida capture; call D2dTraceBackend::capture_local(target, req, work_dir) or OmniREStudio --render-trace-d2d --target <exe>".into())
+    }
+
+    fn capture_local(&self, target: &Path, req: &CaptureRequest, work_dir: &Path) -> Result<RenderFrameEvidence, String> {
+        if !target.is_file() { return Err(format!("render trace target not found: {}", target.display())); }
+        let frida_dir = resolve_frida_dir(self.frida_dir.as_deref())
+            .ok_or_else(|| "bundled Frida runtime not found (set OMNI_FRIDA_DIR / --frida-dir or place runtime/frida next to the executable)".to_string())?;
+        let bundled_py = frida_dir.join("python").join(if cfg!(windows) { "python.exe" } else { "python3" });
+        let py = if bundled_py.is_file() { bundled_py } else { PathBuf::from(if cfg!(windows) { "python.exe" } else { "python3" }) };
+        let script = frida_dir.join("render_d2d_trace.py");
+        let js = frida_dir.join("render_d2d_trace.js");
+        if !script.is_file() || !js.is_file() {
+            return Err(format!("Frida D2D tracer scripts missing under {} (deploy scripts/frida/render_d2d_trace.py and .js there)", frida_dir.display()));
+        }
+        fs::create_dir_all(work_dir).map_err(|e| format!("create trace work dir: {}", e))?;
+        let trace_path = work_dir.join("ws2-l3-trace.json");
+        let _ = fs::remove_file(&trace_path);
+        let frames = req.max_frames.clamp(1, 120);
+        let timeout_secs = (req.timeout_ms.max(20_000) as f64 / 1000.0).ceil() as u64;
+        let mut cmd = std::process::Command::new(&py);
+        cmd.arg(&script)
+            .arg("--target").arg(target)
+            .arg("--frames").arg(frames.to_string())
+            .arg("--timeout").arg(timeout_secs.to_string())
+            .arg("--out").arg(&trace_path)
+            .arg("--js").arg(&js)
+            .current_dir(&frida_dir);
+        if frida_dir.join("pylibs").is_dir() { cmd.env("OMNI_FRIDA_PYLIBS", frida_dir.join("pylibs")); }
+        let output = cmd.output().map_err(|e| format!("spawn bundled Frida Python: {}", e))?;
+        if !output.status.success() {
+            return Err(format!("Frida D2D tracer exited with {:?}: {}{}", output.status.code(), String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)));
+        }
+        let report_text = fs::read_to_string(&trace_path).map_err(|e| format!("read trace report {}: {}", trace_path.display(), e))?;
+        let report: Value = serde_json::from_str(&report_text).map_err(|e| format!("parse trace report: {}", e))?;
+        let ev = evidence_from_d2d_trace_report(&report, target, work_dir)?;
+        let ev_path = work_dir.join("render-evidence-v2.json");
+        fs::write(&ev_path, serde_json::to_string_pretty(&ev).map_err(|e| e.to_string())?).map_err(|e| format!("write render evidence: {}", e))?;
+        Ok(ev)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -532,6 +755,7 @@ mod tests {
         assert_eq!(backend_level(BACKEND_GDI), 0);
         assert_eq!(backend_level(BACKEND_DXGI), 1);
         assert_eq!(backend_level(BACKEND_D3D11_TRACE), 2);
+        assert_eq!(backend_level(BACKEND_D2D_TRACE), 2);
     }
 
     #[test]
@@ -643,5 +867,99 @@ mod tests {
         assert!(txt.contains("\"fridaVersion\":\"17.32.1\""));
         ev.valid_shape().unwrap();
     }
+
+    #[test]
+    fn d2d_trace_backend_declares_l3_partial_and_requires_target() {
+        let backend = D2dTraceBackend::new();
+        assert_eq!(backend.id(), BACKEND_D2D_TRACE);
+        assert_eq!(backend.id(), "d2d-pipeline-trace");
+        assert_eq!(backend.level(), 2);
+        assert_eq!(backend.coverage(), COVERAGE_PIPELINE_PARTIAL);
+        let err = backend.capture_local(Path::new("definitely-not-a-real-d2d-target.exe"), &CaptureRequest::default(), Path::new(".")).unwrap_err();
+        assert!(err.contains("target not found"));
+    }
+
+    #[test]
+    fn d2d_trace_report_converts_to_pipeline_partial_evidence_v2() {
+        let report = serde_json::json!({
+            "schemaVersion": 1,
+            "status": "captured",
+            "api": "direct2d",
+            "fridaVersion": "17.32.1",
+            "targetSha256": "c".repeat(64),
+            "pid": 4321,
+            "framesRequested": 2,
+            "framesObserved": 2,
+            "captureDurationMs": 150,
+            "hookedFunctions": ["d2d1.dll!D2D1CreateFactory", "ID2D1Factory::CreateHwndRenderTarget", "ID2D1RenderTarget::BeginDraw", "ID2D1RenderTarget::EndDraw"],
+            "factory": {"pointer": "0x1", "factoryType": 0, "hr": 0},
+            "renderTarget": {"kind": "ID2D1HwndRenderTarget", "pointer": "0x2", "hwnd": "0x3", "width": 640, "height": 360, "pixelFormat": 87, "alphaMode": 3, "dpiX": 0, "dpiY": 0},
+            "renderTargets": [{"kind": "ID2D1HwndRenderTarget", "pointer": "0x2"}],
+            "brushes": [{"pointer": "0x4", "color": {"r": 0.1, "g": 0.55, "b": 0.9, "a": 1.0}}],
+            "events": [
+                {"sequence": 1, "frameIndex": 0, "event": "D2D1CreateFactory", "factory": "0x1", "factoryType": 0, "hr": 0},
+                {"sequence": 2, "frameIndex": 0, "event": "ID2D1Factory::CreateHwndRenderTarget", "renderTargetKind": "ID2D1HwndRenderTarget", "hr": 0, "renderTarget": "0x2", "width": 640, "height": 360, "pixelFormat": 87, "alphaMode": 3},
+                {"sequence": 3, "frameIndex": 0, "event": "CreateSolidColorBrush", "renderTarget": "0x2", "color": {"r": 0.1, "g": 0.55, "b": 0.9, "a": 1.0}, "brush": "0x4", "hr": 0},
+                {"sequence": 4, "frameIndex": 0, "event": "BeginDraw", "renderTarget": "0x2", "renderTargetKind": "ID2D1HwndRenderTarget"},
+                {"sequence": 5, "frameIndex": 0, "event": "Clear", "color": {"r": 0.02, "g": 0.04, "b": 0.09, "a": 1.0}},
+                {"sequence": 6, "frameIndex": 0, "event": "FillRectangle", "rect": {"left": 70.0, "top": 60.0, "right": 490.0, "bottom": 280.0}, "brush": "0x4", "brushColor": {"r": 0.1, "g": 0.55, "b": 0.9, "a": 1.0}},
+                {"sequence": 7, "frameIndex": 0, "event": "EndDraw", "hr": 0},
+                {"sequence": 8, "frameIndex": 1, "event": "BeginDraw"},
+                {"sequence": 9, "frameIndex": 1, "event": "Clear", "color": {"r": 0.02, "g": 0.04, "b": 0.09, "a": 1.0}},
+                {"sequence": 10, "frameIndex": 1, "event": "FillRectangle", "rect": {"left": 71.0, "top": 60.0, "right": 491.0, "bottom": 280.0}, "brush": "0x4"},
+                {"sequence": 11, "frameIndex": 1, "event": "EndDraw", "hr": 0}
+            ],
+            "errors": []
+        });
+        let ev = evidence_from_d2d_trace_report(&report, Path::new("render-test-app-d2d.exe"), Path::new("out")).unwrap();
+        assert_eq!(ev.backend, BACKEND_D2D_TRACE);
+        assert_eq!(ev.coverage, COVERAGE_PIPELINE_PARTIAL);
+        assert!(ev.pipeline_hooks_used);
+        assert!(!ev.fallback_used);
+        assert!(ev.fallback_reason.is_none());
+        assert!(!ev.limitations.is_empty());
+        assert_eq!(ev.frames.len(), 2);
+        assert_eq!(ev.frames[0].draw_calls.len(), 1);
+        assert_eq!(ev.frames[1].draw_calls.len(), 1);
+        assert_eq!(ev.frames[0].width, 640);
+        assert_eq!(ev.frames[0].height, 360);
+        assert_eq!(ev.frames[0].format, "DXGI_FORMAT_B8G8R8A8_UNORM");
+        assert!(ev.frames[0].shaders.is_empty());
+        assert!(ev.frames[0].swapchain.is_none());
+        assert!(ev.frames[0].resources.iter().any(|r| r["kind"] == "renderTarget"));
+        assert!(ev.frames[0].resources.iter().any(|r| r["kind"] == "solidColorBrush"));
+        assert!(ev.frames[0].pipeline_events.iter().any(|e| e["event"] == "BeginDraw"));
+        assert!(ev.frames[0].pipeline_events.iter().any(|e| e["event"] == "Clear"));
+        assert!(ev.frames[0].pipeline_events.iter().any(|e| e["event"] == "FillRectangle"));
+        assert!(ev.frames[0].pipeline_events.iter().any(|e| e["event"] == "EndDraw"));
+        let tr = ev.trace.as_ref().unwrap();
+        assert_eq!(tr["api"], "direct2d");
+        assert_eq!(tr["shaderCount"], 0);
+        assert_eq!(tr["beginDrawCount"], 2);
+        assert_eq!(tr["endDrawCount"], 2);
+        assert_eq!(tr["clearCount"], 2);
+        assert_eq!(tr["drawCallCount"], 2);
+        assert_eq!(tr["renderTarget"]["kind"], "ID2D1HwndRenderTarget");
+        let txt = serde_json::to_string(&ev).unwrap();
+        assert!(txt.contains("\"pipelineEvents\""));
+        assert!(txt.contains("\"drawCalls\""));
+        assert!(txt.contains("\"backend\":\"d2d-pipeline-trace\""));
+        assert!(txt.contains("\"coverage\":\"pipeline-partial\""));
+        assert!(!txt.contains("\"shaders\""));
+        assert!(!txt.contains("\"swapchain\""));
+        assert!(ev.limitations.iter().any(|l| l.contains("L3 pipeline-partial")));
+        ev.valid_shape().unwrap();
+    }
+
+    #[test]
+    fn d2d_converter_rejects_non_direct2d_trace_reports() {
+        let report = serde_json::json!({"status": "captured", "api": "direct3d11", "events": [{"event": "Draw"}]});
+        let err = evidence_from_d2d_trace_report(&report, Path::new("render-test-app-d2d.exe"), Path::new("out")).unwrap_err();
+        assert!(err.contains("not a Direct2D capture"));
+        let report2 = serde_json::json!({"status": "no_events", "api": "direct2d", "events": []});
+        let err2 = evidence_from_d2d_trace_report(&report2, Path::new("render-test-app-d2d.exe"), Path::new("out")).unwrap_err();
+        assert!(err2.contains("status='no_events'"));
+    }
+
 
 }

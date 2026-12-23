@@ -1,0 +1,741 @@
+{
+  "schemaVersion": 2,
+  "backend": "d2d-pipeline-trace",
+  "coverage": "pipeline-partial",
+  "frames": [
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_B8G8R8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T07:29:26Z",
+      "pixelSource": "none (L3 D2D pipeline trace only; render target pixels not read back)",
+      "drawCalls": [
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 178,
+          "event": "FillRectangle",
+          "frameIndex": 0,
+          "rect": {
+            "bottom": 280,
+            "left": 70.04500579833984,
+            "right": 490.0450134277344,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 6,
+          "threadId": 21740
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 86,
+          "event": "D2D1CreateFactory",
+          "factory": "0x28c978624c0",
+          "factoryType": 0,
+          "frameIndex": 0,
+          "hr": 0,
+          "sequence": 1,
+          "threadId": 21740
+        },
+        {
+          "alphaMode": 3,
+          "dpiX": 0,
+          "dpiY": 0,
+          "elapsedMs": 178,
+          "event": "ID2D1Factory::CreateHwndRenderTarget",
+          "frameIndex": 0,
+          "height": 360,
+          "hr": 0,
+          "hwnd": "0x39073e",
+          "pixelFormat": 87,
+          "presentOptions": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 2,
+          "threadId": 21740,
+          "width": 640
+        },
+        {
+          "brush": "0x28c91d9a240",
+          "color": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 178,
+          "event": "CreateSolidColorBrush",
+          "frameIndex": 0,
+          "hr": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 3,
+          "threadId": 21740
+        },
+        {
+          "elapsedMs": 178,
+          "event": "BeginDraw",
+          "frameIndex": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 4,
+          "threadId": 21740
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.09000000357627869,
+            "g": 0.03999999910593033,
+            "r": 0.019999999552965164
+          },
+          "elapsedMs": 178,
+          "event": "Clear",
+          "frameIndex": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 5,
+          "threadId": 21740
+        },
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 178,
+          "event": "FillRectangle",
+          "frameIndex": 0,
+          "rect": {
+            "bottom": 280,
+            "left": 70.04500579833984,
+            "right": 490.0450134277344,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 6,
+          "threadId": 21740
+        },
+        {
+          "elapsedMs": 190,
+          "event": "EndDraw",
+          "frameIndex": 0,
+          "hr": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 7,
+          "tag1": null,
+          "tag2": null,
+          "threadId": 21740
+        }
+      ],
+      "resources": [
+        {
+          "alphaMode": "D2D1_ALPHA_MODE_IGNORE",
+          "alphaModeId": 3,
+          "height": 360,
+          "hwnd": "0x39073e",
+          "interface": "ID2D1HwndRenderTarget",
+          "kind": "renderTarget",
+          "pixelFormat": "DXGI_FORMAT_B8G8R8A8_UNORM",
+          "pixelFormatId": 87,
+          "pointer": "0x28c9789fae0",
+          "width": 640
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "kind": "solidColorBrush",
+          "observedBy": "CreateSolidColorBrush",
+          "pointer": "0x28c91d9a240"
+        }
+      ]
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_B8G8R8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T07:29:26Z",
+      "pixelSource": "none (L3 D2D pipeline trace only; render target pixels not read back)",
+      "drawCalls": [
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 209,
+          "event": "FillRectangle",
+          "frameIndex": 1,
+          "rect": {
+            "bottom": 280,
+            "left": 70.83743286132812,
+            "right": 490.8374328613281,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 10,
+          "threadId": 21740
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 209,
+          "event": "BeginDraw",
+          "frameIndex": 1,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 8,
+          "threadId": 21740
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.09000000357627869,
+            "g": 0.03999999910593033,
+            "r": 0.019999999552965164
+          },
+          "elapsedMs": 209,
+          "event": "Clear",
+          "frameIndex": 1,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 9,
+          "threadId": 21740
+        },
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 209,
+          "event": "FillRectangle",
+          "frameIndex": 1,
+          "rect": {
+            "bottom": 280,
+            "left": 70.83743286132812,
+            "right": 490.8374328613281,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 10,
+          "threadId": 21740
+        },
+        {
+          "elapsedMs": 210,
+          "event": "EndDraw",
+          "frameIndex": 1,
+          "hr": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 11,
+          "tag1": null,
+          "tag2": null,
+          "threadId": 21740
+        }
+      ],
+      "resources": [
+        {
+          "alphaMode": "D2D1_ALPHA_MODE_IGNORE",
+          "alphaModeId": 3,
+          "height": 360,
+          "hwnd": "0x39073e",
+          "interface": "ID2D1HwndRenderTarget",
+          "kind": "renderTarget",
+          "pixelFormat": "DXGI_FORMAT_B8G8R8A8_UNORM",
+          "pixelFormatId": 87,
+          "pointer": "0x28c9789fae0",
+          "width": 640
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "kind": "solidColorBrush",
+          "observedBy": "FillRectangle",
+          "pointer": "0x28c91d9a240"
+        }
+      ]
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_B8G8R8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T07:29:26Z",
+      "pixelSource": "none (L3 D2D pipeline trace only; render target pixels not read back)",
+      "drawCalls": [
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 227,
+          "event": "FillRectangle",
+          "frameIndex": 2,
+          "rect": {
+            "bottom": 280,
+            "left": 71.37837219238281,
+            "right": 491.37835693359375,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 14,
+          "threadId": 21740
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 227,
+          "event": "BeginDraw",
+          "frameIndex": 2,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 12,
+          "threadId": 21740
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.09000000357627869,
+            "g": 0.03999999910593033,
+            "r": 0.019999999552965164
+          },
+          "elapsedMs": 227,
+          "event": "Clear",
+          "frameIndex": 2,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 13,
+          "threadId": 21740
+        },
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 227,
+          "event": "FillRectangle",
+          "frameIndex": 2,
+          "rect": {
+            "bottom": 280,
+            "left": 71.37837219238281,
+            "right": 491.37835693359375,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 14,
+          "threadId": 21740
+        },
+        {
+          "elapsedMs": 228,
+          "event": "EndDraw",
+          "frameIndex": 2,
+          "hr": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 15,
+          "tag1": null,
+          "tag2": null,
+          "threadId": 21740
+        }
+      ],
+      "resources": [
+        {
+          "alphaMode": "D2D1_ALPHA_MODE_IGNORE",
+          "alphaModeId": 3,
+          "height": 360,
+          "hwnd": "0x39073e",
+          "interface": "ID2D1HwndRenderTarget",
+          "kind": "renderTarget",
+          "pixelFormat": "DXGI_FORMAT_B8G8R8A8_UNORM",
+          "pixelFormatId": 87,
+          "pointer": "0x28c9789fae0",
+          "width": 640
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "kind": "solidColorBrush",
+          "observedBy": "FillRectangle",
+          "pointer": "0x28c91d9a240"
+        }
+      ]
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_B8G8R8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T07:29:26Z",
+      "pixelSource": "none (L3 D2D pipeline trace only; render target pixels not read back)",
+      "drawCalls": [
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 245,
+          "event": "FillRectangle",
+          "frameIndex": 3,
+          "rect": {
+            "bottom": 280,
+            "left": 71.9110336303711,
+            "right": 491.9110412597656,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 18,
+          "threadId": 21740
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 245,
+          "event": "BeginDraw",
+          "frameIndex": 3,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 16,
+          "threadId": 21740
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.09000000357627869,
+            "g": 0.03999999910593033,
+            "r": 0.019999999552965164
+          },
+          "elapsedMs": 245,
+          "event": "Clear",
+          "frameIndex": 3,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 17,
+          "threadId": 21740
+        },
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 245,
+          "event": "FillRectangle",
+          "frameIndex": 3,
+          "rect": {
+            "bottom": 280,
+            "left": 71.9110336303711,
+            "right": 491.9110412597656,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 18,
+          "threadId": 21740
+        },
+        {
+          "elapsedMs": 245,
+          "event": "EndDraw",
+          "frameIndex": 3,
+          "hr": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 19,
+          "tag1": null,
+          "tag2": null,
+          "threadId": 21740
+        }
+      ],
+      "resources": [
+        {
+          "alphaMode": "D2D1_ALPHA_MODE_IGNORE",
+          "alphaModeId": 3,
+          "height": 360,
+          "hwnd": "0x39073e",
+          "interface": "ID2D1HwndRenderTarget",
+          "kind": "renderTarget",
+          "pixelFormat": "DXGI_FORMAT_B8G8R8A8_UNORM",
+          "pixelFormatId": 87,
+          "pointer": "0x28c9789fae0",
+          "width": 640
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "kind": "solidColorBrush",
+          "observedBy": "FillRectangle",
+          "pointer": "0x28c91d9a240"
+        }
+      ]
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_B8G8R8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T07:29:26Z",
+      "pixelSource": "none (L3 D2D pipeline trace only; render target pixels not read back)",
+      "drawCalls": [
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 262,
+          "event": "FillRectangle",
+          "frameIndex": 4,
+          "rect": {
+            "bottom": 280,
+            "left": 72.42863464355469,
+            "right": 492.42864990234375,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 22,
+          "threadId": 21740
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 262,
+          "event": "BeginDraw",
+          "frameIndex": 4,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 20,
+          "threadId": 21740
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.09000000357627869,
+            "g": 0.03999999910593033,
+            "r": 0.019999999552965164
+          },
+          "elapsedMs": 262,
+          "event": "Clear",
+          "frameIndex": 4,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 21,
+          "threadId": 21740
+        },
+        {
+          "brush": "0x28c91d9a240",
+          "brushColor": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "elapsedMs": 262,
+          "event": "FillRectangle",
+          "frameIndex": 4,
+          "rect": {
+            "bottom": 280,
+            "left": 72.42863464355469,
+            "right": 492.42864990234375,
+            "top": 60
+          },
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 22,
+          "threadId": 21740
+        },
+        {
+          "elapsedMs": 262,
+          "event": "EndDraw",
+          "frameIndex": 4,
+          "hr": 0,
+          "renderTarget": "0x28c9789fae0",
+          "renderTargetKind": "ID2D1HwndRenderTarget",
+          "sequence": 23,
+          "tag1": null,
+          "tag2": null,
+          "threadId": 21740
+        }
+      ],
+      "resources": [
+        {
+          "alphaMode": "D2D1_ALPHA_MODE_IGNORE",
+          "alphaModeId": 3,
+          "height": 360,
+          "hwnd": "0x39073e",
+          "interface": "ID2D1HwndRenderTarget",
+          "kind": "renderTarget",
+          "pixelFormat": "DXGI_FORMAT_B8G8R8A8_UNORM",
+          "pixelFormatId": 87,
+          "pointer": "0x28c9789fae0",
+          "width": 640
+        },
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8999999761581421,
+            "g": 0.550000011920929,
+            "r": 0.10000000149011612
+          },
+          "kind": "solidColorBrush",
+          "observedBy": "FillRectangle",
+          "pointer": "0x28c91d9a240"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "L3 pipeline-partial: Frida hooks d2d1.dll!D2D1CreateFactory / D2D1CreateDevice / D2D1CreateDeviceContext, ID2D1Factory::CreateHwndRenderTarget / CreateWicBitmapRenderTarget / CreateDxgiSurfaceRenderTarget / CreateDCRenderTarget, the ID2D1RenderTarget vtable slots BeginDraw / EndDraw / Clear / FillRectangle / DrawRectangle / FillEllipse / DrawBitmap / CreateSolidColorBrush / SetTransform / Flush and ID2D1DeviceContext extra slots SetTarget / GetTarget / SetUnitMode / DrawImage; not every Direct2D method, effect graph, geometry/tessellation, text layout or GPU rasterization stage is traced.",
+    "Render target pixels are not read back in L3 trace mode (imageSha256 and artifactPath are empty and bytes=0); a Direct2D HWND render target presents through DWM rather than an IDXGISwapChain, so no DXGI swapchain is claimed.",
+    "Direct2D performs built-in rasterization and exposes no shader bytecode through these interfaces; the shaders array is omitted instead of borrowing D3D11 shader data.",
+    "Events are observed at the immediate Direct2D COM call boundary in the target process; deferred command lists, display-list replay and driver-internal work are not observed.",
+    "Only the self-authored examples/render-test-app render-test-app-d2d.exe regression target was traced on the local host; it creates ID2D1HwndRenderTarget (ID2D1RenderTarget vtable). ID2D1DeviceContext vtable hooks are installed only when a device context is created by a target and were not exercised by this regression run."
+  ],
+  "requestedBackend": "d2d-pipeline-trace",
+  "fallbackUsed": false,
+  "fallbackReason": null,
+  "pipelineHooksUsed": true,
+  "capturedAt": "2026-12-23T07:29:26Z",
+  "trace": {
+    "api": "direct2d",
+    "apiSource": "d2d1.dll COM vtable hooks (Direct2D only; no D3D11 events substituted)",
+    "beginDrawCount": 5,
+    "brushCount": 1,
+    "brushes": [
+      {
+        "color": {
+          "a": 1,
+          "b": 0.8999999761581421,
+          "g": 0.550000011920929,
+          "r": 0.10000000149011612
+        },
+        "pointer": "0x28c91d9a240"
+      }
+    ],
+    "captureDurationMs": 858,
+    "clearCount": 5,
+    "device": null,
+    "drawCallCount": 5,
+    "endDrawCount": 5,
+    "eventCount": 23,
+    "eventCounts": {
+      "BeginDraw": 5,
+      "Clear": 5,
+      "CreateSolidColorBrush": 1,
+      "D2D1CreateFactory": 1,
+      "EndDraw": 5,
+      "FillRectangle": 5,
+      "ID2D1Factory::CreateHwndRenderTarget": 1
+    },
+    "factory": {
+      "factoryType": 0,
+      "hr": 0,
+      "pointer": "0x28c978624c0"
+    },
+    "framesObserved": 5,
+    "framesRequested": 5,
+    "fridaVersion": "17.32.1",
+    "hookedFunctions": [
+      "d2d1.dll!D2D1CreateFactory",
+      "d2d1.dll!D2D1CreateDevice",
+      "d2d1.dll!D2D1CreateDeviceContext",
+      "ID2D1Factory::CreateHwndRenderTarget",
+      "ID2D1Factory::CreateWicBitmapRenderTarget",
+      "ID2D1Factory::CreateDxgiSurfaceRenderTarget",
+      "ID2D1Factory::CreateDCRenderTarget",
+      "ID2D1RenderTarget::BeginDraw",
+      "ID2D1RenderTarget::EndDraw",
+      "ID2D1RenderTarget::Clear",
+      "ID2D1RenderTarget::FillRectangle",
+      "ID2D1RenderTarget::DrawRectangle",
+      "ID2D1RenderTarget::FillEllipse",
+      "ID2D1RenderTarget::DrawBitmap",
+      "ID2D1RenderTarget::CreateSolidColorBrush",
+      "ID2D1RenderTarget::SetTransform",
+      "ID2D1RenderTarget::Flush"
+    ],
+    "pid": 556,
+    "renderTarget": {
+      "alphaMode": 3,
+      "dpiX": 0,
+      "dpiY": 0,
+      "height": 360,
+      "hwnd": "0x39073e",
+      "kind": "ID2D1HwndRenderTarget",
+      "pixelFormat": 87,
+      "pointer": "0x28c9789fae0",
+      "width": 640
+    },
+    "renderTargets": [
+      {
+        "kind": "ID2D1HwndRenderTarget",
+        "pointer": "0x28c9789fae0"
+      }
+    ],
+    "shaderCount": 0,
+    "swapchainObserved": false,
+    "target": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\render-test-app-d2d.exe",
+    "targetSha256": "ad6cb330674db8f027486438423c510a0bd2fb55d335cba45a341fa89e885a71",
+    "traceReportPath": "D:\\AI WORK\\omni-studio\\docs\\evidence\\ws2-l3\\ws2-l3-trace.json"
+  }
+}

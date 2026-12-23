@@ -139,6 +139,84 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "backend": {
+            "const": "d2d-pipeline-trace"
+          }
+        },
+        "required": [
+          "backend"
+        ]
+      },
+      "then": {
+        "required": [
+          "pipelineHooksUsed",
+          "limitations",
+          "trace"
+        ],
+        "properties": {
+          "coverage": {
+            "enum": [
+              "pipeline-partial",
+              "pipeline-complete"
+            ]
+          },
+          "pipelineHooksUsed": {
+            "const": true
+          },
+          "trace": {
+            "type": "object",
+            "required": [
+              "api",
+              "eventCount",
+              "eventCounts",
+              "hookedFunctions",
+              "renderTarget",
+              "shaderCount"
+            ],
+            "properties": {
+              "api": {
+                "const": "direct2d"
+              },
+              "eventCount": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "shaderCount": {
+                "const": 0
+              },
+              "swapchainObserved": {
+                "const": false
+              }
+            }
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "pipelineEvents"
+              ],
+              "properties": {
+                "pipelineEvents": {
+                  "type": "array",
+                  "minItems": 1
+                },
+                "shaders": {
+                  "type": "array",
+                  "maxItems": 0
+                },
+                "swapchain": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "status": "captured",
+  "api": "direct2d",
+  "fridaVersion": "17.32.1",
+  "target": "D:\\AI WORK\\omni-studio\\target\\release\\d2d_dc_probe.exe",
+  "targetSha256": "8c58237453c03e91cf7cd506a3451a84e5dcbd5e47443f9cd5cc1b7bfffa871e",
+  "pid": 18364,
+  "framesRequested": 2,
+  "framesObserved": 2,
+  "hookedFunctions": [
+    "d2d1.dll!D2D1CreateFactory",
+    "d2d1.dll!D2D1CreateDevice",
+    "d2d1.dll!D2D1CreateDeviceContext",
+    "ID2D1Factory::CreateHwndRenderTarget",
+    "ID2D1Factory::CreateWicBitmapRenderTarget",
+    "ID2D1Factory::CreateDxgiSurfaceRenderTarget",
+    "ID2D1Factory::CreateDCRenderTarget",
+    "ID2D1Device::CreateDeviceContext",
+    "ID2D1RenderTarget::BeginDraw",
+    "ID2D1RenderTarget::EndDraw",
+    "ID2D1RenderTarget::Clear",
+    "ID2D1RenderTarget::FillRectangle",
+    "ID2D1RenderTarget::DrawRectangle",
+    "ID2D1RenderTarget::FillEllipse",
+    "ID2D1RenderTarget::DrawBitmap",
+    "ID2D1RenderTarget::CreateSolidColorBrush",
+    "ID2D1RenderTarget::SetTransform",
+    "ID2D1RenderTarget::Flush",
+    "ID2D1DeviceContext::SetTarget",
+    "ID2D1DeviceContext::GetTarget",
+    "ID2D1DeviceContext::SetUnitMode",
+    "ID2D1DeviceContext::DrawImage"
+  ],
+  "factory": {
+    "pointer": "0x187de7e8040",
+    "factoryType": 1,
+    "hr": 0
+  },
+  "device": {
+    "event": "ID2D1Device::CreateDeviceContext",
+    "pointer": "0x187e81ba2d0",
+    "hr": 0
+  },
+  "renderTarget": {
+    "kind": "ID2D1DeviceContext",
+    "pointer": "0x187e81ba2d0",
+    "hwnd": null,
+    "width": null,
+    "height": null,
+    "pixelFormat": null,
+    "alphaMode": null,
+    "dpiX": null,
+    "dpiY": null
+  },
+  "renderTargets": [
+    {
+      "kind": "ID2D1DeviceContext",
+      "pointer": "0x187e81ba2d0"
+    }
+  ],
+  "brushes": [
+    {
+      "pointer": "0x187e81baef0",
+      "color": {
+        "r": 0.20000000298023224,
+        "g": 0.6000000238418579,
+        "b": 0.30000001192092896,
+        "a": 1
+      }
+    }
+  ],
+  "events": [
+    {
+      "event": "D2D1CreateFactory",
+      "factory": "0x187de7e8040",
+      "factoryType": 1,
+      "hr": 0,
+      "sequence": 1,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "D2D1CreateDevice",
+      "device": "0x187e81b99d0",
+      "hr": 0,
+      "sequence": 2,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "ID2D1Device::CreateDeviceContext",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "hr": 0,
+      "renderTarget": "0x187e81ba2d0",
+      "options": 0,
+      "sequence": 3,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "SetTarget",
+      "renderTarget": "0x187e81ba2d0",
+      "image": "0x187de7eaff0",
+      "sequence": 4,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "CreateSolidColorBrush",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "color": {
+        "r": 0.20000000298023224,
+        "g": 0.6000000238418579,
+        "b": 0.30000001192092896,
+        "a": 1
+      },
+      "brush": "0x187e81baef0",
+      "hr": 0,
+      "sequence": 5,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "sequence": 6,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "color": {
+        "r": 0.05000000074505806,
+        "g": 0.05000000074505806,
+        "b": 0.05000000074505806,
+        "a": 1
+      },
+      "sequence": 7,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "rect": {
+        "left": 10,
+        "top": 10,
+        "right": 100,
+        "bottom": 80
+      },
+      "brush": "0x187e81baef0",
+      "brushColor": {
+        "r": 0.20000000298023224,
+        "g": 0.6000000238418579,
+        "b": 0.30000001192092896,
+        "a": 1
+      },
+      "sequence": 8,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 9,
+      "frameIndex": 0,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "sequence": 10,
+      "frameIndex": 1,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "color": {
+        "r": 0.05000000074505806,
+        "g": 0.05000000074505806,
+        "b": 0.05000000074505806,
+        "a": 1
+      },
+      "sequence": 11,
+      "frameIndex": 1,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "rect": {
+        "left": 10,
+        "top": 10,
+        "right": 100,
+        "bottom": 80
+      },
+      "brush": "0x187e81baef0",
+      "brushColor": {
+        "r": 0.20000000298023224,
+        "g": 0.6000000238418579,
+        "b": 0.30000001192092896,
+        "a": 1
+      },
+      "sequence": 12,
+      "frameIndex": 1,
+      "threadId": 18504,
+      "elapsedMs": 138
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x187e81ba2d0",
+      "renderTargetKind": "ID2D1DeviceContext",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 13,
+      "frameIndex": 1,
+      "threadId": 18504,
+      "elapsedMs": 138
+    }
+  ],
+  "errors": [],
+  "capturedAt": "2026-12-23T07:31:42Z",
+  "captureDurationMs": 816
+}

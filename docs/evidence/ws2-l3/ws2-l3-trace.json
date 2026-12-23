@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "status": "captured",
+  "api": "direct2d",
+  "fridaVersion": "17.32.1",
+  "target": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\render-test-app-d2d.exe",
+  "targetSha256": "ad6cb330674db8f027486438423c510a0bd2fb55d335cba45a341fa89e885a71",
+  "pid": 556,
+  "framesRequested": 5,
+  "framesObserved": 5,
+  "hookedFunctions": [
+    "d2d1.dll!D2D1CreateFactory",
+    "d2d1.dll!D2D1CreateDevice",
+    "d2d1.dll!D2D1CreateDeviceContext",
+    "ID2D1Factory::CreateHwndRenderTarget",
+    "ID2D1Factory::CreateWicBitmapRenderTarget",
+    "ID2D1Factory::CreateDxgiSurfaceRenderTarget",
+    "ID2D1Factory::CreateDCRenderTarget",
+    "ID2D1RenderTarget::BeginDraw",
+    "ID2D1RenderTarget::EndDraw",
+    "ID2D1RenderTarget::Clear",
+    "ID2D1RenderTarget::FillRectangle",
+    "ID2D1RenderTarget::DrawRectangle",
+    "ID2D1RenderTarget::FillEllipse",
+    "ID2D1RenderTarget::DrawBitmap",
+    "ID2D1RenderTarget::CreateSolidColorBrush",
+    "ID2D1RenderTarget::SetTransform",
+    "ID2D1RenderTarget::Flush"
+  ],
+  "factory": {
+    "pointer": "0x28c978624c0",
+    "factoryType": 0,
+    "hr": 0
+  },
+  "device": null,
+  "renderTarget": {
+    "kind": "ID2D1HwndRenderTarget",
+    "pointer": "0x28c9789fae0",
+    "hwnd": "0x39073e",
+    "width": 640,
+    "height": 360,
+    "pixelFormat": 87,
+    "alphaMode": 3,
+    "dpiX": 0,
+    "dpiY": 0
+  },
+  "renderTargets": [
+    {
+      "kind": "ID2D1HwndRenderTarget",
+      "pointer": "0x28c9789fae0"
+    }
+  ],
+  "brushes": [
+    {
+      "pointer": "0x28c91d9a240",
+      "color": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      }
+    }
+  ],
+  "events": [
+    {
+      "event": "D2D1CreateFactory",
+      "factory": "0x28c978624c0",
+      "factoryType": 0,
+      "hr": 0,
+      "sequence": 1,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 86
+    },
+    {
+      "event": "ID2D1Factory::CreateHwndRenderTarget",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "hr": 0,
+      "renderTarget": "0x28c9789fae0",
+      "pixelFormat": 87,
+      "alphaMode": 3,
+      "dpiX": 0,
+      "dpiY": 0,
+      "width": 640,
+      "height": 360,
+      "hwnd": "0x39073e",
+      "presentOptions": 0,
+      "sequence": 2,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 178
+    },
+    {
+      "event": "CreateSolidColorBrush",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "color": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "brush": "0x28c91d9a240",
+      "hr": 0,
+      "sequence": 3,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 178
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "sequence": 4,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 178
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "color": {
+        "r": 0.019999999552965164,
+        "g": 0.03999999910593033,
+        "b": 0.09000000357627869,
+        "a": 1
+      },
+      "sequence": 5,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 178
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "rect": {
+        "left": 70.04500579833984,
+        "top": 60,
+        "right": 490.0450134277344,
+        "bottom": 280
+      },
+      "brush": "0x28c91d9a240",
+      "brushColor": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "sequence": 6,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 178
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 7,
+      "frameIndex": 0,
+      "threadId": 21740,
+      "elapsedMs": 190
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "sequence": 8,
+      "frameIndex": 1,
+      "threadId": 21740,
+      "elapsedMs": 209
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "color": {
+        "r": 0.019999999552965164,
+        "g": 0.03999999910593033,
+        "b": 0.09000000357627869,
+        "a": 1
+      },
+      "sequence": 9,
+      "frameIndex": 1,
+      "threadId": 21740,
+      "elapsedMs": 209
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "rect": {
+        "left": 70.83743286132812,
+        "top": 60,
+        "right": 490.8374328613281,
+        "bottom": 280
+      },
+      "brush": "0x28c91d9a240",
+      "brushColor": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "sequence": 10,
+      "frameIndex": 1,
+      "threadId": 21740,
+      "elapsedMs": 209
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 11,
+      "frameIndex": 1,
+      "threadId": 21740,
+      "elapsedMs": 210
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "sequence": 12,
+      "frameIndex": 2,
+      "threadId": 21740,
+      "elapsedMs": 227
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "color": {
+        "r": 0.019999999552965164,
+        "g": 0.03999999910593033,
+        "b": 0.09000000357627869,
+        "a": 1
+      },
+      "sequence": 13,
+      "frameIndex": 2,
+      "threadId": 21740,
+      "elapsedMs": 227
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "rect": {
+        "left": 71.37837219238281,
+        "top": 60,
+        "right": 491.37835693359375,
+        "bottom": 280
+      },
+      "brush": "0x28c91d9a240",
+      "brushColor": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "sequence": 14,
+      "frameIndex": 2,
+      "threadId": 21740,
+      "elapsedMs": 227
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 15,
+      "frameIndex": 2,
+      "threadId": 21740,
+      "elapsedMs": 228
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "sequence": 16,
+      "frameIndex": 3,
+      "threadId": 21740,
+      "elapsedMs": 245
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "color": {
+        "r": 0.019999999552965164,
+        "g": 0.03999999910593033,
+        "b": 0.09000000357627869,
+        "a": 1
+      },
+      "sequence": 17,
+      "frameIndex": 3,
+      "threadId": 21740,
+      "elapsedMs": 245
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "rect": {
+        "left": 71.9110336303711,
+        "top": 60,
+        "right": 491.9110412597656,
+        "bottom": 280
+      },
+      "brush": "0x28c91d9a240",
+      "brushColor": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "sequence": 18,
+      "frameIndex": 3,
+      "threadId": 21740,
+      "elapsedMs": 245
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 19,
+      "frameIndex": 3,
+      "threadId": 21740,
+      "elapsedMs": 245
+    },
+    {
+      "event": "BeginDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "sequence": 20,
+      "frameIndex": 4,
+      "threadId": 21740,
+      "elapsedMs": 262
+    },
+    {
+      "event": "Clear",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "color": {
+        "r": 0.019999999552965164,
+        "g": 0.03999999910593033,
+        "b": 0.09000000357627869,
+        "a": 1
+      },
+      "sequence": 21,
+      "frameIndex": 4,
+      "threadId": 21740,
+      "elapsedMs": 262
+    },
+    {
+      "event": "FillRectangle",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "rect": {
+        "left": 72.42863464355469,
+        "top": 60,
+        "right": 492.42864990234375,
+        "bottom": 280
+      },
+      "brush": "0x28c91d9a240",
+      "brushColor": {
+        "r": 0.10000000149011612,
+        "g": 0.550000011920929,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "sequence": 22,
+      "frameIndex": 4,
+      "threadId": 21740,
+      "elapsedMs": 262
+    },
+    {
+      "event": "EndDraw",
+      "renderTarget": "0x28c9789fae0",
+      "renderTargetKind": "ID2D1HwndRenderTarget",
+      "hr": 0,
+      "tag1": null,
+      "tag2": null,
+      "sequence": 23,
+      "frameIndex": 4,
+      "threadId": 21740,
+      "elapsedMs": 262
+    }
+  ],
+  "errors": [],
+  "capturedAt": "2026-12-23T07:28:54Z",
+  "captureDurationMs": 858
+}

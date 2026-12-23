@@ -30,10 +30,10 @@
 - `examples/render-test-app/` with two binaries:
   - `render-test-app-d3d11`: Win32 + D3D11 swapchain; ClearRenderTargetView + Present loop (`--frames 20` exit 0).
   - `render-test-app-d2d`: Win32 + `ID2D1HwndRenderTarget`; Clear + FillRectangle + EndDraw loop (`--frames 20` exit 0).
-- These are regression targets for future L2/L3 pipeline capture; L1 does not claim their draw calls.
+- These were built as regression targets for L2/L3 pipeline capture; L1 itself remains frame-only and does not claim their draw calls. L2 D3D11 and L3 D2D are separate host-local Frida passes (`pipeline-partial`; see `17-ws2-l2-d3d11-pipeline-trace.md` and `19-ws2-l3-d2d-pipeline-trace.md`).
 
 ## Remaining limits
 - No WGC backend yet (L1 currently uses DXGI Desktop Duplication; WGC is an optional alternate).
-- L2/L3 D3D11/D2D pipeline trace (DrawCall/Shader/Resource/Swapchain) not implemented.
+- L2 D3D11 and L3 D2D pipeline traces are implemented separately as `pipeline-partial` host-local passes (docs/17 and docs/19); this L1 document does not claim pipeline coverage. `pipeline-complete` is not implemented.
 - Frame-only evidence is composite desktop pixels, not application-side frames.
 

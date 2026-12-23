@@ -22,6 +22,7 @@ cd dist\OmniREStudio_final
 .\OmniREStudio.exe --analyze "<your-sample.exe>" --json
 .\OmniREStudio.exe --guest-selftest --json
 .\OmniREStudio.exe --render-trace-d3d11 --target runtime\render-test-app-d3d11.exe --frames 5 --json
+.\OmniREStudio.exe --render-trace-d2d --target runtime\render-test-app-d2d.exe --frames 5 --json
 .\OmniREStudio.exe --guest-sample-loop notepad --json
 ```
 
@@ -35,11 +36,12 @@ cd dist\OmniREStudio_final
 - **UI Automation tree (verified, WS3)**: COM `IUIAutomation` / `CUIAutomation8` worker inside the guest exposes `uia_dump_tree` (Control View, max depth 12, max 5000 nodes, 8 s worker timeout, `truncated` + warnings) and `uia_invoke` (authorized test targets only). Regression against the self-authored Win32 app in `examples/uia-test-app/` is `full_uia`; failures fall back to `win32-window-list`.
 - **Render capture L1 (verified, WS2)**: unified `CaptureBackend` trait (`crates/studio-core/src/render_capture.rs`) with L0 `dwm-desktop-gdi` (pixels only) and L1 `dxgi-duplication` (DXGI Desktop Duplication + D3D11 staging readback, frame only). Live guest capture returned `backend=dxgi-duplication`, `coverage=frame-only`, 1024×768 PNG, `fallbackUsed=false`, with no fake draw-call arrays. L1 failure falls back honestly to L0 with `fallbackReason` and limitations. Self-authored test targets: `examples/render-test-app/` (`render-test-app-d3d11`, `render-test-app-d2d`).
 - **Render capture L2 D3D11 pipeline trace (verified, WS2, `pipeline-partial`)**: `D3d11TraceBackend` (`capture_local`) runs the bundled Frida 17.32.1 runtime against a local target and hooks `IDXGISwapChain::Present`, `ID3D11DeviceContext::ClearRenderTargetView` / `Draw*` and pipeline state setters via COM vtables. Against the self-authored `render-test-app-d3d11.exe` it captured 5 frames / 64 events (5 Present, 5 ClearRenderTargetView, 15 Draw*, 2 DXBC shaders) as schema-valid `render-evidence.v2`. Limitations: no backbuffer pixel readback, partial method coverage, FNV-1a shader hashes only, self-authored D3D11 target only.
+- **Render capture L3 D2D pipeline trace (verified, WS2, `pipeline-partial`)**: `D2dTraceBackend` runs `scripts/frida/render_d2d_trace.{js,py}` against a local target and hooks `d2d1.dll!D2D1CreateFactory` / `D2D1CreateDevice` plus `ID2D1RenderTarget` / `ID2D1DeviceContext` COM vtables (`BeginDraw`, `Clear`, `FillRectangle`, `DrawRectangle`, `FillEllipse`, `DrawBitmap`, `CreateSolidColorBrush`, `SetTransform`, `Flush`, `EndDraw`, and DC `SetTarget`/`GetTarget`/`SetUnitMode`/`DrawImage`). Against the self-authored `render-test-app-d2d.exe` it captured 5 frames / 23 real D2D events (5 BeginDraw, 5 Clear, 5 FillRectangle, 5 EndDraw + setup) with 17 hooked APIs as schema-valid `render-evidence.v2`; D2D evidence never substitutes D3D11 events. Limitations: no render-target pixel readback, no D2D shader bytecode, partial method coverage, ID2D1DeviceContext path smoke-tested only.
 - **Frida API-hook loop (verified)**: bundled frida-server and host client. The local guest image ships pre-authorized firewall rules; runtime launch uses a fixed path and per-run token auth. **10/10 fresh-snapshot automated acceptance runs confirmed**, capturing 798-825 API calls across 9 APIs with arguments/returns and mapping 5 observed categories from `Detected` to `Confirmed`.
 
 ## What is partial or not implemented
 
-- **`render-capture` L2 is `pipeline-partial`, L3 is not implemented**: D3D11 Present/Clear/Draw* events are captured via Frida without pixel readback or complete pipeline coverage; `pipeline-complete` and L3 D2D trace remain future work. `gui-uia` is a Control View UIA tree (not Raw/Content views; no event subscription; authorized pattern actions only).
+- **`render-capture` L2/L3 are `pipeline-partial`**: D3D11 Present/Clear/Draw* and D2D BeginDraw/Clear/FillRectangle/EndDraw events are captured via host-local Frida without pixel readback or complete pipeline coverage; `pipeline-complete` and arbitrary third-party D2D/D3D11 coverage remain future work. `gui-uia` is a Control View UIA tree (not Raw/Content views; no event subscription; authorized pattern actions only).
 - The 8-stage reconstruction feature produces a **static dossier and verification scaffold**, not a behavioral reimplementation.
 - Frida hooks cover a fixed Windows API allowlist, and the transport still uses SLIRP `restrict=on` + loopback hostfwd (a virtio-serial/COM transport is planned).
 - Samples are never executed on the host; commercial tools (IDA, Binary Ninja, BinDiff) are not bundled; the local distribution ships one 1.5B model and no multi-model bundle.
@@ -81,7 +83,7 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for QEMU 11.2.0, llama.cpp 
 
 ## v2.0 roadmap
 
-See [docs/12-v2-roadmap.md](docs/12-v2-roadmap.md) for Frida automation, WS2 render capture (L1 + L2 `pipeline-partial`), real UI Automation, behavioral reconstruction and release trust engineering.
+See [docs/12-v2-roadmap.md](docs/12-v2-roadmap.md) for Frida automation, WS2 render capture (L1 + L2/L3 `pipeline-partial`), real UI Automation, behavioral reconstruction and release trust engineering.
 
 ## Launch playbook
 

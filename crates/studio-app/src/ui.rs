@@ -618,7 +618,7 @@ impl StudioApp {
                     if !capture.is_null() {
                         ui.label(RichText::new(format!("Capture: {} {}×{} · {} bytes · sha256 {}…", capture.get("format").and_then(|v| v.as_str()).unwrap_or("?"), capture.get("width").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("height").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("bytes").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("sha256").and_then(|v| v.as_str()).unwrap_or("").chars().take(16).collect::<String>())).color(C_MUTED).size(10.8).monospace());
                     }
-                    ui.label(RichText::new("Real process/window inventory and Win32 GDI frame (GDI only coverage) returned from the isolated Windows Guest via guest agent. No host screen capture; no D3D11/D2D pipeline trace.").color(C_DIM).size(10.2));
+                    ui.label(RichText::new("Real process/window inventory and Win32 GDI frame (GDI only coverage) returned from the isolated Windows Guest via guest agent. No host screen capture; L2 D3D11 / L3 D2D pipeline traces are separate host-local Frida passes.").color(C_DIM).size(10.2));
                     if let Some(sha) = rep.get("sampleSha256").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) { ui.label(RichText::new(format!("Sample SHA-256: {}", sha)).color(C_DIM).size(10.0).monospace()); }
                 });
             });
@@ -2367,7 +2367,7 @@ impl StudioApp {
                 }
             } else {
                 ui.add_space(3.0);
-                ui.label(RichText::new("No render-evidence-v2.json found under data/guest-actions. L0 = GDI only; L1 = Frame only (DXGI Desktop Duplication, automatic fallback to L0); L2 D3D11 pipeline trace = pipeline-partial (host Frida, --render-trace-d3d11 --target <exe>); L3 D2D remains planned.").color(C_DIM).size(10.4));
+                ui.label(RichText::new("No render-evidence-v2.json found under data/guest-actions. L0 = GDI only; L1 = Frame only (DXGI Desktop Duplication, automatic fallback to L0); L2 D3D11 pipeline trace = pipeline-partial (host Frida, --render-trace-d3d11 --target <exe>); L3 D2D pipeline trace = pipeline-partial (host Frida, --render-trace-d2d --target <exe>).").color(C_DIM).size(10.4));
             }
         });
         ui.add_space(8.0);
@@ -2680,7 +2680,7 @@ impl StudioApp {
                 arch_box(ui, "STATIC TOOLS", "static-disasm · diff-verify · parser", C_GREEN, 150.0);
                 arch_box(ui, "DYNAMIC INSTRUMENTATION", "Frida bridge · verified (10/10)", C_BLUE, 170.0);
                 arch_box(ui, "GUI AUTOMATION", "UIA tree / input · pending guest", C_TEAL, 170.0);
-                arch_box(ui, "RENDER CAPTURE", "WARP · D3D11/D2D hooks · pending", C_PURPLE, 180.0);
+                arch_box(ui, "RENDER CAPTURE", "L0/L1 verified · L2/L3 trace partial", C_PURPLE, 180.0);
             });
             ui.vertical_centered(|ui| { ui.label(RichText::new("↓").color(C_DIM).size(13.4)); });
             egui::Frame::none().fill(Color32::from_rgb(13, 24, 41)).stroke(Stroke::new(1.2_f32, Color32::from_rgb(44, 82, 128))).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(11.0)).show(ui, |ui| {
@@ -2848,7 +2848,7 @@ WORKSPACE
 • Workbench — multi-pane entity tree, code/hex/strings viewer, inspector and graph.
 • Behavior Graph — causal map of entities and static relations.
 • Agent Pipeline — explicit state machine + Planner / Static Analyst / Independent Reviewer / Spec Writer on the local llama.cpp server.
-• Render Graph — L0 DWM GDI + L1 DXGI Desktop Duplication frames; L2/L3 pipeline hooks remain planned.
+• Render Graph — L0 DWM GDI + L1 DXGI Desktop Duplication frames; L2 D3D11 and L3 D2D pipeline traces = pipeline-partial (host Frida).
 • Evidence / ER — stable-ID projection of Analysis IR.
 • Tool Packs — plugin isolation diagram + manifest/license validation.
 • Runtime / Broker — layered Execution Broker and live probes.
