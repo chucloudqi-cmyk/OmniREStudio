@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "probe": "virtio-serial",
+  "status": "blocked_guest_driver_or_device_path",
+  "exitCode": 1,
+  "durationMs": 125048,
+  "transportRequested": "virtio-serial",
+  "qemuDevices": [
+    "virtio-serial-pci",
+    "virtserialport,name=omni-runtime"
+  ],
+  "expectedWindowsDevicePath": "\\\\.\\Global\\omni-runtime",
+  "errorSummary": "GUEST RUNTIME SELFTEST FAIL: launch runtime agent on virtio-serial: runtime agent pid 4348 exited shortly after launch (device/driver unavailable or startup failure)",
+  "stderrTail": "GUEST RUNTIME SELFTEST FAIL: launch runtime agent on virtio-serial: runtime agent pid 4348 exited shortly after launch (device/driver unavailable or startup failure)\nqemu log tail: D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\qemu\\qemu-system-x86_64.exe: -accel whpx,kernel-irqchip=off: warning: WHPX: Failed to get performance monitoring features, hr=80370300 | D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\qemu\\qemu-system-x86_64.exe: warning: host doesn't support requested feature: CPUID[eax=80000001h].ECX.svm [bit 2] | D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\qemu\\qemu-system-x86_64.exe: WHPX: Failed to set register 00002095, hr=80370309\n",
+  "report": null,
+  "residualQemuPids": [],
+  "residualFridaPids": [],
+  "limitations": [
+    "The local Windows qcow2 did not accept the virtio-serial runtime port on \\\\.\\Global\\omni-runtime during this probe; virtio-serial guest driver/device-path provisioning (vioserial) remains required before bulk payload tests.",
+    "COM2 fallback remains the live-verified transport; full 16 MiB single-frame payload is not run over COM2."
+  ],
+  "finishedAt": "2026-12-23T15:01:20Z"
+}

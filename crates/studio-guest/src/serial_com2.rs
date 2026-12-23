@@ -67,13 +67,23 @@ pub mod win {
     /// # Safety
     /// `handle` must be a valid open Win32 communication handle for the duration of the call.
     pub unsafe fn apply_com2_config(handle: isize) -> Result<(), String> {
+        apply_com2_config_with_baud(handle, COM2_BAUD_RATE)
+    }
+
+    /// Same COM2 profile with a caller-selected DCB baud rate (QEMU 16550 is virtual; this lets
+    /// diagnostics test whether the guest driver's baud pacing affects throughput).
+    ///
+    /// # Safety
+    /// `handle` must be a valid open Win32 communication handle for the duration of the call.
+    pub unsafe fn apply_com2_config_with_baud(handle: isize, baud_rate: u32) -> Result<(), String> {
+        if baud_rate == 0 { return Err("COM2 baud rate must be > 0".to_string()); }
         let h = handle as HANDLE;
         if SetupComm(h, COM2_QUEUE_BYTES, COM2_QUEUE_BYTES) == 0 {
             return Err(format!("SetupComm(COM2) failed: win32 error {}", GetLastError()));
         }
         let dcb = DCB {
             DCBlength: std::mem::size_of::<DCB>() as u32,
-            BaudRate: COM2_BAUD_RATE,
+            BaudRate: baud_rate,
             _bitfield: com2_dcb_bitfield(),
             wReserved: 0,
             XonLim: 0,
@@ -154,6 +164,10 @@ pub mod win_stream {
 
     impl ComPortStream {
         pub fn open(path: &str) -> io::Result<Self> {
+            Self::open_with_baud(path, super::COM2_BAUD_RATE)
+        }
+
+        pub fn open_with_baud(path: &str, baud_rate: u32) -> io::Result<Self> {
             let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
             let handle = unsafe {
                 CreateFileW(
@@ -171,9 +185,30 @@ pub mod win_stream {
             }
             // SAFETY: handle was just opened successfully and remains owned by this function until
             // wrapped in ComPortStream (or closed on the error path below).
-            if let Err(e) = unsafe { super::win::apply_com2_config(handle as isize) } {
+            if let Err(e) = unsafe { super::win::apply_com2_config_with_baud(handle as isize, baud_rate) } {
                 unsafe { CloseHandle(handle); }
                 return Err(io::Error::other(e));
+            }
+            Ok(Self { handle })
+        }
+
+        /// Open a device path without applying the COM2 DCB profile (used for virtio-serial
+        /// Windows devices such as `\\.\Global\omni-runtime`).
+        pub fn open_raw(path: &str) -> io::Result<Self> {
+            let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+            let handle = unsafe {
+                CreateFileW(
+                    wide.as_ptr(),
+                    GENERIC_READ | GENERIC_WRITE,
+                    0,
+                    std::ptr::null(),
+                    OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL,
+                    0,
+                )
+            };
+            if handle == INVALID_HANDLE_VALUE {
+                return Err(io::Error::last_os_error());
             }
             Ok(Self { handle })
         }

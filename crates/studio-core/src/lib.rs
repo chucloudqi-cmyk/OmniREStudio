@@ -13,6 +13,7 @@ pub mod analysis;
 pub mod guest_runner;
 pub mod host_exec;
 pub mod runtime_bridge;
+pub mod ws7_evidence;
 pub mod knowledge;
 pub mod testrun;
 pub mod dossier;

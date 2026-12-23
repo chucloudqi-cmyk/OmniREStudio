@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "transport": "com2-fallback",
+  "status": "confirmed",
+  "freshSnapshot": true,
+  "tokenPersisted": false,
+  "payloadDiskEntries": [
+    "OMNI-GUEST-AGENT.EXE"
+  ],
+  "cases": [
+    {
+      "name": "continuous_session_reuse",
+      "status": "passed",
+      "detail": "24 sequential hello/ping/echo requests on one connection; max latency 420 ms; abrupt host close without runtime.shutdown",
+      "durationMs": 2609
+    },
+    {
+      "name": "chunked_echo_64k_integrity",
+      "status": "passed",
+      "detail": "64 KiB chunked echo (per-chunk ACK backpressure) integrity sha256 matched in 4187 ms",
+      "durationMs": 4997
+    },
+    {
+      "name": "disconnect_reconnect_without_shutdown",
+      "status": "passed",
+      "detail": "fresh host chardev connection after abrupt close: hello + ping OK; runtime agent alive",
+      "durationMs": 1533
+    },
+    {
+      "name": "half_frame_timeout_reconnect",
+      "status": "passed",
+      "detail": "partial frame (8 bytes of declared 200) dropped by host; after 2400 ms idle reset a new session hello/ping succeeded",
+      "durationMs": 3677
+    },
+    {
+      "name": "oversized_16mib_frame_rejected",
+      "status": "passed",
+      "detail": "length prefix 16777217 rejected from 4 header bytes alone (MAX_FRAME_BYTES=16777216); agent exited; relaunched pid 3188 and hello/ping succeeded",
+      "durationMs": 11254
+    },
+    {
+      "name": "timeout_cancel_and_reconnect",
+      "status": "passed",
+      "detail": "1 ms timeout observed in 264 ms; host client closed; new session hello/ping succeeded (guest_relaunched=false)",
+      "durationMs": 3339
+    },
+    {
+      "name": "guest_agent_killed_and_relaunched",
+      "status": "passed",
+      "detail": "killed guest runtime agent pid 3188; host failure observed in 1503 ms; relaunched pid 2904; hello/ping succeeded",
+      "durationMs": 17464
+    },
+    {
+      "name": "qemu_unexpected_exit",
+      "status": "passed",
+      "detail": "QEMU pid 22164 terminated externally; host client observed error in 0 ms (runtime write error: An existing connection was forcibly closed by the remote host. (os error 10054))",
+      "durationMs": 2145
+    },
+    {
+      "name": "residual_process_cleanup",
+      "status": "passed",
+      "detail": "qemu-system-x86_64.exe=0, frida-server.exe=0",
+      "durationMs": 0
+    }
+  ],
+  "residualQemuProcesses": 0,
+  "residualFridaProcesses": 0,
+  "durationMs": 134178,
+  "events": [
+    "fault matrix start: transport=com2 fresh-snapshot; payload disk only contains omni-guest-agent.exe",
+    "guest boot ready; host runtime chardev listener 127.0.0.1:63328",
+    "initial runtime agent pid=4156 (COM1 baseline pids=[4140])",
+    "fault matrix runtime agent pid=4156"
+  ],
+  "limitations": [
+    "Oversized-frame case sends only the 4-byte length prefix >16 MiB; the server rejects from the prefix and never allocates payload",
+    "Full 16 MiB payload transfer is not exercised over COM2 due to emulated 16550 throughput; use virtio-serial primary for large payloads",
+    "COM2 host/guest streams use bounded synchronous I/O in this slice; overlapped CancelIoEx remains follow-up",
+    "Runtime channel exposes only hello/ping/echo/heartbeat/shutdown; Frida tunnel/spawn/attach is not yet wired"
+  ],
+  "finishedAt": "2026-12-23T14:39:55Z"
+}

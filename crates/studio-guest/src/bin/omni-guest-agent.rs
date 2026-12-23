@@ -46,17 +46,33 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let stdio_mode = args.iter().any(|a| a == "--stdio");
     let runtime_server = args.iter().any(|a| a == "--runtime-server");
+    let runtime_virtio = args.iter().any(|a| a == "--virtio");
+    let runtime_baud = args
+        .iter()
+        .position(|a| a == "--baud")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|v| v.parse::<u32>().ok())
+        .or_else(|| std::env::var("OMNI_GUEST_RUNTIME_BAUD").ok().and_then(|v| v.parse::<u32>().ok()))
+        .unwrap_or(studio_guest::serial_com2::COM2_BAUD_RATE);
     #[cfg(target_os = "windows")]
     {
         if runtime_server {
-            let path = args
+            let explicit_path = args
                 .iter()
                 .position(|a| a == "--runtime-com")
                 .and_then(|i| args.get(i + 1))
                 .cloned()
-                .or_else(|| std::env::var("OMNI_GUEST_RUNTIME_COM").ok())
-                .unwrap_or_else(|| "\\\\.\\COM2".to_string());
-            match studio_guest::serial_com2::win_stream::ComPortStream::open(&path) {
+                .or_else(|| std::env::var("OMNI_GUEST_RUNTIME_COM").ok());
+            let path = explicit_path.clone().unwrap_or_else(|| {
+                if runtime_virtio { "\\\\.\\Global\\omni-runtime".to_string() } else { "\\\\.\\COM2".to_string() }
+            });
+            let open_result = if runtime_virtio {
+                // virtio-serial Windows port: \\.\Global\<port name> (no DCB baud profile).
+                studio_guest::serial_com2::win_stream::ComPortStream::open_raw(&path)
+            } else {
+                studio_guest::serial_com2::win_stream::ComPortStream::open_with_baud(&path, runtime_baud)
+            };
+            match open_result {
                 Ok(stream) => match studio_guest::runtime_server::serve_runtime_connection(stream) {
                     Ok(()) => return,
                     Err(e) => {
@@ -65,7 +81,7 @@ fn main() {
                     }
                 },
                 Err(e) => {
-                    eprintln!("omni-guest-agent: cannot open/configure runtime COM {}: {}", path, e);
+                    eprintln!("omni-guest-agent: cannot open runtime device {}: {}", path, e);
                     std::process::exit(2);
                 }
             }
@@ -84,7 +100,7 @@ fn main() {
     }
     let _ = stdio_mode;
     #[cfg(not(target_os = "windows"))]
-    let _ = runtime_server;
+    let _ = (runtime_server, runtime_virtio, runtime_baud);
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
     let _ = studio_guest::run_agent(stdin.lock(), stdout.lock());

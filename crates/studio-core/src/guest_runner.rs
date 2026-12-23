@@ -79,8 +79,8 @@ fn qemu_resource_args(vcpu: u32, memory_mb: u64) -> Vec<String> {
     vec!["-m".into(), memory_mb.to_string(), "-smp".into(), vcpu.to_string()]
 }
 
-/// WS8 runtime channel transport preference. Both modes use a loopback-only QEMU chardev socket
-/// (`server=on,wait=off`); no SLIRP/hostfwd network device is involved.
+/// WS8 runtime channel transport preference. Both modes use a loopback-only QEMU chardev that
+/// connects (and reconnects) to a host-owned listener; no SLIRP/hostfwd network device is involved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuntimeChannelMode {
     /// Preferred primary path: virtio-serial port named `omni-runtime`.
@@ -92,7 +92,7 @@ pub enum RuntimeChannelMode {
 /// Build QEMU arguments for the WS8 runtime channel. The host connects to the chardev TCP port
 /// with `RuntimeClient`; guest-side COM2 opens `\\.\COM2` with the bounded `serial_com2` profile.
 pub fn qemu_runtime_channel_args(mode: RuntimeChannelMode, chardev_port: u16) -> Vec<String> {
-    let chardev = format!("socket,id=omni_rt,host=127.0.0.1,port={},server=on,wait=off", chardev_port);
+    let chardev = format!("socket,id=omni_rt,host=127.0.0.1,port={},reconnect-ms=500", chardev_port);
     let mut args = vec!["-chardev".to_string(), chardev];
     match mode {
         RuntimeChannelMode::VirtioSerial => {
@@ -464,8 +464,9 @@ pub struct GuestSession {
     next_id: u64,
     pub serial_port: u16,
     pub qmp_port: u16,
-    /// Host loopback port of the WS8 runtime chardev when started with a runtime channel.
+    /// Host loopback port of the WS8 runtime chardev listener when started with a runtime channel.
     pub runtime_port: Option<u16>,
+    runtime_listener: Option<TcpListener>,
     pub boot_log: Vec<String>,
     pub qemu_log: PathBuf,
     runtime_deadline: Option<Instant>,
@@ -519,8 +520,37 @@ impl GuestSession {
                 Err(e) => return Err(format!("serial read before ready: {}", e)),
             }
         }
-        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, runtime_port: None, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, runtime_port: None, runtime_listener: None, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
     }
+    /// Accept the QEMU runtime chardev connection (initial or after QEMU reconnects following a
+    /// host-side disconnect). The listener is loopback-only and non-blocking internally.
+    pub fn accept_runtime_connection(&self, timeout: Duration) -> Result<TcpStream, String> {
+        let listener = self.runtime_listener.as_ref().ok_or_else(|| "runtime chardev listener was not configured for this session".to_string())?;
+        let deadline = Instant::now() + timeout;
+        loop {
+            match listener.accept() {
+                Ok((stream, _addr)) => {
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_nodelay(true);
+                    return Ok(stream);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    if Instant::now() >= deadline {
+                        return Err(format!("timed out after {} ms waiting for QEMU runtime chardev connection", timeout.as_millis()));
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                Err(e) => return Err(format!("accept runtime chardev connection: {}", e)),
+            }
+        }
+    }
+
+    /// PID of the spawned QEMU process, when still owned by this session. Used by live fault
+    /// injection to simulate an unexpected QEMU exit.
+    pub fn qemu_pid(&self) -> Option<u32> {
+        self.child.child.as_ref().map(|c| c.id())
+    }
+
     pub fn request(&mut self, op: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
         let id = self.next_id; self.next_id += 1;
         let req = GuestRequest { id, op: op.to_string(), args };
@@ -706,12 +736,16 @@ impl GuestSession {
             .arg("-boot").arg("c")
             .arg("-serial").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", serial_port))
             .arg("-qmp").arg(format!("tcp:127.0.0.1:{},server=on,wait=off", qmp_port));
-        let runtime_port = if let Some(mode) = runtime_channel {
-            let port = free_port()?;
+        let (runtime_port, runtime_listener) = if let Some(mode) = runtime_channel {
+            // Host owns the loopback listener; QEMU's chardev is a TCP client with reconnect-ms so
+            // host transport drops/reconnects (and fault injection) do not permanently kill the chardev.
+            let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| format!("bind runtime chardev listener: {}", e))?;
+            let port = listener.local_addr().map_err(|e| format!("runtime listener local_addr: {}", e))?.port();
+            listener.set_nonblocking(true).map_err(|e| format!("runtime listener nonblocking: {}", e))?;
             for arg in qemu_runtime_channel_args(mode, port) { cmd.arg(arg); }
-            Some(port)
+            (Some(port), Some(listener))
         } else {
-            None
+            (None, None)
         };
         if let Some(hp) = frida_hostfwd {
             // Isolated user-mode SLIRP with restrict=on: no guest internet access; only loopback hostfwd to guest frida-server.
@@ -759,7 +793,7 @@ impl GuestSession {
                 Err(e) => return Err(format!("serial read before ready: {}", e)),
             }
         }
-        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, runtime_port, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, runtime_port, runtime_listener, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
     }
 
     pub fn start_image(image: &Path, snapshot_disk: Option<&Path>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
@@ -1452,6 +1486,7 @@ mod hardening_tests {
             serial_port: 0,
             qmp_port: 0,
             runtime_port: None,
+            runtime_listener: None,
             boot_log: Vec::new(),
             qemu_log: PathBuf::new(),
             runtime_deadline: None,
@@ -1609,13 +1644,13 @@ mod hardening_tests {
     #[test]
     fn runtime_channel_args_are_loopback_only_and_support_virtio_and_com2() {
         let virtio = qemu_runtime_channel_args(RuntimeChannelMode::VirtioSerial, 41234);
-        assert!(virtio.iter().any(|a| a.contains("socket,id=omni_rt,host=127.0.0.1,port=41234,server=on,wait=off")));
+        assert!(virtio.iter().any(|a| a.contains("socket,id=omni_rt,host=127.0.0.1,port=41234,reconnect-ms=500")));
         assert!(virtio.windows(2).any(|w| w[0] == "-device" && w[1] == "virtio-serial-pci"));
         assert!(virtio.windows(2).any(|w| w[0] == "-device" && w[1] == "virtserialport,chardev=omni_rt,name=omni-runtime"));
         assert!(!virtio.iter().any(|a| a.contains("hostfwd") || a == "-nic" || a.contains("user,")));
 
         let com2 = qemu_runtime_channel_args(RuntimeChannelMode::Com2, 41235);
-        assert!(com2.iter().any(|a| a.contains("socket,id=omni_rt,host=127.0.0.1,port=41235,server=on,wait=off")));
+        assert!(com2.iter().any(|a| a.contains("socket,id=omni_rt,host=127.0.0.1,port=41235,reconnect-ms=500")));
         assert!(com2.windows(2).any(|w| w[0] == "-serial" && w[1] == "chardev:omni_rt"));
         assert!(!com2.iter().any(|a| a.contains("hostfwd") || a == "-nic" || a.contains("user,")));
         assert!(!com2.iter().any(|a| a.contains("virtio-serial-pci")));

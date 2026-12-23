@@ -10,7 +10,7 @@ use studio_core::analysis::{add_model_review, analyze_target, AnalysisRequest, A
 use studio_core::broker::{probe_qemu, ActionConstraints, ActionEnvelope, ExecutionBroker, SandboxProfile, TargetRef};
 use studio_core::ir::AnalysisIR;
 use studio_core::guest_runner::{find_linux_guest_assets, find_qemu_binary, find_windows_guest_image, run_guest_capability, run_guest_image_probe, run_linux_guest_selftest, run_minimal_sample_loop, RuntimeChannelMode, SampleLoopReport};
-use studio_core::runtime_bridge::run_guest_runtime_selftest;
+use studio_core::runtime_bridge::{run_guest_runtime_fault_matrix, run_guest_runtime_selftest};
 use studio_core::model::LlamaCppGateway;
 use studio_core::testrun::run_static_test_suite;
 use studio_core::dossier::run_static_dossier;
@@ -54,7 +54,8 @@ fn require_unsafe_host_exec_opt_in(args: &[String], command: &str) {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 COM2 runtime transport live selftest (no SLIRP/hostfwd)\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--virtio] [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 runtime transport live selftest (COM2 fallback default; --virtio probes Windows virtio-serial port omni-runtime)
+  OmniREStudio --guest-runtime-faults [image.qcow2] --agent-exe <omni-guest-agent.exe> [--accel whpx|tcg] [--memory-mb 4096] [--json]  M1 WS8 COM2 live fault-injection matrix (reuse/reconnect/half-frame/oversize/timeout/agent-kill/QEMU-exit)\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -826,6 +827,32 @@ fn main() {
         }
         return;
     }
+    if args.iter().any(|a| a == "--guest-runtime-faults") {
+        let json = args.iter().any(|a| a == "--json");
+        let explicit = args.iter().position(|a| a == "--guest-runtime-faults").and_then(|i| args.get(i + 1)).filter(|a| !a.starts_with("--")).map(PathBuf::from);
+        let image = explicit.or_else(find_windows_guest_image);
+        let Some(image) = image else { eprintln!("guest image not found (set OMNI_QEMU_IMAGE or pass image.qcow2)"); std::process::exit(2); };
+        let agent_exe = arg_value(&args, "--agent-exe").map(PathBuf::from).or_else(|| env::var("OMNI_GUEST_AGENT_EXE").ok().map(PathBuf::from));
+        let Some(agent_exe) = agent_exe else { eprintln!("--guest-runtime-faults requires --agent-exe <omni-guest-agent.exe> or OMNI_GUEST_AGENT_EXE"); std::process::exit(2); };
+        let probe = probe_qemu();
+        let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
+        let memory_mb = arg_value(&args, "--memory-mb").and_then(|s| s.parse::<u64>().ok()).unwrap_or(4096);
+        let boot_timeout_s = arg_value(&args, "--boot-timeout").and_then(|s| s.parse::<u64>().ok()).unwrap_or(180);
+        let work_dir = data_dir.join("guest-runtime-faults");
+        match run_guest_runtime_fault_matrix(&image, &agent_exe, &work_dir, &accel, memory_mb, Duration::from_secs(boot_timeout_s)) {
+            Ok(rep) => {
+                if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                else {
+                    println!("OmniRE Studio WS8 COM2 fault matrix: status={} fresh_snapshot={} token_persisted={} residual_qemu={} residual_frida={}", rep.status, rep.fresh_snapshot, rep.token_persisted, rep.residual_qemu_processes, rep.residual_frida_processes);
+                    for c in &rep.cases { println!("  [{}] {} ({} ms) — {}", c.status, c.name, c.duration_ms, c.detail); }
+                    println!("report={}", work_dir.join("runtime-fault-matrix-report.json").display());
+                }
+                if rep.status != "confirmed" { std::process::exit(1); }
+            }
+            Err(e) => { eprintln!("GUEST RUNTIME FAULT MATRIX FAIL: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
     if args.iter().any(|a| a == "--guest-runtime-selftest") {
         let json = args.iter().any(|a| a == "--json");
         let explicit = args.iter().position(|a| a == "--guest-runtime-selftest").and_then(|i| args.get(i + 1)).filter(|a| !a.starts_with("--")).map(PathBuf::from);
@@ -838,14 +865,16 @@ fn main() {
         let memory_mb = arg_value(&args, "--memory-mb").and_then(|s| s.parse::<u64>().ok()).unwrap_or(4096);
         let echo_bytes = arg_value(&args, "--echo-bytes").and_then(|s| s.parse::<usize>().ok()).unwrap_or(65536);
         let boot_timeout_s = arg_value(&args, "--boot-timeout").and_then(|s| s.parse::<u64>().ok()).unwrap_or(180);
+        let mode = if args.iter().any(|a| a == "--virtio") { RuntimeChannelMode::VirtioSerial } else { RuntimeChannelMode::Com2 };
         let work_dir = data_dir.join("guest-runtime-selftest");
-        match run_guest_runtime_selftest(&image, &agent_exe, RuntimeChannelMode::Com2, &work_dir, &accel, memory_mb, Duration::from_secs(boot_timeout_s), echo_bytes) {
+        match run_guest_runtime_selftest(&image, &agent_exe, mode, &work_dir, &accel, memory_mb, Duration::from_secs(boot_timeout_s), echo_bytes) {
             Ok(rep) => {
                 if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
                 else {
                     println!("OmniRE Studio WS8 runtime selftest: transport={} status={}", rep.transport, rep.status);
                     for ev in &rep.events { println!("  - {}", ev); }
-                    println!("hello_protocol={} ping={} echo_bytes={} echo_ok={} ({} ms) heartbeat={} shutdown={}", rep.hello_protocol_version, rep.ping_ok, rep.echo_bytes, rep.echo_ok, rep.echo_duration_ms, rep.heartbeat_ok, rep.shutdown_ok);
+                    println!("hello_protocol={} ping={} echo_bytes={} echo_mode={} echo_ok={} ({} ms) heartbeat={} shutdown={}", rep.hello_protocol_version, rep.ping_ok, rep.echo_bytes, rep.echo_mode, rep.echo_ok, rep.echo_duration_ms, rep.heartbeat_ok, rep.shutdown_ok);
+                    println!("fresh_snapshot={} token_persisted={} payload_disk_entries={:?} residual_qemu={} residual_frida={}", rep.fresh_snapshot, rep.token_persisted, rep.payload_disk_entries, rep.residual_qemu_processes, rep.residual_frida_processes);
                     println!("report={}", work_dir.join("runtime-selftest-report.json").display());
                 }
             }
