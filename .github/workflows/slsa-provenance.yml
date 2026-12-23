@@ -1,0 +1,58 @@
+name: slsa-provenance
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-attest:
+    name: Build and attest Windows release binaries
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --release -p studio-app -p uia-test-app -p render-test-app -p behavior-test-app
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          foreach ($bin in @('OmniREStudio.exe','uia-test-app.exe','render-test-app-d3d11.exe','render-test-app-d2d.exe','behavior-test-app.exe')) {
+            Copy-Item "target/release/$bin" "release-artifacts/$bin"
+          }
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lines = foreach ($f in Get-ChildItem release-artifacts/*.exe | Sort-Object Name) {
+            $h = (Get-FileHash -Algorithm SHA256 $f.FullName).Hash
+            "$h  $($f.Name)"
+          }
+          Set-Content -Path release-artifacts/SHA256SUMS.txt -Value $lines -Encoding ascii
+          Get-Content release-artifacts/SHA256SUMS.txt
+
+      - name: Generate SLSA build provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'release-artifacts/*'
+
+      - name: Upload attested binaries (workflow artifact; not release assets)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-binaries-slsa-provenance
+          path: release-artifacts/*
+          if-no-files-found: error
