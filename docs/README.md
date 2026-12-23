@@ -22,6 +22,7 @@
 - [Release notes v2.0.0-rc](releases/v2.0.0-rc.md)
 - [P1/P2 Hardening Audit Fixes](22-hardening-audit-fixes.md)
 - [Supply-Chain & OpenSSF Scorecard Baseline](23-supply-chain-baseline.md)
+- [v3.0 Roadmap](24-v3.0-roadmap.md)
 
 Repository README: [../README.md](../README.md)
 

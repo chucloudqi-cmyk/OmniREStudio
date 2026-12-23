@@ -112,6 +112,8 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for QEMU 11.2.0, llama.cpp 
 
 See [docs/12-v2-roadmap.md](docs/12-v2-roadmap.md) for Frida automation, WS2 render capture (L1 + L2/L3 `pipeline-partial`), real UI Automation, WS4 behavior spec/clean-room differential, WS5 model router/Ghidra headless adapter and release trust engineering.
 
+v3.0 direction (WS8 transport, WS7 render pixel/QPC evidence, WS10 lightweight case workbench, WS9 behavior evidence): see [docs/24-v3.0-roadmap.md](docs/24-v3.0-roadmap.md).
+
 ## Launch playbook
 
 See [docs/github-launch-kit.md](docs/github-launch-kit.md) for community-specific hooks and the one-community-per-day iteration plan.

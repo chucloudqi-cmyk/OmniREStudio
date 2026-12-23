@@ -7,6 +7,9 @@ mod uia;
 #[cfg(windows)]
 #[path = "desktop_capture.rs"]
 mod desktop_capture;
+pub mod runtime_wire;
+pub mod serial_com2;
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

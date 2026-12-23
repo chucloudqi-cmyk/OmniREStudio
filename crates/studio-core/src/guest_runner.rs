@@ -88,12 +88,167 @@ fn enforce_disk_limit(path: &Path, limit_bytes: u64, label: &str) -> Result<(), 
     Ok(())
 }
 
+
+#[cfg(windows)]
+mod win_job {
+    //! Minimal Win32 Job Object wrapper (KILL_ON_JOB_CLOSE) so QEMU is reaped by the kernel even
+    //! if the host process crashes, is Ctrl+C'd, or unwinds without running ChildGuard::drop.
+
+    use std::ffi::c_void;
+    use std::os::windows::io::AsRawHandle;
+    use std::process::Child;
+
+    type Handle = *mut c_void;
+    const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+    const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS: i32 = 9;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct JobObjectBasicLimitInformation {
+        per_process_user_time_limit: i64,
+        per_job_user_time_limit: i64,
+        limit_flags: u32,
+        minimum_working_set_size: usize,
+        maximum_working_set_size: usize,
+        active_process_limit: u32,
+        affinity: usize,
+        priority_class: u32,
+        scheduling_class: u32,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct IoCounters {
+        read_operation_count: u64,
+        write_operation_count: u64,
+        other_operation_count: u64,
+        read_transfer_count: u64,
+        write_transfer_count: u64,
+        other_transfer_count: u64,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct JobObjectExtendedLimitInformation {
+        basic_limit_information: JobObjectBasicLimitInformation,
+        io_info: IoCounters,
+        process_memory_limit: usize,
+        job_memory_limit: usize,
+        peak_process_memory_used: usize,
+        peak_job_memory_used: usize,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateJobObjectW(lp_job_attributes: *mut c_void, lp_name: *const u16) -> Handle;
+        fn SetInformationJobObject(h_job: Handle, job_object_information_class: i32, lp_job_object_information: *const c_void, cb_job_object_information: u32) -> i32;
+        fn AssignProcessToJobObject(h_job: Handle, h_process: Handle) -> i32;
+        fn CloseHandle(h_object: Handle) -> i32;
+        fn GetLastError() -> u32;
+    }
+
+    pub(super) struct WinJobObject {
+        handle: Handle,
+    }
+
+    impl WinJobObject {
+        pub(super) fn create_kill_on_close() -> Result<Self, String> {
+            let handle = unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) };
+            if handle.is_null() {
+                return Err(format!("CreateJobObjectW failed: win32 error {}", unsafe { GetLastError() }));
+            }
+            let job = Self { handle };
+            let info = JobObjectExtendedLimitInformation {
+                basic_limit_information: JobObjectBasicLimitInformation {
+                    per_process_user_time_limit: 0,
+                    per_job_user_time_limit: 0,
+                    limit_flags: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                    minimum_working_set_size: 0,
+                    maximum_working_set_size: 0,
+                    active_process_limit: 0,
+                    affinity: 0,
+                    priority_class: 0,
+                    scheduling_class: 0,
+                },
+                io_info: IoCounters {
+                    read_operation_count: 0,
+                    write_operation_count: 0,
+                    other_operation_count: 0,
+                    read_transfer_count: 0,
+                    write_transfer_count: 0,
+                    other_transfer_count: 0,
+                },
+                process_memory_limit: 0,
+                job_memory_limit: 0,
+                peak_process_memory_used: 0,
+                peak_job_memory_used: 0,
+            };
+            let ok = unsafe {
+                SetInformationJobObject(
+                    job.handle,
+                    JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
+                    &info as *const JobObjectExtendedLimitInformation as *const c_void,
+                    std::mem::size_of::<JobObjectExtendedLimitInformation>() as u32,
+                )
+            };
+            if ok == 0 {
+                let err = unsafe { GetLastError() };
+                return Err(format!("SetInformationJobObject(KILL_ON_JOB_CLOSE) failed: win32 error {}", err));
+            }
+            Ok(job)
+        }
+
+        pub(super) fn assign(&self, child: &Child) -> Result<(), String> {
+            let process = child.as_raw_handle() as Handle;
+            let ok = unsafe { AssignProcessToJobObject(self.handle, process) };
+            if ok == 0 {
+                return Err(format!("AssignProcessToJobObject failed: win32 error {}", unsafe { GetLastError() }));
+            }
+            Ok(())
+        }
+
+        pub(super) fn close(&mut self) {
+            if !self.handle.is_null() {
+                unsafe { CloseHandle(self.handle); }
+                self.handle = std::ptr::null_mut();
+            }
+        }
+    }
+
+    impl Drop for WinJobObject {
+        fn drop(&mut self) {
+            self.close();
+        }
+    }
+}
+
+
 /// Owns a spawned QEMU child process and guarantees kill + wait on every early return or panic unwind.
-struct ChildGuard { child: Option<Child> }
+/// On Windows the child is additionally assigned to a Job Object with KILL_ON_JOB_CLOSE so a host
+/// crash/Ctrl+C still causes the kernel to terminate QEMU (and any descendants).
+struct ChildGuard {
+    child: Option<Child>,
+    /// Held open for the guard lifetime; closing the handle (including on host crash) triggers
+    /// JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE for QEMU and its descendants.
+    #[cfg(windows)]
+    _job: Option<win_job::WinJobObject>,
+}
 
 impl ChildGuard {
-    fn new(child: Child) -> Self { Self { child: Some(child) } }
+    fn new(child: Child) -> Self {
+        #[cfg(windows)]
+        let job = match win_job::WinJobObject::create_kill_on_close() {
+            Ok(job) => match job.assign(&child) {
+                Ok(()) => Some(job),
+                Err(e) => { eprintln!("[hardening] QEMU Job Object assignment unavailable: {}", e); None }
+            },
+            Err(e) => { eprintln!("[hardening] QEMU Job Object unavailable: {}", e); None }
+        };
+        Self { child: Some(child), #[cfg(windows)] _job: job }
+    }
     fn is_active(&self) -> bool { self.child.is_some() }
+    #[cfg(all(test, windows))]
+    fn job_assigned(&self) -> bool { self._job.is_some() }
     fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
         let Some(child) = self.child.as_mut() else { return Ok(None); };
         match child.try_wait() {
@@ -1290,5 +1445,121 @@ mod hardening_tests {
         let err = append_guest_frame_bytes(&mut acc, b"56789", 8).unwrap_err();
         assert!(err.contains("MAX_FRAME_BYTES"), "{}", err);
         assert!(acc.is_empty(), "oversized frame must clear accumulated buffer");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn child_guard_assigns_qemu_child_to_kill_on_close_job() {
+        let child = spawn_sleeper();
+        let pid = child.id();
+        let guard = ChildGuard::new(child);
+        assert!(guard.job_assigned(), "ChildGuard must assign Windows child to KILL_ON_JOB_CLOSE job (pid {})", pid);
+        drop(guard);
+        assert!(!pid_alive(pid), "child {} should be gone after guard drop", pid);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn job_object_kill_on_close_terminates_assigned_process() {
+        let mut child = spawn_sleeper();
+        let pid = child.id();
+        assert!(pid_alive(pid));
+        let mut job = win_job::WinJobObject::create_kill_on_close().expect("create Job Object");
+        job.assign(&child).expect("assign sleeper to Job Object");
+        // Close the last Job handle without calling ChildGuard: KILL_ON_JOB_CLOSE must terminate it.
+        job.close();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut reaped = false;
+        while Instant::now() < deadline {
+            match child.try_wait() {
+                Ok(Some(_)) => { reaped = true; break; }
+                Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+                Err(_) => break,
+            }
+        }
+        if !reaped {
+            let _ = child.kill();
+        }
+        let _ = child.wait();
+        if !reaped {
+            panic!("sleeper {} survived Job Object KILL_ON_JOB_CLOSE", pid);
+        }
+        assert!(!pid_alive(pid), "sleeper {} still listed after job close", pid);
+    }
+
+    /// Helper executed only in a child test process spawned by the host-crash test below.
+    /// It creates a Job Object with KILL_ON_JOB_CLOSE, assigns a long-lived sleeper, writes the
+    /// sleeper PID to a rendezvous file, then sleeps until the parent abruptly kills this process.
+    #[cfg(windows)]
+    #[test]
+    #[allow(clippy::zombie_processes)] // sleeper is intentionally kept alive while the parent kills this helper host
+    fn job_helper_child_host_crash() {
+        if std::env::var("OMNI_JOB_HELPER_CHILD").ok().as_deref() != Some("1") {
+            return;
+        }
+        let pid_file = std::env::var("OMNI_JOB_HELPER_PIDFILE").expect("OMNI_JOB_HELPER_PIDFILE");
+        let child = spawn_sleeper();
+        let job = win_job::WinJobObject::create_kill_on_close().expect("helper create job");
+        job.assign(&child).expect("helper assign child");
+        let tmp = format!("{}.tmp", pid_file);
+        fs::write(&tmp, child.id().to_string()).expect("helper write pid file");
+        fs::rename(&tmp, &pid_file).expect("helper publish pid file");
+        // Keep the job and child handles alive until the parent terminates this helper process.
+        loop {
+            std::thread::sleep(Duration::from_millis(500));
+            std::hint::black_box((&job, &child));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn job_object_reaps_child_when_host_process_is_abruptly_killed() {
+        let exe = std::env::current_exe().expect("current test exe");
+        let dir = std::env::temp_dir().join(format!("omni-job-host-crash-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp dir");
+        let pid_file = dir.join("grandchild.pid");
+        let mut helper = Command::new(&exe)
+            .arg("job_helper_child_host_crash")
+            .arg("--nocapture")
+            .env("OMNI_JOB_HELPER_CHILD", "1")
+            .env("OMNI_JOB_HELPER_PIDFILE", &pid_file)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn helper test process");
+        let write_deadline = Instant::now() + Duration::from_secs(10);
+        let mut grandchild_pid: Option<u32> = None;
+        while Instant::now() < write_deadline {
+            if let Ok(text) = fs::read_to_string(&pid_file) {
+                if let Ok(pid) = text.trim().parse::<u32>() {
+                    grandchild_pid = Some(pid);
+                    break;
+                }
+            }
+            if let Ok(Some(status)) = helper.try_wait() {
+                panic!("helper exited before publishing grandchild pid: {:?}", status);
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let pid = grandchild_pid.expect("helper did not publish grandchild pid");
+        assert!(pid_alive(pid), "grandchild {} should be alive before helper crash", pid);
+
+        // Abruptly terminate the helper (TerminateProcess): no Rust Drop, no ChildGuard cleanup.
+        helper.kill().expect("terminate helper process");
+        let _ = helper.wait();
+
+        // The kernel closes the helper's Job handle -> KILL_ON_JOB_CLOSE kills the grandchild.
+        let reaped_deadline = Instant::now() + Duration::from_secs(5);
+        while pid_alive(pid) && Instant::now() < reaped_deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let still_alive = pid_alive(pid);
+        if still_alive {
+            let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/F"]).status();
+        }
+        let _ = fs::remove_dir_all(&dir);
+        assert!(!still_alive, "grandchild {} leaked after helper host process was abruptly killed", pid);
     }
 }
