@@ -1,0 +1,493 @@
+{
+  "schemaVersion": 1,
+  "kind": "m2-render-acceptance",
+  "status": "confirmed",
+  "runtimeAgentPid": 4444,
+  "guestImageSha256": "80cff06b7e7e58d3d52106e75e26665c79e4cdcc9cf24c4b9996ca14271bc927",
+  "agentExeSha256": "3cca0da5b6a8e3597a66c2cf5ae67ddf53511dbfbcea8df8a1d1cbab1c57798d",
+  "targetExesSha256": {
+    "d2d": "b60f9918dbafbbf08e7bc9f9cb00efd572fbdac20fedf1ceff77e8d4e6eddad7",
+    "d3d11": "bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c",
+    "wgc": "14f01a4064fd93fb042a07da053e0bc31406ff89dd65077836f0a0db1fcb7049"
+  },
+  "transport": "com2-fallback",
+  "runtimePort": 49728,
+  "freshSnapshot": true,
+  "snapshotMode": "qemu -snapshot (disposable copy; base image unchanged)",
+  "payloadDiskEntries": [
+    "OMNI-GUEST-AGENT.EXE",
+    "RENDER-TEST-APP-D3D11.EXE",
+    "RENDER-TEST-APP-D2D.EXE",
+    "RENDER-TEST-APP-WGC.EXE"
+  ],
+  "tokenPersisted": false,
+  "qpcHandshake": {
+    "sample": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "t1HostTicks": 488919909983,
+      "t2GuestTicks": 5908123690,
+      "t3GuestTicks": 5908227940,
+      "t4HostTicks": 488921177083,
+      "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+      "guestBootId": "boot-1798040562-qpc100000000"
+    },
+    "mapping": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "guestMinusHostOffsetNs": -48832972595150,
+      "roundTripNs": 125667500,
+      "skewBoundNs": 63833750,
+      "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+      "guestBootId": "boot-1798040562-qpc100000000"
+    },
+    "driftMarginNs": 1000000,
+    "mappedHostNsAtT3": 48892054874550,
+    "mappedGuestNsAtT4": 59145113150,
+    "crossEpochRejected": true,
+    "crossEpochError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798040562-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798040562-100000000'",
+    "crossEpochHostToGuestError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798040562-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798040562-100000000'"
+  },
+  "qpcCrossEpochRejected": true,
+  "targets": [
+    {
+      "target": "d3d11",
+      "status": "confirmed",
+      "error": null,
+      "evidenceFile": "render-evidence-v3-d3d11.json",
+      "backend": "d3d11-pipeline-trace",
+      "coverage": "pipeline-partial",
+      "requestedBackend": "d3d11-pipeline-trace",
+      "fallbackUsed": false,
+      "fallbackReason": null,
+      "captureBackends": [
+        "d3d11-pipeline-trace"
+      ],
+      "framesRequested": 5,
+      "framesReceived": 5,
+      "framesAligned": 5,
+      "frameIds": [
+        "d3d11-frame-0001",
+        "d3d11-frame-0002",
+        "d3d11-frame-0003",
+        "d3d11-frame-0004",
+        "d3d11-frame-0005"
+      ],
+      "correlationLevels": {
+        "high": 5
+      },
+      "correlationDetails": [
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 5945551470,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d3d11-frame-0001",
+          "mappedHostNs": 48892428109850,
+          "pixelHash": "505f6cb2460623346fb05ebe4a8d3df364edda3c1181b070109026f75697133a",
+          "presentQpcTicks": 5946966790,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 14.1532
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 5950620690,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d3d11-frame-0002",
+          "mappedHostNs": 48892478802050,
+          "pixelHash": "65047f90a0cbe0dabf01c8b14fc964260814d82feb3348a4b839e9178e72030a",
+          "presentQpcTicks": 5950863050,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.4236
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 5952939950,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d3d11-frame-0003",
+          "mappedHostNs": 48892501994650,
+          "pixelHash": "a183193cff354414137a596bde01448e05a6b22c1193b3c3e64e168d9cad128a",
+          "presentQpcTicks": 5953181980,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.4203
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 5955615500,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d3d11-frame-0004",
+          "mappedHostNs": 48892528750150,
+          "pixelHash": "a183193cff354414137a596bde01448e05a6b22c1193b3c3e64e168d9cad128a",
+          "presentQpcTicks": 5955844360,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.2886
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 5957810820,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d3d11-frame-0005",
+          "mappedHostNs": 48892550703350,
+          "pixelHash": "d12aecd1e39d967888de7e0c60927de23fcab63d28efcc3a83ec51f828d480be",
+          "presentQpcTicks": 5958055410,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.4459
+        }
+      ],
+      "pixelHashes": [
+        "505f6cb2460623346fb05ebe4a8d3df364edda3c1181b070109026f75697133a",
+        "65047f90a0cbe0dabf01c8b14fc964260814d82feb3348a4b839e9178e72030a",
+        "a183193cff354414137a596bde01448e05a6b22c1193b3c3e64e168d9cad128a",
+        "a183193cff354414137a596bde01448e05a6b22c1193b3c3e64e168d9cad128a",
+        "d12aecd1e39d967888de7e0c60927de23fcab63d28efcc3a83ec51f828d480be"
+      ],
+      "backendAttempts": [],
+      "validation": "passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)",
+      "limitations": [
+        "Self-authored D3D11 target emits its own Clear/Draw/DrawIndexed/DrawInstanced/Present events and reads back the actual swapchain backbuffer; this is self-instrumentation, not a generic external API hook, shader hook or command-list replay.",
+        "Pipeline coverage is partial: shader bytecode, resource bindings and the full D3D11 API surface are not captured.",
+        "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound)."
+      ]
+    },
+    {
+      "target": "d2d",
+      "status": "confirmed",
+      "error": null,
+      "evidenceFile": "render-evidence-v3-d2d.json",
+      "backend": "d2d-pipeline-trace",
+      "coverage": "pipeline-partial",
+      "requestedBackend": "d2d-pipeline-trace",
+      "fallbackUsed": false,
+      "fallbackReason": null,
+      "captureBackends": [
+        "d2d-pipeline-trace"
+      ],
+      "framesRequested": 5,
+      "framesReceived": 5,
+      "framesAligned": 5,
+      "frameIds": [
+        "d2d-frame-0001",
+        "d2d-frame-0002",
+        "d2d-frame-0003",
+        "d2d-frame-0004",
+        "d2d-frame-0005"
+      ],
+      "correlationLevels": {
+        "high": 5
+      },
+      "correlationDetails": [
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 6014069110,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d2d-frame-0001",
+          "mappedHostNs": 48893113286250,
+          "pixelHash": "26c4f7b8f912a3d5819bba40012207efc788961a6d7b53b1005048861a0e9842",
+          "presentQpcTicks": 6015039680,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 9.7057
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 6017079340,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d2d-frame-0002",
+          "mappedHostNs": 48893143388550,
+          "pixelHash": "b72ad471f3c26adee047a38fd1eff11a66bdcc725cdca8628b3bcfaced398dcc",
+          "presentQpcTicks": 6017307780,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.2844
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 6019683770,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d2d-frame-0003",
+          "mappedHostNs": 48893169432850,
+          "pixelHash": "52040f890079b3581b9514ccf29f969b0a5e5f0fdc7e5c1b8e2c49e91af1f4c5",
+          "presentQpcTicks": 6019910520,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.2675
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 6021829070,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d2d-frame-0004",
+          "mappedHostNs": 48893190885850,
+          "pixelHash": "8d7399b442524b4855f7f910dfecba0582188616f797084aa9f1578cd0021087",
+          "presentQpcTicks": 6022069930,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.4086
+        },
+        {
+          "captureBackend": null,
+          "captureQpcTicks": 6024416910,
+          "correlationLevel": "high",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "d2d-frame-0005",
+          "mappedHostNs": 48893216764250,
+          "pixelHash": "1d1eb0be9505addfd8644fdd63d402018c36e7fcc212f5ba4f0f808febcfa617",
+          "presentQpcTicks": 6024645890,
+          "requestedBackend": null,
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 2.2898
+        }
+      ],
+      "pixelHashes": [
+        "26c4f7b8f912a3d5819bba40012207efc788961a6d7b53b1005048861a0e9842",
+        "b72ad471f3c26adee047a38fd1eff11a66bdcc725cdca8628b3bcfaced398dcc",
+        "52040f890079b3581b9514ccf29f969b0a5e5f0fdc7e5c1b8e2c49e91af1f4c5",
+        "8d7399b442524b4855f7f910dfecba0582188616f797084aa9f1578cd0021087",
+        "1d1eb0be9505addfd8644fdd63d402018c36e7fcc212f5ba4f0f808febcfa617"
+      ],
+      "backendAttempts": [],
+      "validation": "passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)",
+      "limitations": [
+        "Self-authored Direct2D target renders into an own ID2D1DCRenderTarget DIB, emits its own BeginDraw/Clear/FillRectangle/EndDraw/Present events, and presents via GDI BitBlt; this is self-instrumentation, not a generic external API hook or DXGI swapchain capture.",
+        "Pipeline coverage is partial: Direct2D effects/brush/geometry internals and DXGI swapchain state are not captured.",
+        "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound)."
+      ]
+    },
+    {
+      "target": "wgc",
+      "status": "confirmed",
+      "error": null,
+      "evidenceFile": "render-evidence-v3-wgc.json",
+      "backend": "wgc-frame",
+      "coverage": "frame-only",
+      "requestedBackend": "wgc-frame",
+      "fallbackUsed": false,
+      "fallbackReason": null,
+      "captureBackends": [
+        "wgc-frame"
+      ],
+      "framesRequested": 5,
+      "framesReceived": 5,
+      "framesAligned": 5,
+      "frameIds": [
+        "wgc-frame-0001",
+        "wgc-frame-0002",
+        "wgc-frame-0003",
+        "wgc-frame-0004",
+        "wgc-frame-0005"
+      ],
+      "correlationLevels": {
+        "medium": 5
+      },
+      "correlationDetails": [
+        {
+          "captureBackend": "wgc-frame",
+          "captureQpcTicks": 6113839170,
+          "correlationLevel": "medium",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "wgc-frame-0001",
+          "mappedHostNs": 48894110986850,
+          "pixelHash": "b53f676217b3b1c78eef06c90f9d1eff677b295faca72e1ccf742944ee27f518",
+          "presentQpcTicks": 6091465630,
+          "requestedBackend": "wgc-frame",
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 223.7354
+        },
+        {
+          "captureBackend": "wgc-frame",
+          "captureQpcTicks": 6156045170,
+          "correlationLevel": "medium",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "wgc-frame-0002",
+          "mappedHostNs": 48894533046850,
+          "pixelHash": "258d6571306ed90e14360eba1e8e81875d965dc3b1e3876204b60ef6443085f8",
+          "presentQpcTicks": 6143020650,
+          "requestedBackend": "wgc-frame",
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 130.2452
+        },
+        {
+          "captureBackend": "wgc-frame",
+          "captureQpcTicks": 6205327750,
+          "correlationLevel": "medium",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "wgc-frame-0003",
+          "mappedHostNs": 48895025872650,
+          "pixelHash": "83da128d345477f8cba46277ebf48a720ead603b86e5827e43efda414cb4d1a0",
+          "presentQpcTicks": 6194473920,
+          "requestedBackend": "wgc-frame",
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 108.5383
+        },
+        {
+          "captureBackend": "wgc-frame",
+          "captureQpcTicks": 6253700470,
+          "correlationLevel": "medium",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "wgc-frame-0004",
+          "mappedHostNs": 48895509599850,
+          "pixelHash": "3e870f70b3bd5a82ee3da268f8f7c57bb57a36ef660e66a3ef9df97d265c725a",
+          "presentQpcTicks": 6245668560,
+          "requestedBackend": "wgc-frame",
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 80.3191
+        },
+        {
+          "captureBackend": "wgc-frame",
+          "captureQpcTicks": 6308817040,
+          "correlationLevel": "medium",
+          "fallbackReason": null,
+          "fallbackUsed": false,
+          "frameId": "wgc-frame-0005",
+          "mappedHostNs": 48896060765550,
+          "pixelHash": "ff9b656e1567176839da0fcc819d22500656108d6818231e594ab8368c112b53",
+          "presentQpcTicks": 6296958320,
+          "requestedBackend": "wgc-frame",
+          "skewBoundMs": 63.83375,
+          "timeDeltaMs": 118.5872
+        }
+      ],
+      "pixelHashes": [
+        "b53f676217b3b1c78eef06c90f9d1eff677b295faca72e1ccf742944ee27f518",
+        "258d6571306ed90e14360eba1e8e81875d965dc3b1e3876204b60ef6443085f8",
+        "83da128d345477f8cba46277ebf48a720ead603b86e5827e43efda414cb4d1a0",
+        "3e870f70b3bd5a82ee3da268f8f7c57bb57a36ef660e66a3ef9df97d265c725a",
+        "ff9b656e1567176839da0fcc819d22500656108d6818231e594ab8368c112b53"
+      ],
+      "backendAttempts": [],
+      "validation": "passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)",
+      "limitations": [
+        "Window pixels are captured via the guest-side fallback chain WGC frame pool -> DXGI Desktop Duplication (client-rect cropped) -> GDI BitBlt; the actual per-frame backend and failed attempts are retained in trace.perFrame.",
+        "Frame-only capture: no D3D11/D2D draw calls, shader or resource state is intercepted for this window target.",
+        "Pixel hash identifies the canonical window pixels captured at captureTimestamp; frameId <-> Present association comes from the self-authored target evidence and the QPC time bound, not from re-rendering the hash inside the target.",
+        "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound; otherwise Medium when frameId+pixel remain aligned)."
+      ]
+    }
+  ],
+  "wgcFallbackProbes": [
+    {
+      "backendAttempts": [],
+      "captureBackend": "dxgi-duplication",
+      "correlationLevel": "medium",
+      "durationMs": 1993,
+      "evidenceFile": "render-evidence-v3-wgc-fallback-dxgi.json",
+      "expectedBackend": "dxgi-duplication",
+      "fallbackReason": null,
+      "fallbackUsed": false,
+      "frameId": "wgc-frame-0001",
+      "pixelHash": "b8b3afa85fd4c7c9d7f91f8f9662981c7f55cb5a9e5ae79c1db78dc392dd0ff1",
+      "preference": "dxgi",
+      "requestedBackend": "dxgi-duplication",
+      "skewBoundMs": 63.83375,
+      "status": "confirmed",
+      "tierMatched": true,
+      "timeDeltaMs": 134.5057,
+      "validation": "passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)"
+    },
+    {
+      "backendAttempts": [],
+      "captureBackend": "dwm-desktop-gdi",
+      "correlationLevel": "high",
+      "durationMs": 1968,
+      "evidenceFile": "render-evidence-v3-wgc-fallback-gdi.json",
+      "expectedBackend": "dwm-desktop-gdi",
+      "fallbackReason": null,
+      "fallbackUsed": false,
+      "frameId": "wgc-frame-0001",
+      "pixelHash": "b8b3afa85fd4c7c9d7f91f8f9662981c7f55cb5a9e5ae79c1db78dc392dd0ff1",
+      "preference": "gdi",
+      "requestedBackend": "dwm-desktop-gdi",
+      "skewBoundMs": 63.83375,
+      "status": "confirmed",
+      "tierMatched": true,
+      "timeDeltaMs": 42.4354,
+      "validation": "passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)"
+    }
+  ],
+  "wgcLiveBackends": [
+    "dwm-desktop-gdi",
+    "dxgi-duplication",
+    "wgc-frame"
+  ],
+  "wgcFallbackTiersVerified": true,
+  "totalFramesRequested": 15,
+  "totalFramesAligned": 15,
+  "allTargetsAligned": true,
+  "helloProtocolVersion": 1,
+  "helloCapabilities": [
+    "runtime.hello",
+    "runtime.ping",
+    "runtime.echo",
+    "runtime.echo.begin",
+    "runtime.echo.chunk",
+    "runtime.echo.finish",
+    "runtime.echo.read",
+    "runtime.qpc.handshake",
+    "runtime.render.run_target",
+    "runtime.render.get_frame",
+    "runtime.heartbeat",
+    "runtime.shutdown"
+  ],
+  "heartbeatOk": true,
+  "shutdownOk": true,
+  "residualQemuProcesses": 0,
+  "residualFridaProcesses": 0,
+  "durationMs": 104619,
+  "events": [
+    "M2 render acceptance start: transport=com2-fallback image_sha256=80cff06b7e7e58d3d52106e75e26665c79e4cdcc9cf24c4b9996ca14271bc927 agent_sha256=3cca0da5b6a8e3597a66c2cf5ae67ddf53511dbfbcea8df8a1d1cbab1c57798d targets={\"d2d\": \"b60f9918dbafbbf08e7bc9f9cb00efd572fbdac20fedf1ceff77e8d4e6eddad7\", \"d3d11\": \"bd9eee4dc63eedce89c2e690fc4dfd4440332b16ca79bc98570855fa7347294c\", \"wgc\": \"14f01a4064fd93fb042a07da053e0bc31406ff89dd65077836f0a0db1fcb7049\"}",
+    "fresh snapshot requested (QEMU -snapshot); payload disk entries=[\"OMNI-GUEST-AGENT.EXE\", \"RENDER-TEST-APP-D3D11.EXE\", \"RENDER-TEST-APP-D2D.EXE\", \"RENDER-TEST-APP-WGC.EXE\"]; token/frida launch file present=false",
+    "guest agent ready (COM1); runtime chardev port=49728 transport=com2-fallback",
+    "runtime agent running pid=4444 launch='d:\\omni-guest-agent.exe --runtime-server'",
+    "accepted QEMU runtime chardev connection on 127.0.0.1:49728",
+    "runtime.hello ok: protocolVersion=1 capabilityCount=12",
+    "runtime.ping ok",
+    "runtime.qpc.handshake ok: T1=488919909983 T2=5908123690 T3=5908227940 T4=488921177083 guestFreq=100000000 hostFreq=10000000 epoch=qpc-epoch-1798040562-100000000 boot=boot-1798040562-qpc100000000 offsetNs=-48832972595150 rttNs=125667500 skewBoundNs=63833750 mappedT3HostNs=48892054874550 mappedT4GuestNs=59145113150 crossEpochRejected=true",
+    "wrote D:\\AI WORK\\omni-studio\\target\\m2-render-live-data4\\guest-render-m2\\qpc-handshake-live.json",
+    "target d3d11 start: guestExe=d:\\render-test-app-d3d11.exe frames=5 holdMs=500 backendPreference=d3d11",
+    "target d3d11 result: status=confirmed aligned=5/5 backend=d3d11-pipeline-trace fallbackUsed=false levels={\"high\": 5} evidence=Some(\"render-evidence-v3-d3d11.json\") error=None",
+    "target d2d start: guestExe=d:\\render-test-app-d2d.exe frames=5 holdMs=500 backendPreference=d2d",
+    "target d2d result: status=confirmed aligned=5/5 backend=d2d-pipeline-trace fallbackUsed=false levels={\"high\": 5} evidence=Some(\"render-evidence-v3-d2d.json\") error=None",
+    "target wgc start: guestExe=d:\\render-test-app-wgc.exe frames=5 holdMs=500 backendPreference=wgc",
+    "target wgc result: status=confirmed aligned=5/5 backend=wgc-frame fallbackUsed=false levels={\"medium\": 5} evidence=Some(\"render-evidence-v3-wgc.json\") error=None",
+    "wgc backend probe: {\"backendAttempts\":[],\"captureBackend\":\"dxgi-duplication\",\"correlationLevel\":\"medium\",\"durationMs\":1993,\"evidenceFile\":\"render-evidence-v3-wgc-fallback-dxgi.json\",\"expectedBackend\":\"dxgi-duplication\",\"fallbackReason\":null,\"fallbackUsed\":false,\"frameId\":\"wgc-frame-0001\",\"pixelHash\":\"b8b3afa85fd4c7c9d7f91f8f9662981c7f55cb5a9e5ae79c1db78dc392dd0ff1\",\"preference\":\"dxgi\",\"requestedBackend\":\"dxgi-duplication\",\"skewBoundMs\":63.83375,\"status\":\"confirmed\",\"tierMatched\":true,\"timeDeltaMs\":134.5057,\"validation\":\"passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)\"}",
+    "wgc backend probe: {\"backendAttempts\":[],\"captureBackend\":\"dwm-desktop-gdi\",\"correlationLevel\":\"high\",\"durationMs\":1968,\"evidenceFile\":\"render-evidence-v3-wgc-fallback-gdi.json\",\"expectedBackend\":\"dwm-desktop-gdi\",\"fallbackReason\":null,\"fallbackUsed\":false,\"frameId\":\"wgc-frame-0001\",\"pixelHash\":\"b8b3afa85fd4c7c9d7f91f8f9662981c7f55cb5a9e5ae79c1db78dc392dd0ff1\",\"preference\":\"gdi\",\"requestedBackend\":\"dwm-desktop-gdi\",\"skewBoundMs\":63.83375,\"status\":\"confirmed\",\"tierMatched\":true,\"timeDeltaMs\":42.4354,\"validation\":\"passed: RenderEvidenceV3::validate + validate_render_evidence_value(raw JSON)\"}",
+    "runtime.heartbeat ok",
+    "runtime.shutdown ok; closing session",
+    "post-run residual processes: qemu-system-x86_64=0 frida-server=0",
+    "WGC live capture backends: [\"dwm-desktop-gdi\", \"dxgi-duplication\", \"wgc-frame\"]; all three fallback tiers live-observed=true"
+  ],
+  "limitations": [
+    "M2 self-authored targets are instrumented at the application level: D3D11/D2D emit their own pipeline events and read back real pixels; the WGC target is captured through the guest window fallback chain. They are not generic external API hooks or RenderDoc replacements.",
+    "WGC fallback tiers were additionally probed with explicit backendPreference dxgi and gdi (1 frame each, render-evidence-v3-wgc-fallback-*.json); these tier probes are reported separately and are not counted in the 15-frame 5/5 target acceptance.",
+    "WGC frame correlation is rule-derived: cross-process capture latency can exceed the measured skewBound, in which case correlationConfidence is Medium (frameId+pixel align, time bound not met) rather than High.",
+    "COM2 fallback pacing limits throughput; virtio-serial remains blocked on guest vserport driver/device provisioning."
+  ],
+  "finishedAt": "2026-12-23T15:43:52Z"
+}

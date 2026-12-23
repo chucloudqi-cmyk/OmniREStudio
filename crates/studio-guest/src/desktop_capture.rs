@@ -40,17 +40,37 @@ fn bmp_from_bgra(pixels: &[u8], width: u32, height: u32) -> Vec<u8> {
     out
 }
 
-/// L1 desktop frame capture via DXGI Desktop Duplication (IDXGIOutput1::DuplicateOutput + D3D11 staging readback).
-/// Pixels only: no draw calls, shaders, resources or swapchain hooks are produced by this backend.
-pub fn dxgi_desktop_capture(args: &Value) -> Result<Value, String> {
-    let timeout_ms = args.get("timeoutMs").and_then(|v| v.as_u64()).unwrap_or(1500).clamp(100, 10_000) as u32;
+pub struct DxgiRawCapture {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<u8>,
+    pub adapter: String,
+    pub output: String,
+    pub source_format: String,
+}
+
+fn dxgi_format_name(id: u32) -> String {
+    match id {
+        10 => "R16G16B16A16_FLOAT".into(),
+        24 => "R10G10B10A2_UNORM".into(),
+        28 => "R8G8B8A8_UNORM".into(),
+        29 => "R8G8B8A8_UNORM_SRGB".into(),
+        87 => "B8G8R8A8_UNORM".into(),
+        other => format!("DXGI_FORMAT_{}", other),
+    }
+}
+
+/// Raw desktop frame capture via DXGI Desktop Duplication and D3D11 staging readback. Returned
+/// pixels are tightly packed top-down width*height*4 bytes (RowPitch padding stripped).
+pub fn dxgi_capture_bgra(timeout_ms: u32) -> Result<DxgiRawCapture, String> {
+    let timeout_ms = timeout_ms.clamp(100, 10_000);
     let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-    let res = dxgi_inner(timeout_ms);
+    let res = dxgi_raw_inner(timeout_ms);
     if init.is_ok() { unsafe { CoUninitialize(); } }
     res
 }
 
-fn dxgi_inner(timeout_ms: u32) -> Result<Value, String> {
+fn dxgi_raw_inner(timeout_ms: u32) -> Result<DxgiRawCapture, String> {
     let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1().map_err(|e| format!("CreateDXGIFactory1 failed: {}", e))? };
     let mut selected: Option<(IDXGIAdapter1, IDXGIOutput1, String, String)> = None;
     let mut adapter_names: Vec<String> = Vec::new();
@@ -62,7 +82,8 @@ fn dxgi_inner(timeout_ms: u32) -> Result<Value, String> {
         adapter_names.push(aname.clone());
         for oi in 0..4u32 {
             let output = match unsafe { adapter.EnumOutputs(oi) } { Ok(o) => o, Err(_) => break };
-            let mut odesc = DXGI_OUTPUT_DESC::default(); unsafe { output.GetDesc(&mut odesc).map_err(|e| format!("IDXGIOutput::GetDesc failed: {}", e))?; }
+            let mut odesc = DXGI_OUTPUT_DESC::default();
+            unsafe { output.GetDesc(&mut odesc).map_err(|e| format!("IDXGIOutput::GetDesc failed: {}", e))?; }
             if odesc.AttachedToDesktop.0 == 0 { continue; }
             let oname = wide_to_string(&odesc.DeviceName);
             let output1: IDXGIOutput1 = output.cast().map_err(|e| format!("IDXGIOutput -> IDXGIOutput1 cast failed: {}", e))?;
@@ -84,7 +105,6 @@ fn dxgi_inner(timeout_ms: u32) -> Result<Value, String> {
     let device = device_opt.ok_or_else(|| "D3D11CreateDevice returned no device".to_string())?;
     let context = ctx_opt.ok_or_else(|| "D3D11CreateDevice returned no immediate context".to_string())?;
 
-    // DuplicateOutput can transiently fail if another duplication session is active; retry briefly.
     let mut dup_res = None; let mut last_err = String::new();
     for _ in 0..4 {
         match unsafe { output1.DuplicateOutput(&device) } {
@@ -131,19 +151,29 @@ fn dxgi_inner(timeout_ms: u32) -> Result<Value, String> {
         }
         context.Unmap(&staging, 0);
     }
-    let png = crate::winops::save_bgra_png(&pixels, tdesc.Width as i32, tdesc.Height as i32).ok();
-    let (format, bytes) = match png { Some(b) => ("png", b), None => ("bmp", bmp_from_bgra(&pixels, tdesc.Width, tdesc.Height)) };
+    let source_format = dxgi_format_name(tdesc.Format.0 as u32);
+    Ok(DxgiRawCapture { width: tdesc.Width, height: tdesc.Height, pixels, adapter: adapter_name, output: output_name, source_format })
+}
+
+/// L1 desktop frame capture via DXGI Desktop Duplication (IDXGIOutput1::DuplicateOutput + D3D11 staging readback).
+/// Pixels only: no draw calls, shaders, resources or swapchain hooks are produced by this backend.
+pub fn dxgi_desktop_capture(args: &Value) -> Result<Value, String> {
+    let timeout_ms = args.get("timeoutMs").and_then(|v| v.as_u64()).unwrap_or(1500).clamp(100, 10_000) as u32;
+    let raw = dxgi_capture_bgra(timeout_ms)?;
+    let png = crate::winops::save_bgra_png(&raw.pixels, raw.width as i32, raw.height as i32).ok();
+    let (format, bytes) = match png { Some(b) => ("png", b), None => ("bmp", bmp_from_bgra(&raw.pixels, raw.width, raw.height)) };
     let b64 = crate::winops::base64_encode(&bytes);
     Ok(json!({
         "backend": "dxgi-duplication",
         "coverage": "frame-only",
         "format": format,
-        "width": tdesc.Width,
-        "height": tdesc.Height,
+        "width": raw.width,
+        "height": raw.height,
         "bytes": bytes.len(),
         "base64": b64,
-        "adapter": adapter_name,
-        "output": output_name,
+        "adapter": raw.adapter,
+        "output": raw.output,
+        "sourceFormat": raw.source_format,
         "pixelFormat": "BGRA8",
         "pipelineHooksUsed": false,
         "drawCallsIncluded": false,

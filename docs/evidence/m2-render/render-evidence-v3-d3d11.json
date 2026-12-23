@@ -1,0 +1,550 @@
+{
+  "schemaVersion": 3,
+  "backend": "d3d11-pipeline-trace",
+  "coverage": "pipeline-partial",
+  "captureSource": "guest-runtime",
+  "instrumentationSource": "self-authored-target",
+  "frames": [
+    {
+      "frameId": "d3d11-frame-0001",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 5945551470,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48892428109850,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 5946966790,
+        "timeDeltaMs": 14.1532
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d3d11-frame-0001",
+        "guestQpcTicks": 5946966790,
+        "presenter": "IDXGISwapChain::Present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "505f6cb2460623346fb05ebe4a8d3df364edda3c1181b070109026f75697133a",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "R8G8B8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 14.1532,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd3d11-frame-0001' exactly matches the Present event",
+          "canonical pixelHash 505f6cb24606... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=14.153200 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "IDXGISwapChain::Present",
+          "ID3D11DeviceContext::ClearRenderTargetView",
+          "ID3D11DeviceContext::Draw",
+          "ID3D11DeviceContext::DrawIndexed",
+          "ID3D11DeviceContext::DrawInstanced"
+        ],
+        "missing": [
+          "full API/shader/resource state coverage",
+          "command-list replay"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "R8G8B8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "ClearRenderTargetView",
+          "frameId": "d3d11-frame-0001",
+          "guestQpcTicks": 5945551470
+        },
+        {
+          "event": "Draw",
+          "frameId": "d3d11-frame-0001",
+          "method": "Draw",
+          "vertexCount": 3
+        },
+        {
+          "event": "DrawIndexed",
+          "frameId": "d3d11-frame-0001",
+          "indexCount": 3,
+          "method": "DrawIndexed"
+        },
+        {
+          "event": "DrawInstanced",
+          "frameId": "d3d11-frame-0001",
+          "instanceCount": 1,
+          "method": "DrawInstanced",
+          "vertexCountPerInstance": 3
+        },
+        {
+          "event": "Present",
+          "frameId": "d3d11-frame-0001",
+          "guestQpcTicks": 5946966790,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d3d11-frame-0002",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 5950620690,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48892478802050,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 5950863050,
+        "timeDeltaMs": 2.4236
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d3d11-frame-0002",
+        "guestQpcTicks": 5950863050,
+        "presenter": "IDXGISwapChain::Present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "65047f90a0cbe0dabf01c8b14fc964260814d82feb3348a4b839e9178e72030a",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "R8G8B8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.4236,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd3d11-frame-0002' exactly matches the Present event",
+          "canonical pixelHash 65047f90a0cb... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.423600 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "IDXGISwapChain::Present",
+          "ID3D11DeviceContext::ClearRenderTargetView",
+          "ID3D11DeviceContext::Draw",
+          "ID3D11DeviceContext::DrawIndexed",
+          "ID3D11DeviceContext::DrawInstanced"
+        ],
+        "missing": [
+          "full API/shader/resource state coverage",
+          "command-list replay"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "R8G8B8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "ClearRenderTargetView",
+          "frameId": "d3d11-frame-0002",
+          "guestQpcTicks": 5950620690
+        },
+        {
+          "event": "Draw",
+          "frameId": "d3d11-frame-0002",
+          "method": "Draw",
+          "vertexCount": 3
+        },
+        {
+          "event": "DrawIndexed",
+          "frameId": "d3d11-frame-0002",
+          "indexCount": 3,
+          "method": "DrawIndexed"
+        },
+        {
+          "event": "DrawInstanced",
+          "frameId": "d3d11-frame-0002",
+          "instanceCount": 1,
+          "method": "DrawInstanced",
+          "vertexCountPerInstance": 3
+        },
+        {
+          "event": "Present",
+          "frameId": "d3d11-frame-0002",
+          "guestQpcTicks": 5950863050,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d3d11-frame-0003",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 5952939950,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48892501994650,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 5953181980,
+        "timeDeltaMs": 2.4203
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d3d11-frame-0003",
+        "guestQpcTicks": 5953181980,
+        "presenter": "IDXGISwapChain::Present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "a183193cff354414137a596bde01448e05a6b22c1193b3c3e64e168d9cad128a",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "R8G8B8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.4203,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd3d11-frame-0003' exactly matches the Present event",
+          "canonical pixelHash a183193cff35... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.420300 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "IDXGISwapChain::Present",
+          "ID3D11DeviceContext::ClearRenderTargetView",
+          "ID3D11DeviceContext::Draw",
+          "ID3D11DeviceContext::DrawIndexed",
+          "ID3D11DeviceContext::DrawInstanced"
+        ],
+        "missing": [
+          "full API/shader/resource state coverage",
+          "command-list replay"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "R8G8B8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "ClearRenderTargetView",
+          "frameId": "d3d11-frame-0003",
+          "guestQpcTicks": 5952939950
+        },
+        {
+          "event": "Draw",
+          "frameId": "d3d11-frame-0003",
+          "method": "Draw",
+          "vertexCount": 3
+        },
+        {
+          "event": "DrawIndexed",
+          "frameId": "d3d11-frame-0003",
+          "indexCount": 3,
+          "method": "DrawIndexed"
+        },
+        {
+          "event": "DrawInstanced",
+          "frameId": "d3d11-frame-0003",
+          "instanceCount": 1,
+          "method": "DrawInstanced",
+          "vertexCountPerInstance": 3
+        },
+        {
+          "event": "Present",
+          "frameId": "d3d11-frame-0003",
+          "guestQpcTicks": 5953181980,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d3d11-frame-0004",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 5955615500,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48892528750150,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 5955844360,
+        "timeDeltaMs": 2.2886
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d3d11-frame-0004",
+        "guestQpcTicks": 5955844360,
+        "presenter": "IDXGISwapChain::Present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "a183193cff354414137a596bde01448e05a6b22c1193b3c3e64e168d9cad128a",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "R8G8B8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.2886,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd3d11-frame-0004' exactly matches the Present event",
+          "canonical pixelHash a183193cff35... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.288600 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "IDXGISwapChain::Present",
+          "ID3D11DeviceContext::ClearRenderTargetView",
+          "ID3D11DeviceContext::Draw",
+          "ID3D11DeviceContext::DrawIndexed",
+          "ID3D11DeviceContext::DrawInstanced"
+        ],
+        "missing": [
+          "full API/shader/resource state coverage",
+          "command-list replay"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "R8G8B8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "ClearRenderTargetView",
+          "frameId": "d3d11-frame-0004",
+          "guestQpcTicks": 5955615500
+        },
+        {
+          "event": "Draw",
+          "frameId": "d3d11-frame-0004",
+          "method": "Draw",
+          "vertexCount": 3
+        },
+        {
+          "event": "DrawIndexed",
+          "frameId": "d3d11-frame-0004",
+          "indexCount": 3,
+          "method": "DrawIndexed"
+        },
+        {
+          "event": "DrawInstanced",
+          "frameId": "d3d11-frame-0004",
+          "instanceCount": 1,
+          "method": "DrawInstanced",
+          "vertexCountPerInstance": 3
+        },
+        {
+          "event": "Present",
+          "frameId": "d3d11-frame-0004",
+          "guestQpcTicks": 5955844360,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d3d11-frame-0005",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 5957810820,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48892550703350,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 5958055410,
+        "timeDeltaMs": 2.4459
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d3d11-frame-0005",
+        "guestQpcTicks": 5958055410,
+        "presenter": "IDXGISwapChain::Present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "d12aecd1e39d967888de7e0c60927de23fcab63d28efcc3a83ec51f828d480be",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "R8G8B8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.4459,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd3d11-frame-0005' exactly matches the Present event",
+          "canonical pixelHash d12aecd1e39d... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.445900 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "IDXGISwapChain::Present",
+          "ID3D11DeviceContext::ClearRenderTargetView",
+          "ID3D11DeviceContext::Draw",
+          "ID3D11DeviceContext::DrawIndexed",
+          "ID3D11DeviceContext::DrawInstanced"
+        ],
+        "missing": [
+          "full API/shader/resource state coverage",
+          "command-list replay"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "R8G8B8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "ClearRenderTargetView",
+          "frameId": "d3d11-frame-0005",
+          "guestQpcTicks": 5957810820
+        },
+        {
+          "event": "Draw",
+          "frameId": "d3d11-frame-0005",
+          "method": "Draw",
+          "vertexCount": 3
+        },
+        {
+          "event": "DrawIndexed",
+          "frameId": "d3d11-frame-0005",
+          "indexCount": 3,
+          "method": "DrawIndexed"
+        },
+        {
+          "event": "DrawInstanced",
+          "frameId": "d3d11-frame-0005",
+          "instanceCount": 1,
+          "method": "DrawInstanced",
+          "vertexCountPerInstance": 3
+        },
+        {
+          "event": "Present",
+          "frameId": "d3d11-frame-0005",
+          "guestQpcTicks": 5958055410,
+          "source": "self-authored-target"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Self-authored D3D11 target emits its own Clear/Draw/DrawIndexed/DrawInstanced/Present events and reads back the actual swapchain backbuffer; this is self-instrumentation, not a generic external API hook, shader hook or command-list replay.",
+    "Pipeline coverage is partial: shader bytecode, resource bindings and the full D3D11 API surface are not captured.",
+    "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound)."
+  ],
+  "requestedBackend": "d3d11-pipeline-trace",
+  "fallbackUsed": false,
+  "fallbackReason": null,
+  "pipelineHooksUsed": false,
+  "capturedAt": "2026-12-23T15:43:42Z",
+  "qpcMapping": {
+    "guestBootId": "boot-1798040562-qpc100000000",
+    "guestMinusHostOffsetNs": -48832972595150,
+    "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+    "guestQpcFreqHz": 100000000,
+    "hostQpcFreqHz": 10000000,
+    "roundTripNs": 125667500,
+    "skewBoundNs": 63833750,
+    "status": "synchronized"
+  },
+  "trace": {
+    "frameCount": 5,
+    "instrumentation": "self-authored-target",
+    "note": "Target emits its own pipeline events and canonical pixelHash from real rendered pixels; no external API hooking.",
+    "target": "d3d11"
+  }
+}

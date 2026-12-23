@@ -29,6 +29,9 @@ def main():
     ap.add_argument("--timeout", type=float, default=20.0)
     ap.add_argument("--out", required=True)
     ap.add_argument("--js", default=os.path.join(HERE, "render_d2d_trace.js"))
+    ap.add_argument("--device-id", default=None, help="Explicit Frida device id/type; local device is never selected implicitly")
+    ap.add_argument("--remote", default=None, help="Explicit Frida remote device address (host:port)")
+    ap.add_argument("--allow-local-device", action="store_true", help="Explicit opt-in to frida.get_local_device() for legacy host-local tracing")
     a = ap.parse_args()
 
     report = {
@@ -64,7 +67,23 @@ def main():
         report["fridaVersion"] = frida.__version__
         report["targetSha256"] = sha256_file(a.target)
         js = open(a.js, "r", encoding="utf-8").read()
-        device = frida.get_local_device()
+        if a.remote:
+            device_selection = "remote"
+            device = frida.get_device_manager().add_remote_device(a.remote)
+        elif a.device_id:
+            device_selection = "device-id"
+            device = frida.get_device(a.device_id)
+        elif a.allow_local_device:
+            device_selection = "legacy-allow-local-device"
+            device = frida.get_local_device()
+        else:
+            raise RuntimeError(
+                "NO_FRIDA_DEVICE: implicit frida.get_local_device() was removed; guest render is the default path "
+                "(OmniREStudio --guest-render-m2 or --guest-action render-capture). For legacy host-local tracing, "
+                "pass --device-id <id>, --remote <host:port>, or explicitly --allow-local-device."
+            )
+        report["deviceSelection"] = device_selection
+        report["deviceId"] = getattr(device, "id", None)
         argv = [os.path.abspath(a.target)] + (["--frames", str(a.frames)] if a.frames > 0 else [])
         cwd = os.path.dirname(os.path.abspath(a.target))
         try:

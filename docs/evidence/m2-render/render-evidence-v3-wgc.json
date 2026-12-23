@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 3,
+  "backend": "wgc-frame",
+  "coverage": "frame-only",
+  "captureSource": "guest-runtime",
+  "instrumentationSource": "guest-window-capture",
+  "frames": [
+    {
+      "frameId": "wgc-frame-0001",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6113839170,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48894110986850,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6091465630,
+        "timeDeltaMs": 223.7354
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "wgc-frame-0001",
+        "guestQpcTicks": 6091465630,
+        "presenter": "GDI BitBlt to window DC (WGC capture target)",
+        "source": "wgc-target-evidence"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "b53f676217b3b1c78eef06c90f9d1eff677b295faca72e1ccf742944ee27f518",
+        "width": 656,
+        "height": 399,
+        "rowPitch": 2624,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 1046976
+      },
+      "correlationConfidence": {
+        "level": "medium",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 223.7354,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'wgc-frame-0001' exactly matches the Present event",
+          "canonical pixelHash b53f676217b3... present (656x399, rowPitch=2624)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=223.735400 ms vs skewBound=63.833750 ms => medium",
+          "timeDeltaMs exceeds skewBoundMs; rule yields medium despite frameId+pixel alignment"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "Windows.Graphics.Capture.Direct3D11CaptureFramePool.TryGetNextFrame",
+          "self-authored target Present tick"
+        ],
+        "missing": [
+          "full Windows.Graphics.Capture API coverage",
+          "D3D11/D2D draw-call pipeline hooks"
+        ]
+      },
+      "width": 656,
+      "height": 399,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 1046976
+    },
+    {
+      "frameId": "wgc-frame-0002",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6156045170,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48894533046850,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6143020650,
+        "timeDeltaMs": 130.2452
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "wgc-frame-0002",
+        "guestQpcTicks": 6143020650,
+        "presenter": "GDI BitBlt to window DC (WGC capture target)",
+        "source": "wgc-target-evidence"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "258d6571306ed90e14360eba1e8e81875d965dc3b1e3876204b60ef6443085f8",
+        "width": 656,
+        "height": 399,
+        "rowPitch": 2624,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 1046976
+      },
+      "correlationConfidence": {
+        "level": "medium",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 130.2452,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'wgc-frame-0002' exactly matches the Present event",
+          "canonical pixelHash 258d6571306e... present (656x399, rowPitch=2624)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=130.245200 ms vs skewBound=63.833750 ms => medium",
+          "timeDeltaMs exceeds skewBoundMs; rule yields medium despite frameId+pixel alignment"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "Windows.Graphics.Capture.Direct3D11CaptureFramePool.TryGetNextFrame",
+          "self-authored target Present tick"
+        ],
+        "missing": [
+          "full Windows.Graphics.Capture API coverage",
+          "D3D11/D2D draw-call pipeline hooks"
+        ]
+      },
+      "width": 656,
+      "height": 399,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 1046976
+    },
+    {
+      "frameId": "wgc-frame-0003",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6205327750,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48895025872650,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6194473920,
+        "timeDeltaMs": 108.5383
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "wgc-frame-0003",
+        "guestQpcTicks": 6194473920,
+        "presenter": "GDI BitBlt to window DC (WGC capture target)",
+        "source": "wgc-target-evidence"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "83da128d345477f8cba46277ebf48a720ead603b86e5827e43efda414cb4d1a0",
+        "width": 656,
+        "height": 399,
+        "rowPitch": 2624,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 1046976
+      },
+      "correlationConfidence": {
+        "level": "medium",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 108.5383,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'wgc-frame-0003' exactly matches the Present event",
+          "canonical pixelHash 83da128d3454... present (656x399, rowPitch=2624)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=108.538300 ms vs skewBound=63.833750 ms => medium",
+          "timeDeltaMs exceeds skewBoundMs; rule yields medium despite frameId+pixel alignment"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "Windows.Graphics.Capture.Direct3D11CaptureFramePool.TryGetNextFrame",
+          "self-authored target Present tick"
+        ],
+        "missing": [
+          "full Windows.Graphics.Capture API coverage",
+          "D3D11/D2D draw-call pipeline hooks"
+        ]
+      },
+      "width": 656,
+      "height": 399,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 1046976
+    },
+    {
+      "frameId": "wgc-frame-0004",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6253700470,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48895509599850,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6245668560,
+        "timeDeltaMs": 80.3191
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "wgc-frame-0004",
+        "guestQpcTicks": 6245668560,
+        "presenter": "GDI BitBlt to window DC (WGC capture target)",
+        "source": "wgc-target-evidence"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "3e870f70b3bd5a82ee3da268f8f7c57bb57a36ef660e66a3ef9df97d265c725a",
+        "width": 656,
+        "height": 399,
+        "rowPitch": 2624,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 1046976
+      },
+      "correlationConfidence": {
+        "level": "medium",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 80.3191,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'wgc-frame-0004' exactly matches the Present event",
+          "canonical pixelHash 3e870f70b3bd... present (656x399, rowPitch=2624)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=80.319100 ms vs skewBound=63.833750 ms => medium",
+          "timeDeltaMs exceeds skewBoundMs; rule yields medium despite frameId+pixel alignment"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "Windows.Graphics.Capture.Direct3D11CaptureFramePool.TryGetNextFrame",
+          "self-authored target Present tick"
+        ],
+        "missing": [
+          "full Windows.Graphics.Capture API coverage",
+          "D3D11/D2D draw-call pipeline hooks"
+        ]
+      },
+      "width": 656,
+      "height": 399,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 1046976
+    },
+    {
+      "frameId": "wgc-frame-0005",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6308817040,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48896060765550,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6296958320,
+        "timeDeltaMs": 118.5872
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "wgc-frame-0005",
+        "guestQpcTicks": 6296958320,
+        "presenter": "GDI BitBlt to window DC (WGC capture target)",
+        "source": "wgc-target-evidence"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "ff9b656e1567176839da0fcc819d22500656108d6818231e594ab8368c112b53",
+        "width": 656,
+        "height": 399,
+        "rowPitch": 2624,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 1046976
+      },
+      "correlationConfidence": {
+        "level": "medium",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 118.5872,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'wgc-frame-0005' exactly matches the Present event",
+          "canonical pixelHash ff9b656e1567... present (656x399, rowPitch=2624)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=118.587200 ms vs skewBound=63.833750 ms => medium",
+          "timeDeltaMs exceeds skewBoundMs; rule yields medium despite frameId+pixel alignment"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "Windows.Graphics.Capture.Direct3D11CaptureFramePool.TryGetNextFrame",
+          "self-authored target Present tick"
+        ],
+        "missing": [
+          "full Windows.Graphics.Capture API coverage",
+          "D3D11/D2D draw-call pipeline hooks"
+        ]
+      },
+      "width": 656,
+      "height": 399,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 1046976
+    }
+  ],
+  "limitations": [
+    "Window pixels are captured via the guest-side fallback chain WGC frame pool -> DXGI Desktop Duplication (client-rect cropped) -> GDI BitBlt; the actual per-frame backend and failed attempts are retained in trace.perFrame.",
+    "Frame-only capture: no D3D11/D2D draw calls, shader or resource state is intercepted for this window target.",
+    "Pixel hash identifies the canonical window pixels captured at captureTimestamp; frameId <-> Present association comes from the self-authored target evidence and the QPC time bound, not from re-rendering the hash inside the target.",
+    "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound; otherwise Medium when frameId+pixel remain aligned)."
+  ],
+  "requestedBackend": "wgc-frame",
+  "fallbackUsed": false,
+  "fallbackReason": null,
+  "pipelineHooksUsed": false,
+  "capturedAt": "2026-12-23T15:43:46Z",
+  "qpcMapping": {
+    "guestBootId": "boot-1798040562-qpc100000000",
+    "guestMinusHostOffsetNs": -48832972595150,
+    "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+    "guestQpcFreqHz": 100000000,
+    "hostQpcFreqHz": 10000000,
+    "roundTripNs": 125667500,
+    "skewBoundNs": 63833750,
+    "status": "synchronized"
+  },
+  "trace": {
+    "captureBackends": [
+      "wgc-frame",
+      "wgc-frame",
+      "wgc-frame",
+      "wgc-frame",
+      "wgc-frame"
+    ],
+    "instrumentation": "guest-window-capture",
+    "perFrame": [
+      {
+        "backendAttempts": [],
+        "captureBackend": "wgc-frame",
+        "fallbackReason": null,
+        "fallbackUsed": false,
+        "frameId": "wgc-frame-0001",
+        "requestedBackend": "wgc-frame"
+      },
+      {
+        "backendAttempts": [],
+        "captureBackend": "wgc-frame",
+        "fallbackReason": null,
+        "fallbackUsed": false,
+        "frameId": "wgc-frame-0002",
+        "requestedBackend": "wgc-frame"
+      },
+      {
+        "backendAttempts": [],
+        "captureBackend": "wgc-frame",
+        "fallbackReason": null,
+        "fallbackUsed": false,
+        "frameId": "wgc-frame-0003",
+        "requestedBackend": "wgc-frame"
+      },
+      {
+        "backendAttempts": [],
+        "captureBackend": "wgc-frame",
+        "fallbackReason": null,
+        "fallbackUsed": false,
+        "frameId": "wgc-frame-0004",
+        "requestedBackend": "wgc-frame"
+      },
+      {
+        "backendAttempts": [],
+        "captureBackend": "wgc-frame",
+        "fallbackReason": null,
+        "fallbackUsed": false,
+        "frameId": "wgc-frame-0005",
+        "requestedBackend": "wgc-frame"
+      }
+    ],
+    "requestedBackend": "wgc-frame"
+  }
+}

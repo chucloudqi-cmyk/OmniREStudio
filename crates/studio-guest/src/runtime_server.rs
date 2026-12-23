@@ -2,7 +2,8 @@
 //!
 //! Serves the framed `runtime_wire::RuntimeMessage` protocol over a duplex byte stream such as
 //! COM2 or a virtio-serial port. The server is intentionally small for the M1 closed loop:
-//! `runtime.hello`, `runtime.ping`, `runtime.echo`, `runtime.heartbeat` and `runtime.shutdown`.
+//! `runtime.hello`, `runtime.ping`, `runtime.echo`, `runtime.qpc.handshake`, render capture RPCs,
+//! `runtime.heartbeat` and `runtime.shutdown`.
 //! Any framing error closes the connection after clearing decoder state.
 
 use crate::runtime_wire::{
@@ -54,6 +55,9 @@ pub const RUNTIME_SERVER_CAPABILITIES: &[&str] = &[
     "runtime.echo.chunk",
     "runtime.echo.finish",
     "runtime.echo.read",
+    "runtime.qpc.handshake",
+    "runtime.render.run_target",
+    "runtime.render.get_frame",
     "runtime.heartbeat",
     "runtime.shutdown",
 ];
@@ -95,6 +99,39 @@ fn dispatch_stateless_runtime_message(message: &RuntimeMessage, shutdown: &mut b
                     })),
                 )),
                 "runtime.echo" => Some(RuntimeMessage::response(message.request_id, message.payload.clone())),
+                "runtime.qpc.handshake" => {
+                    let t2 = match crate::qpc_guest::now_ticks() {
+                        Ok(v) => v,
+                        Err(e) => return Some(RuntimeMessage::error(message.request_id, format!("QPC_UNAVAILABLE: {}", e))),
+                    };
+                    let freq = match crate::qpc_guest::frequency() {
+                        Ok(v) => v,
+                        Err(e) => return Some(RuntimeMessage::error(message.request_id, format!("QPC_UNAVAILABLE: {}", e))),
+                    };
+                    let (guest_qpc_epoch, guest_boot_id) = match crate::qpc_guest::epoch_and_boot_id() {
+                        Ok(v) => v,
+                        Err(e) => return Some(RuntimeMessage::error(message.request_id, format!("QPC_EPOCH_UNAVAILABLE: {}", e))),
+                    };
+                    let t3 = match crate::qpc_guest::now_ticks() {
+                        Ok(v) => v,
+                        Err(e) => return Some(RuntimeMessage::error(message.request_id, format!("QPC_UNAVAILABLE: {}", e))),
+                    };
+                    let payload = message.payload.as_ref();
+                    let t1_echo = payload.and_then(|p| p.get("t1HostTicks")).cloned().unwrap_or(Value::Null);
+                    let host_freq_echo = payload.and_then(|p| p.get("hostQpcFreqHz")).cloned().unwrap_or(Value::Null);
+                    let host_epoch_echo = payload.and_then(|p| p.get("hostQpcEpoch")).cloned().unwrap_or(Value::Null);
+                    Some(RuntimeMessage::response(message.request_id, Some(json!({
+                        "handshakeProtocolVersion": 1,
+                        "t1HostTicks": t1_echo,
+                        "hostQpcFreqHz": host_freq_echo,
+                        "hostQpcEpoch": host_epoch_echo,
+                        "t2GuestTicks": t2,
+                        "t3GuestTicks": t3,
+                        "guestQpcFreqHz": freq,
+                        "guestQpcEpoch": guest_qpc_epoch,
+                        "guestBootId": guest_boot_id,
+                    }))))
+                }
                 "runtime.heartbeat" => Some(RuntimeMessage::response(
                     message.request_id,
                     Some(json!({"heartbeat": true})),
@@ -285,19 +322,51 @@ fn handle_chunked_echo(message: &RuntimeMessage, state: &mut EchoTransferState) 
     }
 }
 
-/// Pure dispatcher for the stateful runtime server (chunked echo state must be retained across
-/// requests in one connection).
-pub fn handle_runtime_message_with_state(
+/// Pure dispatcher for the stateful runtime server. Chunked echo state and the latest guest render
+/// run must be retained across requests in one connection.
+pub fn handle_runtime_message_with_all_state(
     message: &RuntimeMessage,
     shutdown: &mut bool,
     echo_state: &mut EchoTransferState,
+    render_state: &mut crate::render_probe::RenderRunState,
 ) -> Option<RuntimeMessage> {
     if message.kind == RuntimeMessageKind::Request {
         if let Some(response) = handle_chunked_echo(message, echo_state) {
             return Some(response);
         }
+        let method = message.method.as_deref().unwrap_or("");
+        match method {
+            "runtime.render.run_target" => {
+                let payload = message.payload.clone().unwrap_or(Value::Null);
+                return Some(match crate::render_probe::run_target(render_state, &payload) {
+                    Ok(summary) => RuntimeMessage::response(message.request_id, Some(summary)),
+                    Err(e) => RuntimeMessage::error(message.request_id, format!("RENDER_RUN_FAILED: {}", e)),
+                });
+            }
+            "runtime.render.get_frame" => {
+                let index = match message.payload.as_ref().and_then(|p| p.get("index")).and_then(|v| v.as_u64()) {
+                    Some(v) => v as usize,
+                    None => return Some(RuntimeMessage::error(message.request_id, "RENDER_BAD_REQUEST: missing unsigned 'index'")),
+                };
+                return Some(match crate::render_probe::get_frame(render_state, index) {
+                    Ok(frame) => RuntimeMessage::response(message.request_id, Some(frame)),
+                    Err(e) => RuntimeMessage::error(message.request_id, format!("RENDER_GET_FRAME_FAILED: {}", e)),
+                });
+            }
+            _ => {}
+        }
     }
     dispatch_stateless_runtime_message(message, shutdown)
+}
+
+/// Backwards-compatible dispatcher (chunked echo only; render state is not retained across calls).
+pub fn handle_runtime_message_with_state(
+    message: &RuntimeMessage,
+    shutdown: &mut bool,
+    echo_state: &mut EchoTransferState,
+) -> Option<RuntimeMessage> {
+    let mut render_state = crate::render_probe::RenderRunState::default();
+    handle_runtime_message_with_all_state(message, shutdown, echo_state, &mut render_state)
 }
 
 /// Stateless convenience dispatcher used by unit tests and simple callers. Chunked-echo methods
@@ -316,6 +385,7 @@ pub fn serve_runtime_connection<S: Read + Write>(mut stream: S) -> Result<(), Ru
     let mut buf = [0u8; 16 * 1024];
     let mut shutdown = false;
     let mut echo_state = EchoTransferState::default();
+    let mut render_state = crate::render_probe::RenderRunState::default();
     let mut last_progress = Instant::now();
     loop {
         match stream.read(&mut buf) {
@@ -327,7 +397,7 @@ pub fn serve_runtime_connection<S: Read + Write>(mut stream: S) -> Result<(), Ru
                 last_progress = Instant::now();
                 let frames = decoder.push(&buf[..n])?;
                 for message in frames {
-                    if let Some(response) = handle_runtime_message_with_state(&message, &mut shutdown, &mut echo_state) {
+                    if let Some(response) = handle_runtime_message_with_all_state(&message, &mut shutdown, &mut echo_state, &mut render_state) {
                         let wire = encode_runtime_message_default(&response)?;
                         stream.write_all(&wire)?;
                         stream.flush()?;
@@ -607,6 +677,26 @@ mod tests {
         let ok = RuntimeMessage::request(4, "runtime.echo.chunk", None, Some(json!({"transferId": "x", "seq": 0, "data": "abcd"})));
         let resp3 = handle_runtime_message_with_state(&ok, &mut shutdown, &mut state).unwrap();
         assert_eq!(resp3.kind, RuntimeMessageKind::Response);
+    }
+
+
+    #[test]
+    fn qpc_handshake_returns_raw_guest_ticks_and_epoch() {
+        let mut shutdown = false;
+        let req = RuntimeMessage::request(77, "runtime.qpc.handshake", None, Some(json!({
+            "t1HostTicks": 12345u64, "hostQpcFreqHz": 10000000u64, "hostQpcEpoch": "host-test"
+        })));
+        let resp = handle_runtime_message(&req, &mut shutdown).expect("qpc response");
+        assert_eq!(resp.kind, RuntimeMessageKind::Response);
+        let p = resp.payload.expect("payload");
+        assert_eq!(p["handshakeProtocolVersion"], 1);
+        assert_eq!(p["t1HostTicks"], 12345u64);
+        assert_eq!(p["hostQpcFreqHz"], 10000000u64);
+        assert!(p["t2GuestTicks"].as_u64().is_some());
+        assert!(p["t3GuestTicks"].as_u64().unwrap() >= p["t2GuestTicks"].as_u64().unwrap());
+        assert!(p["guestQpcFreqHz"].as_u64().unwrap() > 0);
+        assert!(!p["guestQpcEpoch"].as_str().unwrap_or("").is_empty());
+        assert!(!p["guestBootId"].as_str().unwrap_or("").is_empty());
     }
 
 }

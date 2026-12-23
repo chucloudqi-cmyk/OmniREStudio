@@ -8,6 +8,11 @@ mod uia;
 #[path = "desktop_capture.rs"]
 mod desktop_capture;
 pub mod runtime_server;
+pub mod render_probe;
+#[cfg(windows)]
+pub mod render_capture_guest;
+pub mod ws7_hash;
+pub mod qpc_guest;
 pub mod runtime_wire;
 pub mod serial_com2;
 

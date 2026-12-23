@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "kind": "qpc-handshake-live",
+  "status": "confirmed",
+  "capturedAt": "2026-12-23T15:43:41Z",
+  "guestImageSha256": "80cff06b7e7e58d3d52106e75e26665c79e4cdcc9cf24c4b9996ca14271bc927",
+  "agentExeSha256": "3cca0da5b6a8e3597a66c2cf5ae67ddf53511dbfbcea8df8a1d1cbab1c57798d",
+  "transport": "com2-fallback",
+  "freshSnapshot": true,
+  "handshake": {
+    "sample": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "t1HostTicks": 488919909983,
+      "t2GuestTicks": 5908123690,
+      "t3GuestTicks": 5908227940,
+      "t4HostTicks": 488921177083,
+      "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+      "guestBootId": "boot-1798040562-qpc100000000"
+    },
+    "mapping": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "guestMinusHostOffsetNs": -48832972595150,
+      "roundTripNs": 125667500,
+      "skewBoundNs": 63833750,
+      "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+      "guestBootId": "boot-1798040562-qpc100000000"
+    },
+    "driftMarginNs": 1000000,
+    "mappedHostNsAtT3": 48892054874550,
+    "mappedGuestNsAtT4": 59145113150,
+    "crossEpochRejected": true,
+    "crossEpochError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798040562-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798040562-100000000'",
+    "crossEpochHostToGuestError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798040562-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798040562-100000000'"
+  },
+  "boundaryNotes": [
+    "Four-timestamp NTP-style exchange over the COM2 runtime RPC channel (runtime.qpc.handshake).",
+    "T1/T4 are host QPC ticks; T2/T3 are guest QPC ticks. offset = ((T2-T1)+(T3-T4))/2; rtt = (T4-T1)-(T3-T2).",
+    "skewBoundNs = rtt/2 + 1 ms drift margin. Cross-epoch conversions are rejected in both directions with QPC_EPOCH_MISMATCH.",
+    "Host and guest QPC frequencies and guestQpcEpoch/guestBootId are retained raw; no wall-clock substitution is used."
+  ]
+}

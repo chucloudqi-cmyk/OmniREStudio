@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnire.local/schemas/render-evidence.v3.schema.json",
+  "title": "RenderEvidenceV3",
+  "description": "WS7 render evidence v3: frameId <=> Present alignment, guest/host QPC captureTimestamp, RowPitch-stripped pixelHash, formal partial/unavailable semantics and rule-based correlationConfidence.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "backend",
+    "coverage",
+    "captureSource",
+    "instrumentationSource",
+    "frames",
+    "limitations",
+    "capturedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 3 },
+    "backend": {
+      "enum": ["dwm-desktop-gdi", "wgc-frame", "dxgi-duplication", "d3d11-pipeline-trace", "d2d-pipeline-trace", "renderdoc-trace"]
+    },
+    "coverage": {
+      "enum": ["pixels-only", "frame-only", "pipeline-partial", "pipeline-complete", "unavailable"]
+    },
+    "captureSource": {
+      "enum": ["guest-runtime", "guest-agent", "legacy-host-frida", "unavailable"]
+    },
+    "instrumentationSource": {
+      "enum": ["api-hooks", "self-authored-target", "guest-window-capture", "unavailable"]
+    },
+    "frames": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/frame" }
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "requestedBackend": { "type": "string" },
+    "fallbackUsed": { "type": "boolean" },
+    "fallbackReason": { "type": ["string", "null"] },
+    "pipelineHooksUsed": { "type": "boolean" },
+    "capturedAt": { "type": "string", "minLength": 1 },
+    "qpcMapping": { "$ref": "#/$defs/qpcMapping" },
+    "trace": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "coverage": { "enum": ["pipeline-partial", "pipeline-complete"] } },
+        "required": ["coverage"]
+      },
+      "then": {
+        "properties": {
+          "limitations": { "minItems": 1 },
+          "frames": { "minItems": 1 }
+        },
+        "anyOf": [
+          { "properties": { "pipelineHooksUsed": { "const": true } }, "required": ["pipelineHooksUsed"] },
+          { "properties": { "instrumentationSource": { "const": "self-authored-target" } }, "required": ["instrumentationSource"] }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": { "coverage": { "enum": ["frame-only", "pixels-only"] } },
+        "required": ["coverage"]
+      },
+      "then": {
+        "properties": {
+          "frames": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "drawCalls": { "maxItems": 0 },
+                "shaders": { "maxItems": 0 },
+                "resources": { "maxItems": 0 },
+                "swapchain": { "type": "null" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "coverage": { "const": "unavailable" } },
+        "required": ["coverage"]
+      },
+      "then": {
+        "properties": { "limitations": { "minItems": 1 } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "captureSource": { "const": "legacy-host-frida" } },
+        "required": ["captureSource"]
+      },
+      "then": {
+        "properties": { "limitations": { "minItems": 1 } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "captureSource": { "const": "unavailable" } },
+        "required": ["captureSource"]
+      },
+      "then": {
+        "properties": { "limitations": { "minItems": 1 } }
+      }
+    }
+  ],
+  "$defs": {
+    "frameId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "sha256Hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "captureTimestamp": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["synchronized", "partial", "unavailable"] },
+        "hostQpcFreqHz": { "type": ["integer", "null"], "minimum": 1 },
+        "hostQpcTick": { "type": ["integer", "null"], "minimum": 0 },
+        "guestQpcFreqHz": { "type": ["integer", "null"], "minimum": 1 },
+        "guestQpcTick": { "type": ["integer", "null"], "minimum": 0 },
+        "guestQpcEpoch": { "type": ["string", "null"], "minLength": 1 },
+        "mappedHostNs": { "type": ["integer", "null"] },
+        "skewBoundNs": { "type": ["integer", "null"], "minimum": 0 },
+        "guestMinusHostOffsetNs": { "type": ["integer", "null"] },
+        "roundTripNs": { "type": ["integer", "null"], "minimum": 0 },
+        "presentGuestQpcTick": { "type": ["integer", "null"], "minimum": 0 },
+        "timeDeltaMs": { "type": ["number", "null"], "minimum": 0 },
+        "reason": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "synchronized" } }, "required": ["status"] },
+          "then": {
+            "required": [
+              "hostQpcFreqHz", "hostQpcTick", "guestQpcFreqHz", "guestQpcTick", "guestQpcEpoch",
+              "mappedHostNs", "skewBoundNs", "guestMinusHostOffsetNs", "roundTripNs",
+              "presentGuestQpcTick", "timeDeltaMs"
+            ],
+            "properties": {
+              "hostQpcFreqHz": { "type": "integer", "minimum": 1 },
+              "hostQpcTick": { "type": "integer", "minimum": 0 },
+              "guestQpcFreqHz": { "type": "integer", "minimum": 1 },
+              "guestQpcTick": { "type": "integer", "minimum": 0 },
+              "guestQpcEpoch": { "type": "string", "minLength": 1 },
+              "mappedHostNs": { "type": "integer" },
+              "skewBoundNs": { "type": "integer", "minimum": 0 },
+              "guestMinusHostOffsetNs": { "type": "integer" },
+              "roundTripNs": { "type": "integer", "minimum": 0 },
+              "presentGuestQpcTick": { "type": "integer", "minimum": 0 },
+              "timeDeltaMs": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["partial", "unavailable"] } }, "required": ["status"] },
+          "then": {
+            "required": ["reason"],
+            "properties": { "reason": { "type": "string", "minLength": 1 } }
+          }
+        }
+      ]
+    },
+    "pixelHash": {
+      "type": "object",
+      "required": [
+        "algorithm", "domain", "value", "width", "height", "rowPitch",
+        "sourceFormat", "colorSpace", "alphaMode", "canonicalBytes"
+      ],
+      "properties": {
+        "algorithm": { "const": "sha256" },
+        "domain": { "const": "omni-render-pixel/v1" },
+        "value": { "$ref": "#/$defs/sha256Hex" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "rowPitch": { "type": "integer", "minimum": 4 },
+        "sourceFormat": { "type": "string", "minLength": 1 },
+        "colorSpace": { "enum": ["srgb", "linear"] },
+        "alphaMode": { "enum": ["straight", "premultiplied", "ignore"] },
+        "canonicalBytes": { "type": "integer", "minimum": 4 }
+      }
+    },
+    "presentEvent": {
+      "type": "object",
+      "required": ["event", "frameId", "guestQpcTicks"],
+      "properties": {
+        "event": { "const": "Present" },
+        "frameId": { "$ref": "#/$defs/frameId" },
+        "guestQpcTicks": { "type": "integer", "minimum": 0 },
+        "presenter": { "type": "string" },
+        "source": { "type": "string" }
+      }
+    },
+    "correlationConfidence": {
+      "type": "object",
+      "required": ["level", "rule", "frameIdMatch", "pixelPresent", "sameQpcEpoch", "timeDeltaMs", "skewBoundMs", "reasons"],
+      "properties": {
+        "level": { "enum": ["high", "medium", "partial", "unavailable"] },
+        "rule": { "type": "string", "minLength": 1 },
+        "frameIdMatch": { "type": "boolean" },
+        "pixelPresent": { "type": "boolean" },
+        "sameQpcEpoch": { "type": "boolean" },
+        "timeDeltaMs": { "type": "number", "minimum": 0 },
+        "skewBoundMs": { "type": "number", "minimum": 0 },
+        "reasons": { "type": "array", "items": { "type": "string" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "level": { "const": "high" } }, "required": ["level"] },
+          "then": { "properties": { "frameIdMatch": { "const": true }, "pixelPresent": { "const": true }, "sameQpcEpoch": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "level": { "const": "medium" } }, "required": ["level"] },
+          "then": { "properties": { "frameIdMatch": { "const": true }, "pixelPresent": { "const": true } } }
+        }
+      ]
+    },
+    "apiCoverage": {
+      "type": "object",
+      "required": ["status", "methodsObserved", "missing"],
+      "properties": {
+        "status": { "enum": ["complete", "partial", "unavailable"] },
+        "methodsObserved": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "missing": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reason": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "complete" } }, "required": ["status"] },
+          "then": { "properties": { "methodsObserved": { "minItems": 1 }, "missing": { "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "partial" } }, "required": ["status"] },
+          "then": {
+            "anyOf": [
+              { "properties": { "missing": { "minItems": 1 } } },
+              { "properties": { "reason": { "type": "string", "minLength": 1 } }, "required": ["reason"] }
+            ]
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "unavailable" } }, "required": ["status"] },
+          "then": { "required": ["reason"], "properties": { "reason": { "type": "string", "minLength": 1 } } }
+        }
+      ]
+    },
+    "qpcMapping": {
+      "type": "object",
+      "required": [
+        "status", "guestQpcFreqHz", "hostQpcFreqHz", "guestMinusHostOffsetNs",
+        "roundTripNs", "skewBoundNs", "guestQpcEpoch", "guestBootId"
+      ],
+      "properties": {
+        "status": { "enum": ["synchronized", "unavailable"] },
+        "guestQpcFreqHz": { "type": "integer", "minimum": 1 },
+        "hostQpcFreqHz": { "type": "integer", "minimum": 1 },
+        "guestMinusHostOffsetNs": { "type": "integer" },
+        "roundTripNs": { "type": "integer", "minimum": 0 },
+        "skewBoundNs": { "type": "integer", "minimum": 0 },
+        "guestQpcEpoch": { "type": "string", "minLength": 1 },
+        "guestBootId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "required": [
+        "frameId", "captureSource", "captureTimestamp", "presentEvent",
+        "pixelStatus", "pixelHash", "correlationConfidence", "apiCoverage",
+        "width", "height"
+      ],
+      "properties": {
+        "frameId": { "$ref": "#/$defs/frameId" },
+        "captureSource": { "enum": ["guest-runtime", "guest-agent", "legacy-host-frida", "unavailable"] },
+        "captureTimestamp": { "$ref": "#/$defs/captureTimestamp" },
+        "presentEvent": { "$ref": "#/$defs/presentEvent" },
+        "pixelStatus": { "enum": ["available", "partial", "unavailable"] },
+        "pixelHash": { "anyOf": [{ "$ref": "#/$defs/pixelHash" }, { "type": "null" }] },
+        "pixelPartialReason": { "type": ["string", "null"] },
+        "correlationConfidence": { "$ref": "#/$defs/correlationConfidence" },
+        "apiCoverage": { "$ref": "#/$defs/apiCoverage" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "format": { "type": "string" },
+        "bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "artifactPath": { "type": ["string", "null"] },
+        "imageSha256": { "anyOf": [{ "$ref": "#/$defs/sha256Hex" }, { "type": "null" }] },
+        "drawCalls": { "type": "array" },
+        "pipelineEvents": { "type": "array" },
+        "shaders": { "type": "array" },
+        "resources": { "type": "array" },
+        "swapchain": { "type": ["object", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "pixelStatus": { "const": "available" } }, "required": ["pixelStatus"] },
+          "then": { "properties": { "pixelHash": { "$ref": "#/$defs/pixelHash" } } }
+        },
+        {
+          "if": { "properties": { "pixelStatus": { "const": "unavailable" } }, "required": ["pixelStatus"] },
+          "then": {
+            "properties": {
+              "pixelHash": { "type": "null" },
+              "correlationConfidence": {
+                "properties": {
+                  "level": { "enum": ["partial", "unavailable"] },
+                  "pixelPresent": { "const": false }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "pixelStatus": { "const": "partial" } }, "required": ["pixelStatus"] },
+          "then": {
+            "required": ["pixelPartialReason"],
+            "properties": {
+              "pixelPartialReason": { "type": "string", "minLength": 1 },
+              "correlationConfidence": { "properties": { "level": { "enum": ["partial", "unavailable"] } } }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

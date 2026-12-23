@@ -1,14 +1,13 @@
 //! WS7 render-evidence primitives (v3.0-beta draft).
 //!
-//! This module implements the two deterministic pieces that do not require GPU capture hardware:
-//! canonical BGRA8 pixel hashing with RowPitch padding stripped and four-timestamp NTP-style
-//! guest/host QPC mapping. Guest-side D3D11/D2D/WGC capture and real handshake exchange remain
-//! follow-up work; this module establishes the exact math and domain-separated hash contract.
+//! This module implements canonical BGRA8 pixel hashing with RowPitch padding stripped, the
+//! four-timestamp NTP-style guest/host QPC handshake math, and rule-based correlation confidence.
+//! The pixel hash implementation is shared with the guest agent and self-authored targets through
+//! `studio_guest::ws7_hash` so every side hashes the same canonical byte stream.
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
-pub const RENDER_PIXEL_HASH_DOMAIN: &[u8] = b"omni-render-pixel/v1\0";
+pub use studio_guest::ws7_hash::RENDER_PIXEL_HASH_DOMAIN;
 pub const DEFAULT_QPC_DRIFT_MARGIN_NS: u64 = 1_000_000;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -24,60 +23,33 @@ pub struct PixelHashResult {
     pub canonical_bytes: usize,
 }
 
-fn bgra8_row_bytes(width: u32) -> Result<usize, String> {
-    if width == 0 { return Err("PIXEL_HASH_INVALID: width must be > 0".to_string()); }
-    (width as usize).checked_mul(4).ok_or_else(|| "PIXEL_HASH_INVALID: width overflow".to_string())
-}
-
 /// Strip D3D11/D2D RowPitch padding row by row and return a tightly packed top-down BGRA8 buffer.
 pub fn canonical_bgra8_rows(src: &[u8], width: u32, height: u32, row_pitch: usize) -> Result<Vec<u8>, String> {
-    if height == 0 { return Err("PIXEL_HASH_INVALID: height must be > 0".to_string()); }
-    let row_bytes = bgra8_row_bytes(width)?;
-    if row_pitch < row_bytes { return Err(format!("PIXEL_HASH_INVALID: row_pitch {} < width*4 {}", row_pitch, row_bytes)); }
-    let last_row_start = row_pitch.checked_mul((height - 1) as usize).ok_or_else(|| "PIXEL_HASH_INVALID: row_pitch overflow".to_string())?;
-    let required = last_row_start.checked_add(row_bytes).ok_or_else(|| "PIXEL_HASH_INVALID: buffer size overflow".to_string())?;
-    if src.len() < required {
-        return Err(format!("PIXEL_HASH_INVALID: source has {} bytes, need at least {} for {}x{} at row_pitch {}", src.len(), required, width, height, row_pitch));
-    }
-    let mut canonical = Vec::with_capacity(row_bytes.saturating_mul(height as usize));
-    for y in 0..height as usize {
-        let start = y.checked_mul(row_pitch).unwrap();
-        canonical.extend_from_slice(&src[start..start + row_bytes]);
-    }
-    Ok(canonical)
+    studio_guest::ws7_hash::canonical_bgra8_rows(src, width, height, row_pitch)
 }
 
 /// Compute the canonical `pixelHash` for a BGRA8 image.
 ///
 /// The hash covers `SHA256("omni-render-pixel/v1\0" || width_le32 || height_le32 ||
-/// len(format)||format || len(colorSpace)||colorSpace || tightly_packed_BGRA8_bytes)`.
+/// len(format)||format || len(color_space)||color_space || tightly_packed_BGRA8_bytes)`.
 /// RowPitch padding bytes are never hashed, and the original RowPitch is returned only as
 /// diagnostic metadata.
 pub fn compute_pixel_hash_bgra8(
     src: &[u8], width: u32, height: u32, row_pitch: usize,
     source_format: &str, color_space: &str, alpha_mode: &str,
 ) -> Result<PixelHashResult, String> {
-    if source_format.trim().is_empty() { return Err("PIXEL_HASH_INVALID: source_format must not be empty".to_string()); }
-    if color_space.trim().is_empty() { return Err("PIXEL_HASH_INVALID: color_space must not be empty".to_string()); }
-    let canonical = canonical_bgra8_rows(src, width, height, row_pitch)?;
-    let mut h = Sha256::new();
-    h.update(RENDER_PIXEL_HASH_DOMAIN);
-    h.update(width.to_le_bytes());
-    h.update(height.to_le_bytes());
-    h.update((source_format.len() as u32).to_le_bytes());
-    h.update(source_format.as_bytes());
-    h.update((color_space.len() as u32).to_le_bytes());
-    h.update(color_space.as_bytes());
-    h.update(&canonical);
+    let (pixel_hash, canonical_bytes) = studio_guest::ws7_hash::compute_pixel_hash_bgra8(
+        src, width, height, row_pitch, source_format, color_space,
+    )?;
     Ok(PixelHashResult {
-        pixel_hash: hex::encode(h.finalize()),
+        pixel_hash,
         width,
         height,
         row_pitch: row_pitch as u32,
         source_format: source_format.to_string(),
         color_space: color_space.to_string(),
         alpha_mode: alpha_mode.to_string(),
-        canonical_bytes: canonical.len(),
+        canonical_bytes,
     })
 }
 
@@ -147,6 +119,78 @@ pub fn compute_qpc_mapping(sample: &QpcHandshakeSample, drift_margin_ns: u64) ->
         skew_bound_ns,
         guest_qpc_epoch: sample.guest_qpc_epoch.clone(),
         guest_boot_id: sample.guest_boot_id.clone(),
+    })
+}
+
+/// Host-side QueryPerformanceCounter snapshot (Windows). Used to bracket T1/T4 around the guest
+/// handshake RPC. Non-Windows returns an explicit error rather than a fake clock.
+pub fn host_qpc_now() -> Result<(u64, u64), String> {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn QueryPerformanceCounter(lp_performance_count: *mut i64) -> i32;
+            fn QueryPerformanceFrequency(lp_frequency: *mut i64) -> i32;
+        }
+        let mut freq: i64 = 0;
+        let mut tick: i64 = 0;
+        let ok_f = unsafe { QueryPerformanceFrequency(&mut freq) };
+        let ok_t = unsafe { QueryPerformanceCounter(&mut tick) };
+        if ok_f == 0 || freq <= 0 || ok_t == 0 || tick < 0 {
+            return Err("host QueryPerformanceCounter/Frequency failed".to_string());
+        }
+        Ok((tick as u64, freq as u64))
+    }
+    #[cfg(not(windows))]
+    {
+        Err("host QueryPerformanceCounter is only available on Windows".to_string())
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveQpcHandshakeEvidence {
+    pub sample: QpcHandshakeSample,
+    pub mapping: QpcMapping,
+    pub drift_margin_ns: u64,
+    /// Guest T3 mapped into host monotonic nanoseconds via the computed mapping.
+    pub mapped_host_ns_at_t3: i64,
+    /// Host T4 converted into guest nanoseconds via the inverse mapping.
+    pub mapped_guest_ns_at_t4: i64,
+    pub cross_epoch_rejected: bool,
+    pub cross_epoch_error: String,
+    pub cross_epoch_host_to_guest_error: String,
+}
+
+/// Finalize a live host/guest handshake: compute offset/RTT/skewBound with `ws7_evidence` and
+/// perform an explicit stale-epoch rejection probe in both directions. Returns an error if the
+/// mapping is invalid or if a wrong epoch is not rejected with `QPC_EPOCH_MISMATCH`.
+pub fn finalize_qpc_handshake(sample: QpcHandshakeSample, drift_margin_ns: u64) -> Result<LiveQpcHandshakeEvidence, String> {
+    let mapping = compute_qpc_mapping(&sample, drift_margin_ns)?;
+    let mapped_host_ns_at_t3 = guest_tick_to_host_ns(&mapping, &sample.guest_qpc_epoch, sample.t3_guest_ticks)?;
+    let mapped_guest_ns_at_t4 = host_tick_to_guest_ns(&mapping, &sample.guest_qpc_epoch, sample.t4_host_ticks)?;
+    let stale_epoch = format!("{}-stale-probe", sample.guest_qpc_epoch);
+    let cross_epoch_error = guest_tick_to_host_ns(&mapping, &stale_epoch, sample.t3_guest_ticks)
+        .err()
+        .ok_or_else(|| "cross-epoch guest->host mapping was unexpectedly accepted".to_string())?;
+    if !cross_epoch_error.contains("QPC_EPOCH_MISMATCH") {
+        return Err(format!("cross-epoch guest->host rejection had unexpected error: {}", cross_epoch_error));
+    }
+    let cross_epoch_host_to_guest_error = host_tick_to_guest_ns(&mapping, &stale_epoch, sample.t4_host_ticks)
+        .err()
+        .ok_or_else(|| "cross-epoch host->guest mapping was unexpectedly accepted".to_string())?;
+    if !cross_epoch_host_to_guest_error.contains("QPC_EPOCH_MISMATCH") {
+        return Err(format!("cross-epoch host->guest rejection had unexpected error: {}", cross_epoch_host_to_guest_error));
+    }
+    Ok(LiveQpcHandshakeEvidence {
+        sample,
+        mapping,
+        drift_margin_ns,
+        mapped_host_ns_at_t3,
+        mapped_guest_ns_at_t4,
+        cross_epoch_rejected: true,
+        cross_epoch_error,
+        cross_epoch_host_to_guest_error,
     })
 }
 
@@ -338,4 +382,37 @@ mod tests {
         assert_eq!(classify_correlation(false, true, false, 0.5, 2.0), CorrelationConfidence::Unavailable);
         assert_eq!(classify_correlation(true, true, true, f64::NAN, 2.0), CorrelationConfidence::Medium);
     }
+
+    #[test]
+    fn finalize_live_qpc_handshake_computes_bounds_and_rejects_stale_epoch() {
+        let sample = QpcHandshakeSample {
+            guest_qpc_freq_hz: 10_000_000,
+            host_qpc_freq_hz: 10_000_000,
+            t1_host_ticks: 100_000,
+            t2_guest_ticks: 160_000,
+            t3_guest_ticks: 180_000,
+            t4_host_ticks: 140_000,
+            guest_qpc_epoch: "boot-1".to_string(),
+            guest_boot_id: "b1".to_string(),
+        };
+        let live = finalize_qpc_handshake(sample, DEFAULT_QPC_DRIFT_MARGIN_NS).unwrap();
+        assert_eq!(live.mapping.guest_minus_host_offset_ns, 5_000_000);
+        assert_eq!(live.mapping.round_trip_ns, 2_000_000);
+        assert_eq!(live.mapping.skew_bound_ns, 2_000_000);
+        assert_eq!(live.mapped_host_ns_at_t3, 13_000_000);
+        assert_eq!(live.mapped_guest_ns_at_t4, 19_000_000);
+        assert!(live.cross_epoch_rejected);
+        assert!(live.cross_epoch_error.contains("QPC_EPOCH_MISMATCH"));
+        assert!(live.cross_epoch_host_to_guest_error.contains("QPC_EPOCH_MISMATCH"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn host_qpc_is_monotonic() {
+        let (a, f1) = host_qpc_now().unwrap();
+        let (b, f2) = host_qpc_now().unwrap();
+        assert!(f1 > 0 && f1 == f2);
+        assert!(b >= a);
+    }
+
 }

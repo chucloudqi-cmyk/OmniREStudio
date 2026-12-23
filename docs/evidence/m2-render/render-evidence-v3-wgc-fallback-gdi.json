@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 3,
+  "backend": "dwm-desktop-gdi",
+  "coverage": "frame-only",
+  "captureSource": "guest-runtime",
+  "instrumentationSource": "guest-window-capture",
+  "frames": [
+    {
+      "frameId": "wgc-frame-0001",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6617352640,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48899146121550,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6613109100,
+        "timeDeltaMs": 42.4354
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "wgc-frame-0001",
+        "guestQpcTicks": 6613109100,
+        "presenter": "GDI BitBlt to window DC (WGC capture target)",
+        "source": "wgc-target-evidence"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "b8b3afa85fd4c7c9d7f91f8f9662981c7f55cb5a9e5ae79c1db78dc392dd0ff1",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 42.4354,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'wgc-frame-0001' exactly matches the Present event",
+          "canonical pixelHash b8b3afa85fd4... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=42.435400 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "GDI BitBlt window client capture",
+          "self-authored target Present tick"
+        ],
+        "missing": [
+          "full Windows.Graphics.Capture API coverage",
+          "D3D11/D2D draw-call pipeline hooks"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 921600
+    }
+  ],
+  "limitations": [
+    "Window pixels are captured via the guest-side fallback chain WGC frame pool -> DXGI Desktop Duplication (client-rect cropped) -> GDI BitBlt; the actual per-frame backend and failed attempts are retained in trace.perFrame.",
+    "Frame-only capture: no D3D11/D2D draw calls, shader or resource state is intercepted for this window target.",
+    "Pixel hash identifies the canonical window pixels captured at captureTimestamp; frameId <-> Present association comes from the self-authored target evidence and the QPC time bound, not from re-rendering the hash inside the target.",
+    "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound; otherwise Medium when frameId+pixel remain aligned)."
+  ],
+  "requestedBackend": "dwm-desktop-gdi",
+  "fallbackUsed": false,
+  "fallbackReason": null,
+  "pipelineHooksUsed": false,
+  "capturedAt": "2026-12-23T15:43:50Z",
+  "qpcMapping": {
+    "guestBootId": "boot-1798040562-qpc100000000",
+    "guestMinusHostOffsetNs": -48832972595150,
+    "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+    "guestQpcFreqHz": 100000000,
+    "hostQpcFreqHz": 10000000,
+    "roundTripNs": 125667500,
+    "skewBoundNs": 63833750,
+    "status": "synchronized"
+  },
+  "trace": {
+    "captureBackends": [
+      "dwm-desktop-gdi"
+    ],
+    "instrumentation": "guest-window-capture",
+    "perFrame": [
+      {
+        "backendAttempts": [],
+        "captureBackend": "dwm-desktop-gdi",
+        "fallbackReason": null,
+        "fallbackUsed": false,
+        "frameId": "wgc-frame-0001",
+        "requestedBackend": "dwm-desktop-gdi"
+      }
+    ],
+    "requestedBackend": "dwm-desktop-gdi"
+  }
+}

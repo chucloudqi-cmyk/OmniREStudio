@@ -1,0 +1,520 @@
+{
+  "schemaVersion": 3,
+  "backend": "d2d-pipeline-trace",
+  "coverage": "pipeline-partial",
+  "captureSource": "guest-runtime",
+  "instrumentationSource": "self-authored-target",
+  "frames": [
+    {
+      "frameId": "d2d-frame-0001",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6014069110,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48893113286250,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6015039680,
+        "timeDeltaMs": 9.7057
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d2d-frame-0001",
+        "guestQpcTicks": 6015039680,
+        "presenter": "ID2D1DCRenderTarget::EndDraw + GDI BitBlt present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "26c4f7b8f912a3d5819bba40012207efc788961a6d7b53b1005048861a0e9842",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 9.7057,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd2d-frame-0001' exactly matches the Present event",
+          "canonical pixelHash 26c4f7b8f912... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=9.705700 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "ID2D1RenderTarget::BeginDraw",
+          "ID2D1RenderTarget::Clear",
+          "ID2D1RenderTarget::FillRectangle",
+          "ID2D1RenderTarget::EndDraw",
+          "GDI BitBlt present"
+        ],
+        "missing": [
+          "full Direct2D effect/brush/geometry API coverage",
+          "DXGI swapchain present"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "BeginDraw",
+          "frameId": "d2d-frame-0001",
+          "guestQpcTicks": 6014069110
+        },
+        {
+          "event": "Clear",
+          "frameId": "d2d-frame-0001"
+        },
+        {
+          "event": "FillRectangle",
+          "frameId": "d2d-frame-0001"
+        },
+        {
+          "event": "EndDraw",
+          "frameId": "d2d-frame-0001",
+          "guestQpcTicks": 6014069110
+        },
+        {
+          "event": "Present",
+          "frameId": "d2d-frame-0001",
+          "guestQpcTicks": 6015039680,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d2d-frame-0002",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6017079340,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48893143388550,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6017307780,
+        "timeDeltaMs": 2.2844
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d2d-frame-0002",
+        "guestQpcTicks": 6017307780,
+        "presenter": "ID2D1DCRenderTarget::EndDraw + GDI BitBlt present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "b72ad471f3c26adee047a38fd1eff11a66bdcc725cdca8628b3bcfaced398dcc",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.2844,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd2d-frame-0002' exactly matches the Present event",
+          "canonical pixelHash b72ad471f3c2... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.284400 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "ID2D1RenderTarget::BeginDraw",
+          "ID2D1RenderTarget::Clear",
+          "ID2D1RenderTarget::FillRectangle",
+          "ID2D1RenderTarget::EndDraw",
+          "GDI BitBlt present"
+        ],
+        "missing": [
+          "full Direct2D effect/brush/geometry API coverage",
+          "DXGI swapchain present"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "BeginDraw",
+          "frameId": "d2d-frame-0002",
+          "guestQpcTicks": 6017079340
+        },
+        {
+          "event": "Clear",
+          "frameId": "d2d-frame-0002"
+        },
+        {
+          "event": "FillRectangle",
+          "frameId": "d2d-frame-0002"
+        },
+        {
+          "event": "EndDraw",
+          "frameId": "d2d-frame-0002",
+          "guestQpcTicks": 6017079340
+        },
+        {
+          "event": "Present",
+          "frameId": "d2d-frame-0002",
+          "guestQpcTicks": 6017307780,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d2d-frame-0003",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6019683770,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48893169432850,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6019910520,
+        "timeDeltaMs": 2.2675
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d2d-frame-0003",
+        "guestQpcTicks": 6019910520,
+        "presenter": "ID2D1DCRenderTarget::EndDraw + GDI BitBlt present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "52040f890079b3581b9514ccf29f969b0a5e5f0fdc7e5c1b8e2c49e91af1f4c5",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.2675,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd2d-frame-0003' exactly matches the Present event",
+          "canonical pixelHash 52040f890079... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.267500 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "ID2D1RenderTarget::BeginDraw",
+          "ID2D1RenderTarget::Clear",
+          "ID2D1RenderTarget::FillRectangle",
+          "ID2D1RenderTarget::EndDraw",
+          "GDI BitBlt present"
+        ],
+        "missing": [
+          "full Direct2D effect/brush/geometry API coverage",
+          "DXGI swapchain present"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "BeginDraw",
+          "frameId": "d2d-frame-0003",
+          "guestQpcTicks": 6019683770
+        },
+        {
+          "event": "Clear",
+          "frameId": "d2d-frame-0003"
+        },
+        {
+          "event": "FillRectangle",
+          "frameId": "d2d-frame-0003"
+        },
+        {
+          "event": "EndDraw",
+          "frameId": "d2d-frame-0003",
+          "guestQpcTicks": 6019683770
+        },
+        {
+          "event": "Present",
+          "frameId": "d2d-frame-0003",
+          "guestQpcTicks": 6019910520,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d2d-frame-0004",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6021829070,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48893190885850,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6022069930,
+        "timeDeltaMs": 2.4086
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d2d-frame-0004",
+        "guestQpcTicks": 6022069930,
+        "presenter": "ID2D1DCRenderTarget::EndDraw + GDI BitBlt present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "8d7399b442524b4855f7f910dfecba0582188616f797084aa9f1578cd0021087",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.4086,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd2d-frame-0004' exactly matches the Present event",
+          "canonical pixelHash 8d7399b44252... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.408600 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "ID2D1RenderTarget::BeginDraw",
+          "ID2D1RenderTarget::Clear",
+          "ID2D1RenderTarget::FillRectangle",
+          "ID2D1RenderTarget::EndDraw",
+          "GDI BitBlt present"
+        ],
+        "missing": [
+          "full Direct2D effect/brush/geometry API coverage",
+          "DXGI swapchain present"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "BeginDraw",
+          "frameId": "d2d-frame-0004",
+          "guestQpcTicks": 6021829070
+        },
+        {
+          "event": "Clear",
+          "frameId": "d2d-frame-0004"
+        },
+        {
+          "event": "FillRectangle",
+          "frameId": "d2d-frame-0004"
+        },
+        {
+          "event": "EndDraw",
+          "frameId": "d2d-frame-0004",
+          "guestQpcTicks": 6021829070
+        },
+        {
+          "event": "Present",
+          "frameId": "d2d-frame-0004",
+          "guestQpcTicks": 6022069930,
+          "source": "self-authored-target"
+        }
+      ]
+    },
+    {
+      "frameId": "d2d-frame-0005",
+      "captureSource": "guest-runtime",
+      "captureTimestamp": {
+        "status": "synchronized",
+        "hostQpcFreqHz": 10000000,
+        "hostQpcTick": 488919909983,
+        "guestQpcFreqHz": 100000000,
+        "guestQpcTick": 6024416910,
+        "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+        "mappedHostNs": 48893216764250,
+        "skewBoundNs": 63833750,
+        "guestMinusHostOffsetNs": -48832972595150,
+        "roundTripNs": 125667500,
+        "presentGuestQpcTick": 6024645890,
+        "timeDeltaMs": 2.2898
+      },
+      "presentEvent": {
+        "event": "Present",
+        "frameId": "d2d-frame-0005",
+        "guestQpcTicks": 6024645890,
+        "presenter": "ID2D1DCRenderTarget::EndDraw + GDI BitBlt present",
+        "source": "self-authored-target"
+      },
+      "pixelStatus": "available",
+      "pixelHash": {
+        "algorithm": "sha256",
+        "domain": "omni-render-pixel/v1",
+        "value": "1d1eb0be9505addfd8644fdd63d402018c36e7fcc212f5ba4f0f808febcfa617",
+        "width": 640,
+        "height": 360,
+        "rowPitch": 2560,
+        "sourceFormat": "B8G8R8A8_UNORM",
+        "colorSpace": "srgb",
+        "alphaMode": "straight",
+        "canonicalBytes": 921600
+      },
+      "correlationConfidence": {
+        "level": "high",
+        "rule": "ws7_evidence::classify_correlation: high iff frameIdMatch && pixelPresent && sameQpcEpoch && timeDeltaMs <= skewBoundMs; medium iff frameIdMatch && pixelPresent; partial iff sameQpcEpoch && timeBound; else unavailable",
+        "frameIdMatch": true,
+        "pixelPresent": true,
+        "sameQpcEpoch": true,
+        "timeDeltaMs": 2.2898,
+        "skewBoundMs": 63.83375,
+        "reasons": [
+          "frameId 'd2d-frame-0005' exactly matches the Present event",
+          "canonical pixelHash 1d1eb0be9505... present (640x360, rowPitch=2560)",
+          "guestQpcEpoch 'qpc-epoch-1798040562-100000000' matches the live QPC handshake mapping",
+          "|present-capture|=2.289800 ms vs skewBound=63.833750 ms => high"
+        ]
+      },
+      "apiCoverage": {
+        "status": "partial",
+        "methodsObserved": [
+          "ID2D1RenderTarget::BeginDraw",
+          "ID2D1RenderTarget::Clear",
+          "ID2D1RenderTarget::FillRectangle",
+          "ID2D1RenderTarget::EndDraw",
+          "GDI BitBlt present"
+        ],
+        "missing": [
+          "full Direct2D effect/brush/geometry API coverage",
+          "DXGI swapchain present"
+        ]
+      },
+      "width": 640,
+      "height": 360,
+      "format": "B8G8R8A8_UNORM",
+      "bytes": 921600,
+      "pipelineEvents": [
+        {
+          "event": "BeginDraw",
+          "frameId": "d2d-frame-0005",
+          "guestQpcTicks": 6024416910
+        },
+        {
+          "event": "Clear",
+          "frameId": "d2d-frame-0005"
+        },
+        {
+          "event": "FillRectangle",
+          "frameId": "d2d-frame-0005"
+        },
+        {
+          "event": "EndDraw",
+          "frameId": "d2d-frame-0005",
+          "guestQpcTicks": 6024416910
+        },
+        {
+          "event": "Present",
+          "frameId": "d2d-frame-0005",
+          "guestQpcTicks": 6024645890,
+          "source": "self-authored-target"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Self-authored Direct2D target renders into an own ID2D1DCRenderTarget DIB, emits its own BeginDraw/Clear/FillRectangle/EndDraw/Present events, and presents via GDI BitBlt; this is self-instrumentation, not a generic external API hook or DXGI swapchain capture.",
+    "Pipeline coverage is partial: Direct2D effects/brush/geometry internals and DXGI swapchain state are not captured.",
+    "QPC mapping is a four-timestamp NTP-style estimate bounded by skewBoundNs; per-frame correlation is rule-derived (High only when |present-capture| <= skewBound)."
+  ],
+  "requestedBackend": "d2d-pipeline-trace",
+  "fallbackUsed": false,
+  "fallbackReason": null,
+  "pipelineHooksUsed": false,
+  "capturedAt": "2026-12-23T15:43:42Z",
+  "qpcMapping": {
+    "guestBootId": "boot-1798040562-qpc100000000",
+    "guestMinusHostOffsetNs": -48832972595150,
+    "guestQpcEpoch": "qpc-epoch-1798040562-100000000",
+    "guestQpcFreqHz": 100000000,
+    "hostQpcFreqHz": 10000000,
+    "roundTripNs": 125667500,
+    "skewBoundNs": 63833750,
+    "status": "synchronized"
+  },
+  "trace": {
+    "frameCount": 5,
+    "instrumentation": "self-authored-target",
+    "note": "Target emits its own pipeline events and canonical pixelHash from real rendered pixels; no external API hooking.",
+    "target": "d2d"
+  }
+}

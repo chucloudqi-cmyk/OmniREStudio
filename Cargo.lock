@@ -2096,6 +2096,8 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 name = "render-test-app"
 version = "3.0.0-alpha.1"
 dependencies = [
+ "serde_json",
+ "studio-guest",
  "windows",
 ]
 
@@ -2421,8 +2423,10 @@ dependencies = [
 name = "studio-guest"
 version = "3.0.0-alpha.1"
 dependencies = [
+ "hex",
  "serde",
  "serde_json",
+ "sha2",
  "windows",
  "windows-sys 0.52.0",
 ]

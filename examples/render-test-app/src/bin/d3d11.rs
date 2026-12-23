@@ -1,3 +1,6 @@
+#[path = "../common.rs"]
+mod common;
+
 use std::time::{Duration, Instant};
 use windows::core::{PCSTR, PCWSTR};
 use windows::Win32::Foundation::{HINSTANCE, HMODULE, HWND, LPARAM, LRESULT, WPARAM};
@@ -11,7 +14,8 @@ use windows::Win32::Graphics::Direct3D11::{
     ID3D11PixelShader, ID3D11RenderTargetView, ID3D11Texture2D, ID3D11VertexShader,
     D3D11_BIND_INDEX_BUFFER, D3D11_BIND_VERTEX_BUFFER, D3D11_BUFFER_DESC, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
     D3D11_INPUT_ELEMENT_DESC, D3D11_INPUT_PER_VERTEX_DATA, D3D11_SDK_VERSION, D3D11_SUBRESOURCE_DATA,
-    D3D11_USAGE_DEFAULT, D3D11_VIEWPORT,
+    D3D11_USAGE_DEFAULT, D3D11_VIEWPORT, D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE,
+    D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
     DXGI_FORMAT_R16_UINT, DXGI_FORMAT_R32G32B32_FLOAT, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_MODE_DESC, DXGI_SAMPLE_DESC,
@@ -107,6 +111,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         device.CreateRenderTargetView(&back, None, Some(&mut rtv_opt))?;
         let rtv = rtv_opt.ok_or("no RTV")?;
 
+        // Staging texture for per-frame backbuffer pixel readback (pixelHash).
+        let mut back_desc = D3D11_TEXTURE2D_DESC::default();
+        back.GetDesc(&mut back_desc);
+        let staging_desc = D3D11_TEXTURE2D_DESC {
+            Width: back_desc.Width, Height: back_desc.Height, MipLevels: 1, ArraySize: 1, Format: back_desc.Format,
+            SampleDesc: back_desc.SampleDesc, Usage: D3D11_USAGE_STAGING, BindFlags: 0,
+            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32, MiscFlags: 0,
+        };
+        let mut staging_opt: Option<ID3D11Texture2D> = None;
+        device.CreateTexture2D(&staging_desc, None, Some(&mut staging_opt))?;
+        let staging = staging_opt.ok_or("no staging texture")?;
+
         // Minimal real pipeline resources for present/clear/draw trace coverage.
         let vs_blob = compile_shader(VS_SRC, TARGET_VS)?;
         let ps_blob = compile_shader(PS_SRC, TARGET_PS)?;
@@ -163,7 +179,67 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ctx.Draw(3, 0);
             ctx.DrawIndexed(3, 0, 0);
             ctx.DrawInstanced(3, 1, 0, 0);
-            swap.Present(1, 0).ok()?;
+
+            // Read back the actual rendered backbuffer before Present; RowPitch padding is stripped
+            // by the shared WS7 canonical BGRA8 hash.
+            ctx.CopyResource(&staging, &back);
+            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+            ctx.Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped)).map_err(|e| format!("Map staging failed: {}", e))?;
+            let row_pitch = mapped.RowPitch as usize;
+            let mut raw = vec![0u8; row_pitch * sh as usize];
+            for y in 0..sh as usize {
+                let src = (mapped.pData as *const u8).add(y * row_pitch);
+                std::ptr::copy_nonoverlapping(src, raw.as_mut_ptr().add(y * row_pitch), row_pitch);
+            }
+            ctx.Unmap(&staging, 0);
+            let capture_tick = common::now_ticks();
+            let (pixel_hash, canonical_bytes) = common::canonical_pixel_hash(&raw, sw, sh, row_pitch, "R8G8B8A8_UNORM", "srgb").map_err(|e| format!("pixel hash failed: {}", e))?;
+            let frame_id = format!("d3d11-frame-{:04}", frames + 1);
+            let present_tick = common::now_ticks();
+            let _ = swap.Present(0, 0).ok();
+            let qpc_freq_hz = common::frequency();
+            let record = serde_json::json!({
+                "frameId": frame_id.clone(),
+                "captureQpcTicks": capture_tick,
+                "presentQpcTicks": present_tick,
+                "qpcFreqHz": qpc_freq_hz,
+                "width": sw,
+                "height": sh,
+                "rowPitch": row_pitch,
+                "sourceFormat": "R8G8B8A8_UNORM",
+                "colorSpace": "srgb",
+                "alphaMode": "straight",
+                "pixelStatus": "available",
+                "pixelHash": {
+                    "algorithm": "sha256",
+                    "domain": "omni-render-pixel/v1",
+                    "value": pixel_hash,
+                    "width": sw,
+                    "height": sh,
+                    "rowPitch": row_pitch,
+                    "sourceFormat": "R8G8B8A8_UNORM",
+                    "colorSpace": "srgb",
+                    "alphaMode": "straight",
+                    "canonicalBytes": canonical_bytes
+                },
+                "presenter": "IDXGISwapChain::Present",
+                "pipelineEvents": [
+                    {"event": "ClearRenderTargetView", "frameId": frame_id.clone(), "guestQpcTicks": capture_tick},
+                    {"event": "Draw", "method": "Draw", "frameId": frame_id.clone(), "vertexCount": 3},
+                    {"event": "DrawIndexed", "method": "DrawIndexed", "frameId": frame_id.clone(), "indexCount": 3},
+                    {"event": "DrawInstanced", "method": "DrawInstanced", "frameId": frame_id.clone(), "vertexCountPerInstance": 3, "instanceCount": 1},
+                    {"event": "Present", "frameId": frame_id.clone(), "guestQpcTicks": present_tick, "source": "self-authored-target"}
+                ],
+                "apiCoverage": {
+                    "status": "partial",
+                    "methodsObserved": [
+                        "IDXGISwapChain::Present", "ID3D11DeviceContext::ClearRenderTargetView",
+                        "ID3D11DeviceContext::Draw", "ID3D11DeviceContext::DrawIndexed", "ID3D11DeviceContext::DrawInstanced"
+                    ],
+                    "missing": ["full API/shader/resource state coverage", "command-list replay"]
+                }
+            });
+            println!("{}", serde_json::to_string(&record).unwrap_or_default());
             frames += 1;
             if max_frames > 0 && frames >= max_frames { break; }
             std::thread::sleep(Duration::from_millis(16));

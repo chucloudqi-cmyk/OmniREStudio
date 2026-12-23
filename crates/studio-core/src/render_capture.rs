@@ -134,6 +134,372 @@ impl RenderFrameEvidence {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Render Evidence Schema v3 (WS7): frameId <=> Present alignment, QPC captureTimestamp,
+// canonical pixelHash, formal partial/unavailable semantics and correlationConfidence.
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CaptureTimestampV3 {
+    pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_qpc_freq_hz: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_qpc_tick: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guest_qpc_freq_hz: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guest_qpc_tick: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guest_qpc_epoch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mapped_host_ns: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skew_bound_ns: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guest_minus_host_offset_ns: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round_trip_ns: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub present_guest_qpc_tick: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_delta_ms: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentEventV3 {
+    pub event: String,
+    pub frame_id: String,
+    pub guest_qpc_ticks: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presenter: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PixelHashEvidenceV3 {
+    pub algorithm: String,
+    pub domain: String,
+    pub value: String,
+    pub width: u32,
+    pub height: u32,
+    pub row_pitch: u32,
+    pub source_format: String,
+    pub color_space: String,
+    pub alpha_mode: String,
+    pub canonical_bytes: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CorrelationConfidenceV3 {
+    pub level: String,
+    pub rule: String,
+    pub frame_id_match: bool,
+    pub pixel_present: bool,
+    pub same_qpc_epoch: bool,
+    pub time_delta_ms: f64,
+    pub skew_bound_ms: f64,
+    #[serde(default)]
+    pub reasons: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiCoverageV3 {
+    pub status: String,
+    #[serde(default)]
+    pub methods_observed: Vec<String>,
+    #[serde(default)]
+    pub missing: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderFrameV3 {
+    pub frame_id: String,
+    pub capture_source: String,
+    pub capture_timestamp: CaptureTimestampV3,
+    pub present_event: PresentEventV3,
+    pub pixel_status: String,
+    /// `Some(PixelHashEvidenceV3)` for available pixels; serialized as JSON null when unavailable.
+    #[serde(default)]
+    pub pixel_hash: Option<PixelHashEvidenceV3>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pixel_partial_reason: Option<String>,
+    pub correlation_confidence: CorrelationConfidenceV3,
+    pub api_coverage: ApiCoverageV3,
+    pub width: u32,
+    pub height: u32,
+    #[serde(default)]
+    pub format: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub draw_calls: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pipeline_events: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shaders: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swapchain: Option<Value>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderEvidenceV3 {
+    pub schema_version: u32,
+    pub backend: String,
+    pub coverage: String,
+    pub capture_source: String,
+    pub instrumentation_source: String,
+    pub frames: Vec<RenderFrameV3>,
+    #[serde(default)]
+    pub limitations: Vec<String>,
+    #[serde(default)]
+    pub requested_backend: String,
+    #[serde(default)]
+    pub fallback_used: bool,
+    #[serde(default)]
+    pub fallback_reason: Option<String>,
+    #[serde(default)]
+    pub pipeline_hooks_used: bool,
+    #[serde(default)]
+    pub captured_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qpc_mapping: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<Value>,
+}
+
+fn is_lower_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn valid_frame_id(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 128 && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+}
+
+pub fn correlation_level_name(c: crate::ws7_evidence::CorrelationConfidence) -> &'static str {
+    use crate::ws7_evidence::CorrelationConfidence;
+    match c {
+        CorrelationConfidence::High => "high",
+        CorrelationConfidence::Medium => "medium",
+        CorrelationConfidence::Partial => "partial",
+        CorrelationConfidence::Unavailable => "unavailable",
+    }
+}
+
+impl RenderEvidenceV3 {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.schema_version != 3 { return Err("render evidence v3 schemaVersion must be 3".into()); }
+        let allowed_backends = [BACKEND_GDI, BACKEND_WGC, BACKEND_DXGI, BACKEND_D3D11_TRACE, BACKEND_D2D_TRACE, BACKEND_RENDERDOC];
+        if !allowed_backends.contains(&self.backend.as_str()) { return Err(format!("v3 unsupported render backend '{}'", self.backend)); }
+        let allowed_cov = [COVERAGE_PIXELS_ONLY, COVERAGE_FRAME_ONLY, COVERAGE_PIPELINE_PARTIAL, COVERAGE_PIPELINE_COMPLETE, "unavailable"];
+        if !allowed_cov.contains(&self.coverage.as_str()) { return Err(format!("v3 unsupported render coverage '{}'", self.coverage)); }
+        let allowed_source = ["guest-runtime", "guest-agent", "legacy-host-frida", "unavailable"];
+        if !allowed_source.contains(&self.capture_source.as_str()) { return Err(format!("v3 unsupported captureSource '{}'", self.capture_source)); }
+        let allowed_instr = ["api-hooks", "self-authored-target", "guest-window-capture", "unavailable"];
+        if !allowed_instr.contains(&self.instrumentation_source.as_str()) { return Err(format!("v3 unsupported instrumentationSource '{}'", self.instrumentation_source)); }
+        if self.captured_at.trim().is_empty() { return Err("v3 capturedAt must not be empty".into()); }
+        if (self.capture_source == "legacy-host-frida" || self.capture_source == "unavailable" || self.coverage == "unavailable") && self.limitations.is_empty() {
+            return Err("v3 legacy/unavailable capture requires at least one honest limitation".into());
+        }
+        if self.coverage == "unavailable" && !self.frames.is_empty() {
+            return Err("v3 coverage=unavailable must not claim frames".into());
+        }
+        if self.coverage != "unavailable" && self.frames.is_empty() {
+            return Err("v3 evidence with captured coverage requires at least one frame".into());
+        }
+        if self.coverage.starts_with("pipeline-") {
+            if !self.pipeline_hooks_used && self.instrumentation_source != "self-authored-target" {
+                return Err("v3 pipeline coverage requires pipelineHooksUsed=true or instrumentationSource=self-authored-target".into());
+            }
+            if self.limitations.is_empty() { return Err("v3 pipeline coverage requires at least one honest limitation".into()); }
+            if self.frames.iter().all(|f| f.draw_calls.is_empty() && f.pipeline_events.is_empty()) {
+                return Err("v3 pipeline coverage requires captured drawCalls or pipelineEvents".into());
+            }
+        }
+        if (self.coverage == COVERAGE_PIXELS_ONLY || self.coverage == COVERAGE_FRAME_ONLY)
+            && self.frames.iter().any(|f| !f.draw_calls.is_empty() || !f.shaders.is_empty() || !f.resources.is_empty() || f.swapchain.is_some())
+        {
+            return Err("v3 frame-only/pixels-only evidence must not include drawCalls/shaders/resources/swapchain".into());
+        }
+        if let Some(qm) = &self.qpc_mapping {
+            let obj = qm.as_object().ok_or_else(|| "v3 qpcMapping must be an object when present".to_string())?;
+            match obj.get("status").and_then(|v| v.as_str()) {
+                Some("synchronized") => {
+                    for key in [
+                        "guestQpcFreqHz", "hostQpcFreqHz", "guestMinusHostOffsetNs",
+                        "roundTripNs", "skewBoundNs", "guestQpcEpoch", "guestBootId",
+                    ] {
+                        if obj.get(key).is_none() {
+                            return Err(format!("v3 qpcMapping synchronized missing required field '{}'", key));
+                        }
+                    }
+                    for key in ["guestQpcFreqHz", "hostQpcFreqHz"] {
+                        if obj.get(key).and_then(|v| v.as_u64()).unwrap_or(0) == 0 {
+                            return Err(format!("v3 qpcMapping '{}' must be > 0", key));
+                        }
+                    }
+                }
+                Some("unavailable") => {}
+                other => return Err(format!("v3 qpcMapping status must be synchronized|unavailable, got {:?}", other)),
+            }
+        }
+        let mut frame_ids = BTreeSet::new();
+        for (idx, f) in self.frames.iter().enumerate() {
+            let ctx = format!("v3 frame[{}]", idx);
+            if !valid_frame_id(&f.frame_id) { return Err(format!("{}: invalid frameId '{}'", ctx, f.frame_id)); }
+            if !frame_ids.insert(f.frame_id.clone()) { return Err(format!("{}: duplicate frameId '{}'", ctx, f.frame_id)); }
+            if !allowed_source.contains(&f.capture_source.as_str()) { return Err(format!("{}: invalid captureSource '{}'", ctx, f.capture_source)); }
+            if f.capture_source == "legacy-host-frida" && self.limitations.is_empty() { return Err(format!("{}: legacy captureSource requires root limitations", ctx)); }
+            if f.width == 0 || f.height == 0 { return Err(format!("{}: width/height must be > 0", ctx)); }
+            if f.present_event.event != "Present" { return Err(format!("{}: presentEvent.event must be 'Present'", ctx)); }
+            if !valid_frame_id(&f.present_event.frame_id) { return Err(format!("{}: presentEvent.frameId invalid", ctx)); }
+            let actual_frame_id_match = f.present_event.frame_id == f.frame_id;
+            if let Some(h) = &f.image_sha256 { if !is_lower_hex64(h) { return Err(format!("{}: imageSha256 must be lowercase sha256 hex", ctx)); } }
+            // Capture timestamp semantics.
+            let ts = &f.capture_timestamp;
+            match ts.status.as_str() {
+                "synchronized" => {
+                    let hf = ts.host_qpc_freq_hz.ok_or_else(|| format!("{}: synchronized timestamp missing hostQpcFreqHz", ctx))?;
+                    if hf == 0 { return Err(format!("{}: hostQpcFreqHz must be > 0", ctx)); }
+                    let _ = ts.host_qpc_tick.ok_or_else(|| format!("{}: synchronized timestamp missing hostQpcTick", ctx))?;
+                    let gf = ts.guest_qpc_freq_hz.ok_or_else(|| format!("{}: synchronized timestamp missing guestQpcFreqHz", ctx))?;
+                    if gf == 0 { return Err(format!("{}: guestQpcFreqHz must be > 0", ctx)); }
+                    let gt = ts.guest_qpc_tick.ok_or_else(|| format!("{}: synchronized timestamp missing guestQpcTick", ctx))?;
+                    let _ = ts.guest_qpc_epoch.as_deref().filter(|s| !s.is_empty()).ok_or_else(|| format!("{}: synchronized timestamp missing guestQpcEpoch", ctx))?;
+                    let _ = ts.mapped_host_ns.ok_or_else(|| format!("{}: synchronized timestamp missing mappedHostNs", ctx))?;
+                    let skew = ts.skew_bound_ns.ok_or_else(|| format!("{}: synchronized timestamp missing skewBoundNs", ctx))?;
+                    let _ = ts.guest_minus_host_offset_ns.ok_or_else(|| format!("{}: synchronized timestamp missing guestMinusHostOffsetNs", ctx))?;
+                    let rtt = ts.round_trip_ns.ok_or_else(|| format!("{}: synchronized timestamp missing roundTripNs", ctx))?;
+                    if skew < rtt / 2 { return Err(format!("{}: skewBoundNs {} below rtt/2 {}", ctx, skew, rtt / 2)); }
+                    let present_tick = ts.present_guest_qpc_tick.ok_or_else(|| format!("{}: synchronized timestamp missing presentGuestQpcTick", ctx))?;
+                    if present_tick != f.present_event.guest_qpc_ticks { return Err(format!("{}: presentGuestQpcTick {} != presentEvent.guestQpcTicks {}", ctx, present_tick, f.present_event.guest_qpc_ticks)); }
+                    let dt = ts.time_delta_ms.ok_or_else(|| format!("{}: synchronized timestamp missing timeDeltaMs", ctx))?;
+                    if !dt.is_finite() || dt < 0.0 { return Err(format!("{}: timeDeltaMs must be finite and >= 0", ctx)); }
+                    // Guest tick sanity: capture tick and present tick belong to the same guest frequency.
+                    let delta_ticks = present_tick.abs_diff(gt);
+                    let expected_delta_ms = delta_ticks as f64 * 1000.0 / gf as f64;
+                    if (expected_delta_ms - dt).abs() > 0.001 { return Err(format!("{}: timeDeltaMs {} disagrees with |present-capture|/freq {}", ctx, dt, expected_delta_ms)); }
+                }
+                "partial" | "unavailable" => {
+                    if ts.reason.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true) {
+                        return Err(format!("{}: captureTimestamp status={} requires non-empty reason", ctx, ts.status));
+                    }
+                }
+                other => return Err(format!("{}: unsupported captureTimestamp status '{}'", ctx, other)),
+            }
+            // Pixel hash / status semantics.
+            let pixel_present = match f.pixel_status.as_str() {
+                "available" => {
+                    let ph = f.pixel_hash.as_ref().ok_or_else(|| format!("{}: pixelStatus=available requires pixelHash", ctx))?;
+                    if ph.algorithm != "sha256" { return Err(format!("{}: pixelHash.algorithm must be sha256", ctx)); }
+                    if ph.domain != "omni-render-pixel/v1" { return Err(format!("{}: pixelHash.domain must be omni-render-pixel/v1", ctx)); }
+                    if !is_lower_hex64(&ph.value) { return Err(format!("{}: pixelHash.value must be lowercase sha256 hex", ctx)); }
+                    if ph.width != f.width || ph.height != f.height { return Err(format!("{}: pixelHash dimensions {}x{} != frame {}x{}", ctx, ph.width, ph.height, f.width, f.height)); }
+                    if ph.row_pitch < ph.width.saturating_mul(4) { return Err(format!("{}: pixelHash.rowPitch must be >= width*4", ctx)); }
+                    if ph.source_format.trim().is_empty() || ph.color_space.trim().is_empty() || ph.alpha_mode.trim().is_empty() { return Err(format!("{}: pixelHash metadata fields must not be empty", ctx)); }
+                    if !matches!(ph.color_space.as_str(), "srgb" | "linear") { return Err(format!("{}: pixelHash.colorSpace must be srgb|linear", ctx)); }
+                    if !matches!(ph.alpha_mode.as_str(), "straight" | "premultiplied" | "ignore") { return Err(format!("{}: pixelHash.alphaMode invalid", ctx)); }
+                    let expected_bytes = (ph.width as usize).checked_mul(ph.height as usize).and_then(|v| v.checked_mul(4)).ok_or_else(|| format!("{}: pixel size overflow", ctx))?;
+                    if ph.canonical_bytes != expected_bytes { return Err(format!("{}: pixelHash.canonicalBytes {} != {}x{}x4", ctx, ph.canonical_bytes, ph.width, ph.height)); }
+                    if f.pixel_partial_reason.is_some() { return Err(format!("{}: available pixels must not have pixelPartialReason", ctx)); }
+                    true
+                }
+                "partial" => {
+                    if f.pixel_partial_reason.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true) { return Err(format!("{}: pixelStatus=partial requires pixelPartialReason", ctx)); }
+                    if let Some(ph) = &f.pixel_hash {
+                        if !is_lower_hex64(&ph.value) || ph.domain != "omni-render-pixel/v1" { return Err(format!("{}: partial pixelHash is invalid", ctx)); }
+                    }
+                    false
+                }
+                "unavailable" => {
+                    if f.pixel_hash.is_some() { return Err(format!("{}: pixelStatus=unavailable requires pixelHash=null", ctx)); }
+                    false
+                }
+                other => return Err(format!("{}: unsupported pixelStatus '{}'", ctx, other)),
+            };
+            // API coverage semantics.
+            match f.api_coverage.status.as_str() {
+                "complete" => {
+                    if f.api_coverage.methods_observed.is_empty() { return Err(format!("{}: apiCoverage complete requires methodsObserved", ctx)); }
+                    if !f.api_coverage.missing.is_empty() { return Err(format!("{}: apiCoverage complete must have empty missing", ctx)); }
+                }
+                "partial" => {
+                    let reason_ok = f.api_coverage.reason.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+                    if f.api_coverage.missing.is_empty() && !reason_ok { return Err(format!("{}: apiCoverage partial requires non-empty missing or reason", ctx)); }
+                }
+                "unavailable" => {
+                    if f.api_coverage.reason.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true) { return Err(format!("{}: apiCoverage unavailable requires non-empty reason", ctx)); }
+                }
+                other => return Err(format!("{}: unsupported apiCoverage.status '{}'", ctx, other)),
+            }
+            // correlationConfidence must agree with the formal rule in ws7_evidence.
+            let c = &f.correlation_confidence;
+            if c.rule.trim().is_empty() { return Err(format!("{}: correlationConfidence.rule must not be empty", ctx)); }
+            if c.frame_id_match != actual_frame_id_match { return Err(format!("{}: correlationConfidence.frameIdMatch {} != actual {}", ctx, c.frame_id_match, actual_frame_id_match)); }
+            if c.pixel_present != pixel_present { return Err(format!("{}: correlationConfidence.pixelPresent {} != actual {}", ctx, c.pixel_present, pixel_present)); }
+            let expected_same_epoch = ts.status == "synchronized";
+            if c.same_qpc_epoch != expected_same_epoch { return Err(format!("{}: correlationConfidence.sameQpcEpoch {} != {}", ctx, c.same_qpc_epoch, expected_same_epoch)); }
+            if !c.time_delta_ms.is_finite() || c.time_delta_ms < 0.0 || !c.skew_bound_ms.is_finite() || c.skew_bound_ms < 0.0 {
+                return Err(format!("{}: correlation timeDeltaMs/skewBoundMs must be finite and >= 0", ctx));
+            }
+            if ts.status == "synchronized" {
+                if let Some(dt) = ts.time_delta_ms { if (c.time_delta_ms - dt).abs() > 0.001 { return Err(format!("{}: correlationConfidence.timeDeltaMs {} != captureTimestamp.timeDeltaMs {}", ctx, c.time_delta_ms, dt)); } }
+                if let Some(skew) = ts.skew_bound_ns {
+                    let skew_ms = skew as f64 / 1_000_000.0;
+                    if (c.skew_bound_ms - skew_ms).abs() > 0.001 { return Err(format!("{}: correlationConfidence.skewBoundMs {} != skewBoundNs {}", ctx, c.skew_bound_ms, skew_ms)); }
+                }
+            }
+            let expected_level = correlation_level_name(crate::ws7_evidence::classify_correlation(
+                c.frame_id_match, c.pixel_present, c.same_qpc_epoch, c.time_delta_ms, c.skew_bound_ms,
+            ));
+            if c.level != expected_level {
+                return Err(format!("{}: correlationConfidence.level '{}' disagrees with rule-derived '{}'", ctx, c.level, expected_level));
+            }
+            if f.pixel_status == "unavailable" && !matches!(c.level.as_str(), "partial" | "unavailable") {
+                return Err(format!("{}: pixel unavailable cannot have correlation level '{}'", ctx, c.level));
+            }
+            if f.pixel_status == "partial" && !matches!(c.level.as_str(), "partial" | "unavailable") {
+                return Err(format!("{}: pixel partial cannot have correlation level '{}'", ctx, c.level));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Validate raw render evidence JSON: schemaVersion 2 (legacy read compatibility) or 3.
+pub fn validate_render_evidence_value(value: &Value) -> Result<(), String> {
+    match value.get("schemaVersion").and_then(|v| v.as_u64()) {
+        Some(2) => {
+            let ev: RenderFrameEvidence = serde_json::from_value(value.clone()).map_err(|e| format!("render evidence v2 decode: {}", e))?;
+            ev.valid_shape()
+        }
+        Some(3) => {
+            let ev: RenderEvidenceV3 = serde_json::from_value(value.clone()).map_err(|e| format!("render evidence v3 decode: {}", e))?;
+            ev.validate()
+        }
+        Some(other) => Err(format!("unsupported render evidence schemaVersion {}", other)),
+        None => Err("render evidence missing schemaVersion".into()),
+    }
+}
+
 /// Unified capture backend trait. L0 = DWM GDI, L1 = WGC/DXGI frame, L2/L3 = pipeline traces.
 pub trait CaptureBackend {
     fn id(&self) -> &'static str;
@@ -500,6 +866,7 @@ impl CaptureBackend for D3d11TraceBackend {
             .arg("--timeout").arg(timeout_secs.to_string())
             .arg("--out").arg(&trace_path)
             .arg("--js").arg(&js)
+            .arg("--allow-local-device")
             .current_dir(&frida_dir);
         if frida_dir.join("pylibs").is_dir() { cmd.env("OMNI_FRIDA_PYLIBS", frida_dir.join("pylibs")); }
         let output = crate::host_exec::run_command_with_timeout(cmd, Duration::from_secs(timeout_secs.saturating_add(15)))
@@ -725,6 +1092,7 @@ impl CaptureBackend for D2dTraceBackend {
             .arg("--timeout").arg(timeout_secs.to_string())
             .arg("--out").arg(&trace_path)
             .arg("--js").arg(&js)
+            .arg("--allow-local-device")
             .current_dir(&frida_dir);
         if frida_dir.join("pylibs").is_dir() { cmd.env("OMNI_FRIDA_PYLIBS", frida_dir.join("pylibs")); }
         let output = crate::host_exec::run_command_with_timeout(cmd, Duration::from_secs(timeout_secs.saturating_add(15)))
@@ -964,5 +1332,160 @@ mod tests {
         assert!(err2.contains("status='no_events'"));
     }
 
+
+
+    fn sample_v3_evidence() -> RenderEvidenceV3 {
+        let pixels = vec![0u8; 2 * 2 * 4];
+        let ph = crate::ws7_evidence::compute_pixel_hash_bgra8(&pixels, 2, 2, 8, "B8G8R8A8_UNORM", "srgb", "straight").unwrap();
+        let skew_bound_ns = 2_000_000u64;
+        let time_delta_ms = 0.5f64;
+        let level = correlation_level_name(crate::ws7_evidence::classify_correlation(true, true, true, time_delta_ms, skew_bound_ns as f64 / 1_000_000.0)).to_string();
+        let frame = RenderFrameV3 {
+            frame_id: "d3d11-frame-0001".into(),
+            capture_source: "guest-runtime".into(),
+            capture_timestamp: CaptureTimestampV3 {
+                status: "synchronized".into(),
+                host_qpc_freq_hz: Some(10_000_000),
+                host_qpc_tick: Some(100_000),
+                guest_qpc_freq_hz: Some(10_000_000),
+                guest_qpc_tick: Some(160_000),
+                guest_qpc_epoch: Some("qpc-epoch-test".into()),
+                mapped_host_ns: Some(16_000_000),
+                skew_bound_ns: Some(skew_bound_ns),
+                guest_minus_host_offset_ns: Some(5_000_000),
+                round_trip_ns: Some(2_000_000),
+                present_guest_qpc_tick: Some(165_000),
+                time_delta_ms: Some(time_delta_ms),
+                reason: None,
+            },
+            present_event: PresentEventV3 {
+                event: "Present".into(),
+                frame_id: "d3d11-frame-0001".into(),
+                guest_qpc_ticks: 165_000,
+                presenter: Some("IDXGISwapChain::Present".into()),
+                source: Some("self-authored-target".into()),
+            },
+            pixel_status: "available".into(),
+            pixel_hash: Some(PixelHashEvidenceV3 {
+                algorithm: "sha256".into(),
+                domain: "omni-render-pixel/v1".into(),
+                value: ph.pixel_hash,
+                width: 2, height: 2, row_pitch: 8,
+                source_format: "B8G8R8A8_UNORM".into(),
+                color_space: "srgb".into(),
+                alpha_mode: "straight".into(),
+                canonical_bytes: 16,
+            }),
+            pixel_partial_reason: None,
+            correlation_confidence: CorrelationConfidenceV3 {
+                level, rule: "high: exact frameId + pixel + same QPC epoch + delta <= skewBound".into(),
+                frame_id_match: true, pixel_present: true, same_qpc_epoch: true,
+                time_delta_ms, skew_bound_ms: 2.0, reasons: vec!["all evidence aligned".into()],
+            },
+            api_coverage: ApiCoverageV3 {
+                status: "partial".into(),
+                methods_observed: vec!["IDXGISwapChain::Present".into()],
+                missing: vec!["full API surface".into()],
+                reason: None,
+            },
+            width: 2, height: 2, format: "bgra8-raw".into(), bytes: Some(16),
+            artifact_path: None, image_sha256: None,
+            draw_calls: vec![serde_json::json!({"event":"Draw","frameId":"d3d11-frame-0001"})],
+            pipeline_events: vec![serde_json::json!({"event":"Present","frameId":"d3d11-frame-0001","guestQpcTicks":165_000u64})],
+            shaders: Vec::new(), resources: Vec::new(), swapchain: None,
+        };
+        RenderEvidenceV3 {
+            schema_version: 3,
+            backend: BACKEND_D3D11_TRACE.into(),
+            coverage: COVERAGE_PIPELINE_PARTIAL.into(),
+            capture_source: "guest-runtime".into(),
+            instrumentation_source: "self-authored-target".into(),
+            frames: vec![frame],
+            limitations: vec!["self-authored target instrumentation".into()],
+            requested_backend: BACKEND_D3D11_TRACE.into(),
+            fallback_used: false,
+            fallback_reason: None,
+            pipeline_hooks_used: false,
+            captured_at: "2026-12-23T00:00:00Z".into(),
+            qpc_mapping: Some(serde_json::json!({"status":"synchronized","guestQpcFreqHz":10_000_000u64,"hostQpcFreqHz":10_000_000u64,"guestMinusHostOffsetNs":5_000_000i64,"roundTripNs":2_000_000u64,"skewBoundNs":2_000_000u64,"guestQpcEpoch":"qpc-epoch-test","guestBootId":"boot-test"})),
+            trace: None,
+        }
+    }
+
+    #[test]
+    fn v3_schema_accepts_aligned_evidence_and_rejects_frame_present_mismatch() {
+        let ev = sample_v3_evidence();
+        ev.validate().expect("valid v3 evidence");
+        let val = serde_json::to_value(&ev).unwrap();
+        validate_render_evidence_value(&val).expect("v3 value validates");
+        let mut bad_qpc = ev.clone();
+        bad_qpc.qpc_mapping = Some(serde_json::json!({"guestQpcFreqHz": 10_000_000u64}));
+        assert!(bad_qpc.validate().unwrap_err().contains("qpcMapping"));
+        let mut bad = ev.clone();
+        bad.frames[0].present_event.frame_id = "other-frame".into();
+        assert!(bad.validate().unwrap_err().contains("frameIdMatch"));
+        let mut bad_conf = ev.clone();
+        bad_conf.frames[0].correlation_confidence.level = "unavailable".into();
+        assert!(bad_conf.validate().unwrap_err().contains("rule-derived"));
+    }
+
+    #[test]
+    fn v3_schema_encodes_unavailable_and_partial_semantics() {
+        // Unavailable pixel -> pixelHash null, correlation cannot be high/medium, rule-derived level applies.
+        let mut ev = sample_v3_evidence();
+        let f = &mut ev.frames[0];
+        f.pixel_status = "unavailable".into();
+        f.pixel_hash = None;
+        f.correlation_confidence.pixel_present = false;
+        f.correlation_confidence.time_delta_ms = 0.5;
+        f.correlation_confidence.skew_bound_ms = 2.0;
+        f.correlation_confidence.same_qpc_epoch = true;
+        f.correlation_confidence.level = correlation_level_name(crate::ws7_evidence::classify_correlation(true, false, true, 0.5, 2.0)).into();
+        assert_eq!(f.correlation_confidence.level, "partial");
+        ev.validate().expect("pixel-unavailable partial confidence is valid");
+        let mut bad = ev.clone();
+        bad.frames[0].pixel_hash = Some(PixelHashEvidenceV3 {
+            algorithm: "sha256".into(), domain: "omni-render-pixel/v1".into(), value: "0".repeat(64),
+            width: 2, height: 2, row_pitch: 8, source_format: "B8G8R8A8_UNORM".into(), color_space: "srgb".into(), alpha_mode: "straight".into(), canonical_bytes: 16,
+        });
+        assert!(bad.validate().unwrap_err().contains("pixelHash=null"));
+
+        // Partial API coverage requires missing entries or a reason.
+        let mut ev2 = sample_v3_evidence();
+        ev2.frames[0].api_coverage = ApiCoverageV3 { status: "partial".into(), methods_observed: vec!["Present".into()], missing: Vec::new(), reason: None };
+        assert!(ev2.validate().unwrap_err().contains("apiCoverage partial"));
+        ev2.frames[0].api_coverage.reason = Some("only Present observed".into());
+        ev2.validate().expect("partial API coverage with reason passes");
+    }
+
+    #[test]
+    fn v3_legacy_and_unavailable_capture_sources_require_honest_limitations() {
+        let mut ev = sample_v3_evidence();
+        ev.capture_source = "legacy-host-frida".into();
+        ev.limitations.clear();
+        assert!(ev.validate().unwrap_err().contains("legacy"));
+        ev.limitations.push("legacy host Frida trace".into());
+        ev.validate().expect("legacy source with limitation is valid");
+        let mut unavail = sample_v3_evidence();
+        unavail.coverage = "unavailable".into();
+        unavail.capture_source = "unavailable".into();
+        unavail.instrumentation_source = "unavailable".into();
+        unavail.frames.clear();
+        unavail.limitations = vec!["capture not available in guest".into()];
+        unavail.validate().expect("unavailable coverage is valid");
+    }
+
+    #[test]
+    fn v3_schema_file_and_v2_compatibility_are_present() {
+        let schema_txt = include_str!("../../../schemas/render-evidence.v3.schema.json");
+        let schema: Value = serde_json::from_str(schema_txt).expect("v3 schema JSON");
+        let frame_req = schema["$defs"]["frame"]["required"].as_array().unwrap();
+        for k in ["frameId", "captureTimestamp", "pixelHash", "correlationConfidence", "pixelStatus", "apiCoverage"] {
+            assert!(frame_req.iter().any(|v| v.as_str() == Some(k)), "v3 schema missing required frame field {}", k);
+        }
+        let v2 = frame_only_evidence();
+        let v2_json = serde_json::to_value(&v2).unwrap();
+        validate_render_evidence_value(&v2_json).expect("v2 remains readable through unified validator");
+    }
 
 }
