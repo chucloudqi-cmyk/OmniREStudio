@@ -9,6 +9,8 @@
 > **Release status — `v2.0.0` (formal release, source only):** a **verifiable local reverse-engineering workstation engineering build (可验证的本地逆向工作站工程版)**.
 > Code baseline: [`26d1e43`](https://github.com/chucloudqi-cmyk/OmniREStudio/commit/26d1e43cca467b9343ec2b74f04e141cd9c64439) (WS1–WS5 + P1/P2 hardening + live broker CLI verification); release documentation, WS6 baseline and the OpenSSF Scorecard / SLSA provenance workflows are included in tag `v2.0.0`.
 > This is **not** a 100% reverse-engineering solution and has **no authoritative certification**. See the honest gaps below and [docs/11-health-audit.md](docs/11-health-audit.md); release notes are in [docs/releases/v2.0.0.md](docs/releases/v2.0.0.md), hardening audit in [docs/22-hardening-audit-fixes.md](docs/22-hardening-audit-fixes.md).
+>
+> **Post-release supply-chain baseline (main):** OpenSSF Scorecard and SLSA provenance workflows are active; branch protection on `main` and Dependabot are enabled. See [docs/23-supply-chain-baseline.md](docs/23-supply-chain-baseline.md). The `v2.0.0` tag/release remains the immutable snapshot described in its release notes.
 
 ## Why I built this
 
