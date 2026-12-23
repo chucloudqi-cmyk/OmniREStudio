@@ -25,7 +25,7 @@ This document records the free supply-chain trust improvements added around the 
 ## Post-release improvements on `main`
 
 1. **Repository ruleset on `main`** (`main-protection`, ruleset id `30313587`, active):
-   - target: default branch (`~DEFAULT_BRANCH`)
+   - target branches: `main` (`refs/heads/main`, the repository default branch)
    - rules: `deletion` (block branch deletion), `non_fast_forward` (block force push), `required_linear_history`, `required_status_checks` (with `strict_required_status_checks_policy: true`, i.e. PR branches must be up to date)
    - required status checks (GitHub Actions app `15368`): `Clippy`, `Test`, `Build`, `audit`, `deny` (the five parallel jobs in `.github/workflows/ci.yml`)
    - bypass actor: repository admin role (`actor_id: 5`, `bypass_mode: always`) so the single maintainer can still push directly; tightening to enforce rules for admins requires moving to a PR-based flow with a second reviewer
