@@ -5,7 +5,7 @@ use std::io::Write;
 use std::net::TcpListener;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 use crate::guest_runner::GuestSession;
 use crate::sample_disk::create_sample_fat_disk_with_extras;
 use crate::util::{now_iso, sha256_hex};
@@ -30,6 +30,52 @@ pub struct FridaHookReport {
     pub hook_calls: Vec<serde_json::Value>, pub confirmed_claims: Vec<ConfirmedClaim>,
     pub client_report_path: String, pub report_path: String, pub log_path: String,
     pub events: Vec<String>, pub limitations: Vec<String>, pub finished_at: String,
+}
+
+
+#[cfg(windows)]
+mod csprng {
+    #[link(name = "bcrypt")]
+    extern "system" {
+        #[allow(non_snake_case)]
+        pub fn BCryptGenRandom(h_algorithm: *mut core::ffi::c_void, pb_buffer: *mut u8, cb_buffer: u32, dw_flags: u32) -> i32;
+    }
+    pub const BCRYPT_USE_SYSTEM_PREFERRED_RNG: u32 = 0x0000_0002;
+}
+
+/// Fill `buf` from the operating system CSPRNG.
+pub fn os_random_bytes(buf: &mut [u8]) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let status = unsafe {
+            csprng::BCryptGenRandom(core::ptr::null_mut(), buf.as_mut_ptr(), buf.len() as u32, csprng::BCRYPT_USE_SYSTEM_PREFERRED_RNG)
+        };
+        if status == 0 { Ok(()) } else { Err(format!("BCryptGenRandom failed with NTSTATUS 0x{:08x}", status as u32)) }
+    }
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        let mut f = fs::File::open("/dev/urandom").map_err(|e| format!("open /dev/urandom: {}", e))?;
+        f.read_exact(buf).map_err(|e| format!("read /dev/urandom: {}", e))
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        let _ = buf;
+        Err("no OS CSPRNG available on this platform".to_string())
+    }
+}
+
+/// Generate a fresh 128-bit per-run Frida session token (32 lowercase hex chars) from the OS CSPRNG.
+pub fn generate_session_token() -> Result<String, String> {
+    let mut bytes = [0u8; 16];
+    os_random_bytes(&mut bytes)?;
+    Ok(hex::encode(bytes))
+}
+
+/// Frida server launch command typed through the QMP keyboard control channel. The token is never
+/// written to a guest disk file (no FRIDA.CMD), so a target sample cannot read it from the payload disk.
+pub fn frida_launch_command(session_token: &str) -> String {
+    format!("d:\\frida-server.exe -l 0.0.0.0:27042 --token={}", session_token)
 }
 
 fn pick_port() -> Result<u16, String> {
@@ -80,16 +126,11 @@ pub fn run_guest_frida_loop(
     let sample_sha = sha256_hex(&fs::read(sample_path).map_err(|e| format!("read sample: {}", e))?);
     let sample_low = sample_file.to_lowercase();
     fw_log(&log_path, &mut events, format!("frida loop start: sample={} sha256={} payload={} frida_dir={}", sample_file, sample_sha, payload_dir.display(), frida_dir.display()));
-    // Per-run authentication token; the guest image has the firewall rule pre-authorized at build time.
-    let session_token = {
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let digest = sha256_hex(format!("frida-{}-{}-{}", sample_sha, nanos, std::process::id()).as_bytes());
-        digest.chars().take(24).collect::<String>()
-    };
-    // Build disposable FAT32 scratch disk with payload + frida-server + launch script.
-    let cmd_text = format!("@echo off\r\nstart \"\" \"D:\\frida-server.exe\" -l 0.0.0.0:27042 --token={}\r\nexit /b 0\r\n", session_token);
-    let (_disk_size, _files, _) = create_sample_fat_disk_with_extras(payload_dir, &[(server.clone(), "frida-server.exe".into())], &[("FRIDA.CMD", cmd_text)], &disk_path)?;
-    fw_log(&log_path, &mut events, format!("frida-server launch uses a per-run --token ({} hex chars, value not logged)", session_token.len()));
+    // Per-run authentication token from the OS CSPRNG; the token is never written to a guest disk file.
+    let session_token = generate_session_token().map_err(|e| format!("generate Frida session token: {}", e))?;
+    // Build disposable FAT32 scratch disk with payload + frida-server only (no plaintext launch script/token).
+    let (_disk_size, _files, _) = create_sample_fat_disk_with_extras(payload_dir, &[(server.clone(), "frida-server.exe".into())], &[], &disk_path)?;
+    fw_log(&log_path, &mut events, format!("frida-server launch uses a per-run OS-CSPRNG --token ({} hex chars, value not logged); token is injected via QMP control channel, not stored on guest disk", session_token.len()));
     let host_port = pick_port()?;
     let mut session = match GuestSession::start_image_with_disk_frida(image, &disk_path, host_port, &qemu_log, accel, memory_mb, boot_timeout) {
         Ok(s) => s,
@@ -105,8 +146,10 @@ pub fn run_guest_frida_loop(
     fw_log(&log_path, &mut events, format!("baseline guest processes={}", base_count));
     std::thread::sleep(Duration::from_millis(1500));
     // Firewall rule is baked into the local guest image by scripts/guest/preconfigure-frida-firewall.ps1; no UAC automation.
-    session.qmp_type_command("d:\\frida.cmd")?;
-    fw_log(&log_path, &mut events, "typed Run dialog command: d:\\frida.cmd");
+    // Inject the frida-server command (with per-run token) directly through QMP keyboard input; no FRIDA.CMD file is written.
+    let launch_cmd = frida_launch_command(&session_token);
+    session.qmp_type_command(&launch_cmd)?;
+    fw_log(&log_path, &mut events, "typed Frida server launch command via QMP control channel (no FRIDA.CMD, token not persisted)");
     std::thread::sleep(Duration::from_millis(2600));
     let t0 = Instant::now(); let mut frida_seen = false;
     while t0.elapsed() < Duration::from_secs(18) {
@@ -125,11 +168,10 @@ pub fn run_guest_frida_loop(
     let mut child = Command::new(&python).arg(&probe_py).arg("--host").arg("127.0.0.1").arg("--port").arg(host_port.to_string())
         .arg("--target").arg(&target_arg).arg("--cwd").arg("D:\\").arg("--token").arg(&session_token).arg("--duration").arg(duration_secs.to_string()).arg("--out").arg(&client_report_path)
         .stdout(Stdio::from(out_file)).stderr(Stdio::from(err_file)).spawn().map_err(|e| format!("spawn bundled frida client: {}", e))?;
-    let ct0 = Instant::now(); let mut exit_code = -1i32; let next_tap = Instant::now() + Duration::from_millis(700);
+    let ct0 = Instant::now(); let mut exit_code = -1i32;
     loop {
         match child.try_wait() { Ok(Some(st)) => { exit_code = st.code().unwrap_or(-1); break; } Ok(None) => {}, Err(_) => break }
         if ct0.elapsed() > Duration::from_secs(55) { let _ = child.kill(); let _ = child.wait(); exit_code = -9; break; }
-        let _ = next_tap;
         std::thread::sleep(Duration::from_millis(150));
     }
     let client_stdout = fs::read_to_string(&client_out_path).unwrap_or_default(); let client_stderr = fs::read_to_string(&client_err_path).unwrap_or_default();
@@ -184,4 +226,41 @@ pub fn run_guest_frida_loop(
     };
     let _ = fs::write(&report_path, serde_json::to_string_pretty(&report).unwrap_or_default());
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn session_token_uses_os_csprng_and_is_unique() {
+        let a = generate_session_token().unwrap();
+        let b = generate_session_token().unwrap();
+        let c = generate_session_token().unwrap();
+        assert_eq!(a.len(), 32, "128-bit token should be 32 hex chars");
+        assert!(a.chars().all(|ch| ch.is_ascii_hexdigit()));
+        assert_ne!(a, b);
+        assert_ne!(a, c);
+        assert_ne!(b, c);
+    }
+
+    #[test]
+    fn frida_launch_command_has_no_disk_script_and_is_typeable() {
+        let token = "0123456789abcdef0123456789abcdef";
+        let cmd = frida_launch_command(token);
+        assert!(cmd.starts_with("d:\\frida-server.exe"));
+        assert!(cmd.contains("--token=0123456789abcdef0123456789abcdef"));
+        assert!(!cmd.to_ascii_lowercase().contains("frida.cmd"));
+        assert!(cmd.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, ' ' | ':' | '\\' | '.' | '-' | '=')), "unexpected char in {}", cmd);
+    }
+
+    #[test]
+    fn os_random_bytes_fills_buffer() {
+        let mut a = [0u8; 32];
+        let mut b = [0u8; 32];
+        os_random_bytes(&mut a).unwrap();
+        os_random_bytes(&mut b).unwrap();
+        assert_ne!(a, [0u8; 32]);
+        assert_ne!(a, b);
+    }
 }

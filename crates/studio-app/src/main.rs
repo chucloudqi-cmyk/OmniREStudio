@@ -19,7 +19,7 @@ use studio_core::model_deploy::{deploy_models, find_models_dir, load_deployment,
 use studio_core::model_router::ModelRouter;
 use studio_core::tool_runner::{run_ghidra_headless, GhidraHeadlessAdapter, GhidraHeadlessMode};
 use studio_core::selfrepair::run_self_repair;
-use studio_core::sample_disk::create_sample_fat_disk;
+use studio_core::sample_disk::{create_sample_fat_disk, create_sample_fat_disk_from_file, stage_single_file_payload};
 use studio_core::util::sha256_hex;
 use studio_core::knowledge::{kb_stats, load_kb, record_frida_behavior, record_ir, record_verified_behavior, search_kb};
 use studio_core::frida_bridge::{run_guest_frida_loop, FridaHookReport};
@@ -37,7 +37,7 @@ fn arg_value(args: &[String], key: &str) -> Option<String> {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -607,15 +607,30 @@ fn main() {
         let Some(sample_arg) = arg_value(&args, "--sample") else { eprintln!("--guest-frida requires --sample <exe> [--payload-dir <dir>]"); std::process::exit(2); };
         let sample_path = PathBuf::from(&sample_arg);
         if !sample_path.is_file() { eprintln!("--sample file not found: {}", sample_path.display()); std::process::exit(2); }
-        let payload_dir = arg_value(&args, "--payload-dir").map(PathBuf::from).unwrap_or_else(|| sample_path.parent().unwrap_or(Path::new(".")).to_path_buf());
+        let work = data_dir.join("guest-frida");
+        let explicit_payload = arg_value(&args, "--payload-dir").map(PathBuf::from);
+        let (payload_dir, staged_payload) = match explicit_payload {
+            Some(dir) => {
+                if !dir.is_dir() { eprintln!("--payload-dir not found: {}", dir.display()); std::process::exit(2); }
+                (dir, None)
+            }
+            None => {
+                let staging = work.join("payload-single");
+                match stage_single_file_payload(&sample_path, &staging) {
+                    Ok(p) => (p.clone(), Some(p)),
+                    Err(e) => { eprintln!("failed to stage single sample payload: {}", e); std::process::exit(2); }
+                }
+            }
+        };
         let duration = arg_value(&args, "--duration").and_then(|s| s.parse::<u64>().ok()).unwrap_or(5);
         let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found (set OMNI_QEMU_IMAGE)"); std::process::exit(2); };
         let probe = probe_qemu();
         let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
         let frida_dir = env::var("OMNI_FRIDA_DIR").ok().map(PathBuf::from).or_else(|| { let exe = env::current_exe().ok()?; let d = exe.parent()?.join("runtime").join("frida"); if d.join("frida-server.exe").is_file() { Some(d) } else { None } }).or_else(|| { let d = PathBuf::from("runtime").join("frida"); if d.join("frida-server.exe").is_file() { Some(d) } else { None } });
         let Some(frida_dir) = frida_dir else { eprintln!("bundled Frida runtime not found (set OMNI_FRIDA_DIR or runtime/frida)"); std::process::exit(2); };
-        let work = data_dir.join("guest-frida");
-        match run_guest_frida_loop(&image, &accel, 4096, &work, Duration::from_secs(180), &sample_path, &payload_dir, &frida_dir, duration) {
+        let run_result = run_guest_frida_loop(&image, &accel, 4096, &work, Duration::from_secs(180), &sample_path, &payload_dir, &frida_dir, duration);
+        if let Some(staged) = &staged_payload { let _ = fs::remove_dir_all(staged); }
+        match run_result {
             Ok(rep) => {
                 let kb = if rep.status == "confirmed" { match record_frida_behavior(&data_dir, &rep) { Ok(e) => { eprintln!("[knowledge] Frida confirmed behavior recorded: {} ({} entries total)", e.key, load_kb(&data_dir).entries.len()); Some(e) } Err(e) => { eprintln!("[knowledge] frida behavior record failed: {}", e); None } } } else { None };
                 let confirm_path = data_dir.join("confirmed-claims.json");
@@ -650,10 +665,17 @@ fn main() {
         if let Some(sample_arg) = arg_value(&args, "--sample") {
             let sample_path = PathBuf::from(&sample_arg);
             if !sample_path.is_file() { eprintln!("--sample file not found: {}", sample_path.display()); std::process::exit(2); }
-            let payload_dir = arg_value(&args, "--payload-dir").map(PathBuf::from).unwrap_or_else(|| sample_path.parent().unwrap_or(Path::new(".")).to_path_buf());
+            let explicit_payload = arg_value(&args, "--payload-dir").map(PathBuf::from);
             let disk = work.join("sample-disk.img");
-            match create_sample_fat_disk(&payload_dir, &disk) {
-                Ok((size, files, content)) => eprintln!("[sample-loop] scratch FAT32 image {} MB ({} payload files, {} MB payload); host folder is copied into disposable guest disk", size / 1048576, files, content / 1048576),
+            let (disk_result, payload_note) = match explicit_payload {
+                Some(payload_dir) => {
+                    if !payload_dir.is_dir() { eprintln!("--payload-dir not found: {}", payload_dir.display()); std::process::exit(2); }
+                    (create_sample_fat_disk(&payload_dir, &disk), "explicit --payload-dir directory (validated, links rejected, bounded)")
+                }
+                None => (create_sample_fat_disk_from_file(&sample_path, &disk), "single target file only; parent directory was NOT scanned or copied"),
+            };
+            match disk_result {
+                Ok((size, files, content)) => eprintln!("[sample-loop] scratch FAT32 image {} MB ({} payload files, {} MB payload; {})", size / 1048576, files, content / 1048576, payload_note),
                 Err(e) => { eprintln!("failed to build scratch FAT32 sample disk: {}", e); std::process::exit(1); }
             }
             let fname = sample_path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_else(|| sample_path.to_string_lossy().to_string());

@@ -8,7 +8,8 @@
   - program rules for `D:\frida-server.exe` and `C:\OmniRE\frida-server.exe`;
   - the provisioning log is kept in the local acceptance artifacts.
 - Runtime UAC/firewall keyboard automation was removed from `frida_bridge.rs`.
-- frida-server is launched from the fixed path `D:\frida-server.exe` via `D:\FRIDA.CMD` and requires a per-run random `--token`; the host client passes the token through `RemoteDeviceOptions.token`.
+- frida-server is launched from the fixed path `D:\frida-server.exe` and requires a per-run random `--token`; the host client passes the token through `RemoteDeviceOptions.token`.
+- **Hardening update (post-`v2.0.0-rc`, see `docs/22-hardening-audit-fixes.md`):** the token is now generated from the OS CSPRNG (128-bit, 32 hex chars) and the launch command is injected directly through the QMP keyboard control channel (`d:\frida-server.exe -l 0.0.0.0:27042 --token=<token>`); `D:\FRIDA.CMD` is no longer written, so the token is not persisted on the payload disk. The 10-run table below is the original acceptance from code baseline `38b1b5f`; a live guest re-run after this hardening change is pending.
 - `GetProcAddress` argument capture now reports ordinals as `#<ordinal>` and names as strings.
 
 ## 10-run fresh-snapshot acceptance

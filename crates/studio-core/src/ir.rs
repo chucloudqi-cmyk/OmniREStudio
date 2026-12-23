@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use crate::util::{make_id, now_iso, sha256_hex};
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -281,4 +281,94 @@ impl AnalysisIR {
         self.capability_states = CapabilityStates::from_claims(&self.claims, dynamic_executed);
     }
     pub fn profile_hash(profile_json: &str) -> String { sha256_hex(profile_json.as_bytes()) }
+
+    /// Structural integrity validation for Analysis IR:
+    /// - every Evidence ID must be non-empty and unique;
+    /// - every Claim evidence reference must resolve to an existing Evidence record;
+    /// - every Relation must reference existing Entities and existing Evidence records.
+    ///
+    /// Returns all violations together so callers can report them without failing on the first one.
+    pub fn validate_ir(&self) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let mut evidence_counts: BTreeMap<&str, usize> = BTreeMap::new();
+        for ev in &self.evidence {
+            if ev.id.trim().is_empty() {
+                errors.push("evidence record has an empty id".to_string());
+            }
+            *evidence_counts.entry(ev.id.as_str()).or_insert(0) += 1;
+        }
+        for (id, count) in &evidence_counts {
+            if *count > 1 {
+                errors.push(format!("duplicate evidence id '{}' ({} occurrences)", id, count));
+            }
+        }
+        let evidence_ids: BTreeSet<&str> = evidence_counts.keys().copied().filter(|id| !id.is_empty()).collect();
+        let entity_ids: BTreeSet<&str> = self.entities.iter().map(|e| e.id.as_str()).filter(|id| !id.is_empty()).collect();
+        for claim in &self.claims {
+            for ev_id in &claim.evidence_ids {
+                if !evidence_ids.contains(ev_id.as_str()) {
+                    errors.push(format!("claim '{}' references missing evidence '{}'", claim.id, ev_id));
+                }
+            }
+        }
+        for rel in &self.relations {
+            if !entity_ids.contains(rel.from.as_str()) {
+                errors.push(format!("relation '{}' references missing source entity '{}'", rel.id, rel.from));
+            }
+            if !entity_ids.contains(rel.to.as_str()) {
+                errors.push(format!("relation '{}' references missing target entity '{}'", rel.id, rel.to));
+            }
+            for ev_id in &rel.evidence_ids {
+                if !evidence_ids.contains(ev_id.as_str()) {
+                    errors.push(format!("relation '{}' references missing evidence '{}'", rel.id, ev_id));
+                }
+            }
+        }
+        if errors.is_empty() { Ok(()) } else { Err(errors) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base_ir() -> (AnalysisIR, String, String, String) {
+        let mut ir = AnalysisIR::new("an_validate_test".into(), "fp_test".into(), EnvironmentFingerprint::default(), SampleInfo::default());
+        let ev = ir.add_evidence("binary-identity", "sample identity", "test", "derived", TrustDomain::HostObserved, "payload", None, &["test"]);
+        let e1 = ir.add_entity("module", "sample.exe", None, None, &[]);
+        let e2 = ir.add_entity("section", ".text", None, None, &[]);
+        ir.add_claim("static", "contains .text section", ClaimState::Detected, "high", &[ev.as_str()], "");
+        ir.add_relation(&e1, &e2, "contains-section", &[ev.as_str()]);
+        (ir, ev, e1, e2)
+    }
+
+    #[test]
+    fn validate_ir_accepts_consistent_ir() {
+        let (ir, _, _, _) = base_ir();
+        assert!(ir.validate_ir().is_ok(), "{:?}", ir.validate_ir().err());
+    }
+
+    #[test]
+    fn validate_ir_reports_duplicate_evidence_ids() {
+        let (mut ir, _, _, _) = base_ir();
+        let mut dup = ir.evidence[0].clone();
+        dup.kind = "duplicate-record".into();
+        ir.evidence.push(dup);
+        let errs = ir.validate_ir().unwrap_err();
+        assert!(errs.iter().any(|e| e.contains("duplicate evidence id")), "{:?}", errs);
+    }
+
+    #[test]
+    fn validate_ir_reports_dangling_claim_and_relation_refs() {
+        let (mut ir, _, _, _) = base_ir();
+        ir.claims[0].evidence_ids.push("ev_missing_claim".into());
+        ir.relations[0].evidence_ids.push("ev_missing_rel".into());
+        ir.relations[0].from = "en_missing_from".into();
+        ir.relations[0].to = "en_missing_to".into();
+        let errs = ir.validate_ir().unwrap_err();
+        let joined = errs.join("\n");
+        assert!(joined.contains("claim") && joined.contains("ev_missing_claim"), "{}", joined);
+        assert!(joined.contains("ev_missing_rel"), "{}", joined);
+        assert!(joined.contains("en_missing_from") && joined.contains("en_missing_to"), "{}", joined);
+    }
 }

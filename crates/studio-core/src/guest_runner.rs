@@ -5,7 +5,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use studio_guest::{GuestRequest, GuestResponse, READY_EVENT};
+use studio_guest::{GuestRequest, GuestResponse, MAX_FRAME_BYTES, READY_EVENT};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +32,95 @@ pub struct GuestSelfTestReport {
 fn now_iso() -> String {
     let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     format!("unix:{}", secs)
+}
+
+pub const MIN_VM_VCPU: u32 = 1;
+pub const MAX_VM_VCPU: u32 = 64;
+pub const MIN_VM_MEMORY_MB: u64 = 256;
+pub const MAX_VM_MEMORY_MB: u64 = 65_536;
+pub const MIN_VM_RUNTIME_MS: u64 = 1_000;
+pub const MAX_VM_RUNTIME_SEC: u64 = 86_400;
+pub const MIN_VM_DISK_GB: u32 = 1;
+pub const MAX_VM_DISK_GB: u32 = 4_096;
+pub const DEFAULT_VM_DISK_GB: u32 = 64;
+
+/// Effective VM resource budget handed to QEMU. Broker callers compute this as the strict
+/// minimum of action constraints and the sandbox profile; no silent raising is performed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GuestVmLimits {
+    pub vcpu: u32,
+    pub memory_mb: u64,
+    pub runtime: Duration,
+    pub disk_gb: u32,
+}
+
+impl GuestVmLimits {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.vcpu < MIN_VM_VCPU || self.vcpu > MAX_VM_VCPU {
+            return Err(format!("INVALID_VM_LIMIT: vcpu {} outside {}..={}", self.vcpu, MIN_VM_VCPU, MAX_VM_VCPU));
+        }
+        if self.memory_mb < MIN_VM_MEMORY_MB || self.memory_mb > MAX_VM_MEMORY_MB {
+            return Err(format!("INVALID_VM_LIMIT: memory_mb {} outside {}..={}", self.memory_mb, MIN_VM_MEMORY_MB, MAX_VM_MEMORY_MB));
+        }
+        let runtime_ms = self.runtime.as_millis();
+        if runtime_ms < MIN_VM_RUNTIME_MS as u128 || self.runtime.as_secs() > MAX_VM_RUNTIME_SEC {
+            return Err(format!("INVALID_VM_LIMIT: runtime {:?} outside {}ms..={}s", self.runtime, MIN_VM_RUNTIME_MS, MAX_VM_RUNTIME_SEC));
+        }
+        if self.disk_gb < MIN_VM_DISK_GB || self.disk_gb > MAX_VM_DISK_GB {
+            return Err(format!("INVALID_VM_LIMIT: disk_gb {} outside {}..={}", self.disk_gb, MIN_VM_DISK_GB, MAX_VM_DISK_GB));
+        }
+        Ok(())
+    }
+}
+
+fn default_vcpu(accel: &str) -> u32 { if accel == "whpx" { 1 } else { 2 } }
+
+fn qemu_resource_args(vcpu: u32, memory_mb: u64) -> Vec<String> {
+    vec!["-m".into(), memory_mb.to_string(), "-smp".into(), vcpu.to_string()]
+}
+
+fn enforce_disk_limit(path: &Path, limit_bytes: u64, label: &str) -> Result<(), String> {
+    if let Ok(md) = fs::metadata(path) {
+        if md.len() > limit_bytes {
+            return Err(format!("DISK_LIMIT_EXCEEDED: {} {} is {} bytes > max_disk_gb budget {} bytes", label, path.display(), md.len(), limit_bytes));
+        }
+    }
+    Ok(())
+}
+
+/// Owns a spawned QEMU child process and guarantees kill + wait on every early return or panic unwind.
+struct ChildGuard { child: Option<Child> }
+
+impl ChildGuard {
+    fn new(child: Child) -> Self { Self { child: Some(child) } }
+    fn is_active(&self) -> bool { self.child.is_some() }
+    fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
+        let Some(child) = self.child.as_mut() else { return Ok(None); };
+        match child.try_wait() {
+            Ok(Some(status)) => { self.child = None; Ok(Some(status)) }
+            other => other,
+        }
+    }
+    /// Idempotent terminate + reap. Safe to call from both explicit `GuestSession::shutdown` and Drop.
+    fn terminate_and_wait(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+impl Drop for ChildGuard {
+    fn drop(&mut self) { self.terminate_and_wait(); }
+}
+
+fn append_guest_frame_bytes(acc: &mut Vec<u8>, chunk: &[u8], max_bytes: usize) -> Result<(), String> {
+    if acc.len().saturating_add(chunk.len()) > max_bytes {
+        acc.clear();
+        return Err(format!("guest frame exceeds MAX_FRAME_BYTES ({} bytes); oversized frame rejected and buffer cleared", max_bytes));
+    }
+    acc.extend_from_slice(chunk);
+    Ok(())
 }
 
 fn qemu_sidecar(qemu: &Path, name: &str) -> Option<PathBuf> {
@@ -186,7 +275,7 @@ impl QmpClient {
 }
 
 pub struct GuestSession {
-    child: Child,
+    child: ChildGuard,
     qmp: QmpClient,
     reader: BufReader<TcpStream>,
     writer: TcpStream,
@@ -195,6 +284,7 @@ pub struct GuestSession {
     pub qmp_port: u16,
     pub boot_log: Vec<String>,
     pub qemu_log: PathBuf,
+    runtime_deadline: Option<Instant>,
 }
 
 impl GuestSession {
@@ -218,7 +308,7 @@ impl GuestSession {
         cmd.stdin(Stdio::null()).stdout(Stdio::from(logf)).stderr(Stdio::from(logf2));
         #[cfg(windows)]
         { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
-        let child = cmd.spawn().map_err(|e| format!("spawn qemu: {}", e))?;
+        let child = ChildGuard::new(cmd.spawn().map_err(|e| format!("spawn qemu: {}", e))?);
         let qmp = QmpClient::connect(qmp_port, Duration::from_secs(10))?;
         let stream = connect_loopback(serial_port, Duration::from_secs(10))?;
         stream.set_read_timeout(Some(Duration::from_millis(250))).ok();
@@ -245,7 +335,7 @@ impl GuestSession {
                 Err(e) => return Err(format!("serial read before ready: {}", e)),
             }
         }
-        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf() })
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
     }
     pub fn request(&mut self, op: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
         let id = self.next_id; self.next_id += 1;
@@ -254,7 +344,9 @@ impl GuestSession {
         self.writer.write_all(line.as_bytes()).and_then(|_| self.writer.flush()).map_err(|e| format!("guest write: {}", e))?;
         // Accumulate bytes across serial read timeouts: large responses (e.g. PNG screen capture base64)
         // arrive over many UART chunks, so a partial line must never be discarded on WouldBlock/TimedOut.
-        let deadline = Instant::now() + Duration::from_secs(90);
+        let deadline = self.runtime_deadline
+            .map(|d| d.min(Instant::now() + Duration::from_secs(90)))
+            .unwrap_or_else(|| Instant::now() + Duration::from_secs(90));
         let mut acc: Vec<u8> = Vec::new();
         let mut tmp = [0u8; 8192];
         loop {
@@ -266,10 +358,13 @@ impl GuestSession {
                 if resp.ok { return Ok(resp.data); }
                 return Err(resp.error.unwrap_or_else(|| "guest returned error".into()));
             }
-            if Instant::now() > deadline { return Err(format!("guest timeout for op '{}' ({} bytes buffered)", op, acc.len())); }
+            if Instant::now() > deadline { return Err(format!("guest timeout for op '{}' ({} bytes buffered; runtime deadline enforced)", op, acc.len())); }
             match self.reader.read(&mut tmp) {
                 Ok(0) => return Err("guest serial closed".into()),
-                Ok(n) => acc.extend_from_slice(&tmp[..n]),
+                Ok(n) => {
+                    append_guest_frame_bytes(&mut acc, &tmp[..n], MAX_FRAME_BYTES)
+                        .map_err(|e| format!("guest reader op '{}': {}", op, e))?;
+                }
                 Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => { continue; }
                 Err(e) => return Err(format!("guest read: {}", e)),
             }
@@ -287,15 +382,27 @@ impl GuestSession {
         r.map(|_| ())
     }
     pub fn list_snapshots(&mut self) -> Result<String, String> { self.qmp.hmp("info snapshots") }
+    pub fn set_runtime_deadline(&mut self, deadline: Option<Instant>) {
+        self.runtime_deadline = deadline;
+    }
     pub fn shutdown(mut self) {
-        let _ = self.qmp.cmd("quit", serde_json::Value::Null);
-        let deadline = Instant::now() + Duration::from_secs(4);
-        loop {
-            match self.child.try_wait() { Ok(Some(_)) => return, Ok(None) => {}, Err(_) => break }
-            if Instant::now() > deadline { break; }
-            std::thread::sleep(Duration::from_millis(80));
+        if self.child.is_active() {
+            let _ = self.qmp.cmd("quit", serde_json::Value::Null);
+            let deadline = Instant::now() + Duration::from_secs(4);
+            loop {
+                match self.child.try_wait() { Ok(Some(_)) => break, Ok(None) => {}, Err(_) => break }
+                if Instant::now() > deadline { break; }
+                std::thread::sleep(Duration::from_millis(80));
+            }
+            self.child.terminate_and_wait();
         }
-        let _ = self.child.kill(); let _ = self.child.wait();
+        // Drop runs afterwards; ChildGuard::terminate_and_wait is idempotent (child already None).
+    }
+}
+
+impl Drop for GuestSession {
+    fn drop(&mut self) {
+        self.child.terminate_and_wait();
     }
 }
 
@@ -394,18 +501,22 @@ impl GuestSession {
     /// Boot a full guest disk image (e.g. Windows 10 qcow2) with the serial guest agent.
     /// Network is disabled (-nic none). Uses WHPX when available, otherwise the caller may pass "tcg".
     #[allow(clippy::too_many_arguments)]
-    fn start_image_inner(image: &Path, snapshot_disk: Option<&Path>, extra_disk: Option<&Path>, frida_hostfwd: Option<u16>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
+    fn start_image_inner(image: &Path, snapshot_disk: Option<&Path>, extra_disk: Option<&Path>, frida_hostfwd: Option<u16>, qemu_log: &Path, accel: &str, vcpu: u32, memory_mb: u64, boot_timeout: Duration, disk_gb: u32) -> Result<Self, String> {
         let qemu = find_qemu_binary().ok_or_else(|| "qemu-system-x86_64 not found".to_string())?;
+        GuestVmLimits { vcpu, memory_mb, runtime: boot_timeout, disk_gb }.validate()?;
+        let disk_limit_bytes = u64::from(disk_gb).saturating_mul(1024 * 1024 * 1024);
+        enforce_disk_limit(image, disk_limit_bytes, "guest image")?;
+        if let Some(sd) = snapshot_disk { enforce_disk_limit(sd, disk_limit_bytes, "snapshot disk")?; }
+        if let Some(ed) = extra_disk { enforce_disk_limit(ed, disk_limit_bytes, "scratch disk")?; }
         if let Some(parent) = qemu_log.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
         let serial_port = free_port()?;
         let qmp_port = free_port()?;
         let mut cmd = Command::new(&qemu);
         let accel_arg = if accel == "whpx" { "whpx,kernel-irqchip=off" } else { accel };
-        let smp = if accel == "whpx" { "1" } else { "2" };
         cmd.arg("-machine").arg("pc")
-            .arg("-accel").arg(accel_arg)
-            .arg("-m").arg(format!("{}", memory_mb)).arg("-smp").arg(smp)
-            .arg("-display").arg("none").arg("-vga").arg("std").arg("-monitor").arg("none")
+            .arg("-accel").arg(accel_arg);
+        for a in qemu_resource_args(vcpu, memory_mb) { cmd.arg(a); }
+        cmd.arg("-display").arg("none").arg("-vga").arg("std").arg("-monitor").arg("none")
             .arg("-rtc").arg("base=localtime").arg("-snapshot")
             .arg("-drive").arg(format!("file={},if=ide,format=qcow2", image.to_string_lossy().replace('\\', "/")))
             .arg("-boot").arg("c")
@@ -431,7 +542,7 @@ impl GuestSession {
         cmd.stdin(Stdio::null()).stdout(Stdio::from(logf)).stderr(Stdio::from(logf2));
         #[cfg(windows)]
         { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
-        let child = cmd.spawn().map_err(|e| format!("spawn qemu: {}", e))?;
+        let child = ChildGuard::new(cmd.spawn().map_err(|e| format!("spawn qemu: {}", e))?);
         let qmp = QmpClient::connect(qmp_port, Duration::from_secs(10))?;
         let stream = connect_loopback(serial_port, Duration::from_secs(10))?;
         stream.set_read_timeout(Some(Duration::from_millis(250))).ok();
@@ -457,15 +568,15 @@ impl GuestSession {
                 Err(e) => return Err(format!("serial read before ready: {}", e)),
             }
         }
-        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf() })
+        Ok(GuestSession { child, qmp, reader, writer, next_id: 1, serial_port, qmp_port, boot_log, qemu_log: qemu_log.to_path_buf(), runtime_deadline: None })
     }
 
     pub fn start_image(image: &Path, snapshot_disk: Option<&Path>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
-        Self::start_image_inner(image, snapshot_disk, None, None, qemu_log, accel, memory_mb, boot_timeout)
+        Self::start_image_inner(image, snapshot_disk, None, None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
     }
 
     pub fn start_image_with_disk(image: &Path, extra_disk: &Path, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
-        Self::start_image_inner(image, None, Some(extra_disk), None, qemu_log, accel, memory_mb, boot_timeout)
+        Self::start_image_inner(image, None, Some(extra_disk), None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
     }
 
     pub(crate) fn qmp_type_command(&mut self, cmd: &str) -> Result<(), String> {
@@ -481,7 +592,10 @@ impl GuestSession {
     }
 
     pub fn start_image_with_disk_frida(image: &Path, extra_disk: &Path, host_port: u16, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
-        Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), qemu_log, accel, memory_mb, boot_timeout)
+        Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
+    }
+    pub(crate) fn start_image_with_limits(image: &Path, qemu_log: &Path, accel: &str, limits: GuestVmLimits) -> Result<Self, String> {
+        Self::start_image_inner(image, None, None, None, qemu_log, accel, limits.vcpu, limits.memory_mb, limits.runtime, limits.disk_gb)
     }
 }
 
@@ -550,10 +664,21 @@ fn win32_window_inventory_fallback(session: &mut GuestSession, work_dir: &Path, 
 /// Boot the installed guest image and execute one capability-specific real guest operation.
 /// frida/dynamic capabilities are mapped honestly to Win32 process+module inventory (Frida is not installed in guest).
 pub fn run_guest_capability(image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration, capability: &str, args: &serde_json::Value) -> Result<GuestCapabilityReport, String> {
+    let limits = GuestVmLimits { vcpu: default_vcpu(accel), memory_mb, runtime: boot_timeout, disk_gb: DEFAULT_VM_DISK_GB };
+    run_guest_capability_with_limits(image, accel, limits, work_dir, capability, args)
+}
+
+/// Hardened capability entrypoint: validates effective limits, enforces disk limits on attached
+/// images, boots QEMU with the requested vCPU/memory, and caps the whole guest operation by
+/// `limits.runtime` (boot timeout + per-request session deadline).
+pub fn run_guest_capability_with_limits(image: &Path, accel: &str, limits: GuestVmLimits, work_dir: &Path, capability: &str, args: &serde_json::Value) -> Result<GuestCapabilityReport, String> {
+    limits.validate()?;
     if !image.is_file() { return Err(format!("guest image not found: {}", image.display())); }
     fs::create_dir_all(work_dir).map_err(|e| e.to_string())?;
     let qemu_log = work_dir.join("qemu-guest-action.log");
-    let mut session = GuestSession::start_image(image, None, &qemu_log, accel, memory_mb, boot_timeout)?;
+    let started = Instant::now();
+    let mut session = GuestSession::start_image_with_limits(image, &qemu_log, accel, limits)?;
+    session.set_runtime_deadline(Some(started + limits.runtime));
     let sys = session.request("sysinfo", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
     let guest_os = sys.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
     let guest_arch = sys.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
@@ -1041,5 +1166,129 @@ mod uia_tests {
         assert!(validate_uia_tree_v2(&bad_schema).is_err());
         let bad_node = serde_json::json!({"schemaVersion": 2, "rootHwnd": "0x10", "truncated": false, "nodes": [{"path": "0"}]});
         assert!(validate_uia_tree_v2(&bad_node).unwrap_err().contains("controlType"));
+    }
+}
+
+#[cfg(test)]
+mod hardening_tests {
+    use super::*;
+
+    fn spawn_sleeper() -> Child {
+        #[cfg(windows)]
+        {
+            Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn ping sleeper")
+        }
+        #[cfg(unix)]
+        {
+            Command::new("sleep").arg("30").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep sleeper")
+        }
+    }
+
+    fn pid_alive(pid: u32) -> bool {
+        #[cfg(windows)]
+        {
+            let out = Command::new("tasklist").args(["/FI", &format!("PID eq {}", pid), "/FO", "CSV", "/NH"]).output();
+            match out {
+                Ok(o) => {
+                    let text = String::from_utf8_lossy(&o.stdout);
+                    text.lines().any(|l| l.split(',').nth(1).map(|s| s.trim().trim_matches('"') == pid.to_string()).unwrap_or(false))
+                }
+                Err(_) => false,
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            Path::new(&format!("/proc/{}", pid)).exists()
+        }
+        #[cfg(all(unix, not(target_os = "linux")))]
+        {
+            Command::new("kill").args(["-0", &pid.to_string()]).status().map(|s| s.success()).unwrap_or(false)
+        }
+    }
+
+    fn socket_pair() -> (TcpStream, TcpStream) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let addr = listener.local_addr().unwrap();
+        let client = TcpStream::connect(addr).expect("connect loopback");
+        let (server, _) = listener.accept().expect("accept loopback");
+        (server, client)
+    }
+
+    #[test]
+    fn child_guard_terminate_is_idempotent_and_reaps_child() {
+        let child = spawn_sleeper();
+        let pid = child.id();
+        assert!(pid_alive(pid));
+        let mut guard = ChildGuard::new(child);
+        guard.terminate_and_wait();
+        assert!(!guard.is_active());
+        assert!(!pid_alive(pid), "child {} still alive after terminate_and_wait", pid);
+        guard.terminate_and_wait(); // explicit cleanup followed by Drop must not double-kill/fail
+        drop(guard);
+        assert!(!pid_alive(pid));
+    }
+
+    #[test]
+    fn child_guard_drop_on_early_return_kills_and_reaps_child() {
+        let child = spawn_sleeper();
+        let pid = child.id();
+        {
+            let _guard = ChildGuard::new(child);
+            // simulate an early `?` return: guard drops here without explicit cleanup
+        }
+        assert!(!pid_alive(pid), "child {} leaked after early return drop", pid);
+    }
+
+    #[test]
+    fn guest_session_drop_kills_child_process() {
+        let child = spawn_sleeper();
+        let pid = child.id();
+        let (qmp_server, qmp_client) = socket_pair();
+        let (serial_server, serial_client) = socket_pair();
+        let session = GuestSession {
+            child: ChildGuard::new(child),
+            qmp: QmpClient { reader: BufReader::new(qmp_server.try_clone().unwrap()), writer: qmp_server, next_id: 1 },
+            reader: BufReader::new(serial_server),
+            writer: serial_client,
+            next_id: 1,
+            serial_port: 0,
+            qmp_port: 0,
+            boot_log: Vec::new(),
+            qemu_log: PathBuf::new(),
+            runtime_deadline: None,
+        };
+        drop(session);
+        assert!(!pid_alive(pid), "GuestSession Drop did not terminate QEMU child {}", pid);
+        drop(qmp_client);
+    }
+
+    #[test]
+    fn vm_limits_validate_and_resource_args_flow_to_qemu() {
+        let valid = GuestVmLimits { vcpu: 4, memory_mb: 1536, runtime: Duration::from_secs(30), disk_gb: 32 };
+        assert!(valid.validate().is_ok());
+        assert!(GuestVmLimits { vcpu: 0, ..valid }.validate().is_err());
+        assert!(GuestVmLimits { memory_mb: 128, ..valid }.validate().unwrap_err().contains("memory_mb"));
+        assert!(GuestVmLimits { runtime: Duration::from_millis(500), ..valid }.validate().unwrap_err().contains("runtime"));
+        assert!(GuestVmLimits { disk_gb: 0, ..valid }.validate().is_err());
+        let args = qemu_resource_args(valid.vcpu, valid.memory_mb);
+        assert_eq!(args, vec!["-m".to_string(), "1536".to_string(), "-smp".to_string(), "4".to_string()]);
+        let base = std::env::temp_dir().join(format!("omni-vm-disk-limit-{}", std::process::id()));
+        let _ = fs::create_dir_all(&base);
+        let p = base.join("disk.img");
+        fs::write(&p, vec![0u8; 2048]).unwrap();
+        assert!(enforce_disk_limit(&p, 1024, "test disk").unwrap_err().contains("DISK_LIMIT_EXCEEDED"));
+        assert!(enforce_disk_limit(&p, 4096, "test disk").is_ok());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn host_reader_rejects_oversized_frame_and_clears_buffer() {
+        assert_eq!(MAX_FRAME_BYTES, studio_guest::MAX_FRAME_BYTES);
+        let mut acc: Vec<u8> = Vec::new();
+        append_guest_frame_bytes(&mut acc, b"1234", 8).unwrap();
+        assert_eq!(acc, b"1234");
+        let err = append_guest_frame_bytes(&mut acc, b"56789", 8).unwrap_err();
+        assert!(err.contains("MAX_FRAME_BYTES"), "{}", err);
+        assert!(acc.is_empty(), "oversized frame must clear accumulated buffer");
     }
 }

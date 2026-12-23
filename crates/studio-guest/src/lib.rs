@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 pub const GUEST_PROTOCOL_VERSION: u32 = 1;
 pub const READY_EVENT: &str = "guest-agent-ready";
 pub const MAX_VALUE_BYTES: usize = 16_384;
+/// Maximum accepted JSON frame size (request or response line) on the guest serial protocol.
+pub const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -105,26 +107,71 @@ pub fn handle_request(req: &GuestRequest, kv: &mut BTreeMap<String, String>) -> 
     }
 }
 
+enum BoundedLine {
+    Eof,
+    Line,
+    TooLarge,
+}
+
+/// Read one newline-delimited frame while never retaining more than `max_bytes` in `out`.
+/// On overflow the accumulated buffer is cleared and the remainder of the oversized line is
+/// discarded up to the next newline so the next frame starts clean.
+fn read_bounded_line<R: std::io::BufRead>(reader: &mut R, out: &mut Vec<u8>, max_bytes: usize) -> std::io::Result<BoundedLine> {
+    out.clear();
+    let mut total = 0usize;
+    let mut oversized = false;
+    loop {
+        let available = reader.fill_buf()?;
+        if available.is_empty() {
+            if oversized { return Ok(BoundedLine::TooLarge); }
+            return Ok(if total == 0 { BoundedLine::Eof } else { BoundedLine::Line });
+        }
+        let newline = available.iter().position(|&b| b == b'\n');
+        let take = newline.map(|i| i + 1).unwrap_or(available.len());
+        total = total.saturating_add(take);
+        if !oversized {
+            if out.len().saturating_add(take) > max_bytes {
+                oversized = true;
+                out.clear();
+            } else {
+                out.extend_from_slice(&available[..take]);
+            }
+        }
+        reader.consume(take);
+        if newline.is_some() {
+            return Ok(if oversized { BoundedLine::TooLarge } else { BoundedLine::Line });
+        }
+    }
+}
+
 pub fn run_agent<R: std::io::BufRead, W: std::io::Write>(mut reader: R, mut writer: W) -> std::io::Result<()> {
     let mut kv: BTreeMap<String, String> = BTreeMap::new();
     writer.write_all(ready_line().as_bytes())?;
     writer.write_all(b"\n")?;
     writer.flush()?;
-    let mut line = String::new();
+    let mut buf: Vec<u8> = Vec::new();
     loop {
-        line.clear();
-        let n = reader.read_line(&mut line)?;
-        if n == 0 { break; }
-        let trimmed = line.trim();
-        if trimmed.is_empty() { continue; }
-        let resp = match serde_json::from_str::<GuestRequest>(trimmed) {
-            Ok(req) => handle_request(&req, &mut kv),
-            Err(e) => GuestResponse::err(0, format!("BAD_REQUEST: {}", e)),
+        let response = match read_bounded_line(&mut reader, &mut buf, MAX_FRAME_BYTES)? {
+            BoundedLine::Eof => break,
+            BoundedLine::TooLarge => Some(GuestResponse::err(0, format!("FRAME_TOO_LARGE: exceeds MAX_FRAME_BYTES ({})", MAX_FRAME_BYTES))),
+            BoundedLine::Line => {
+                let text = String::from_utf8_lossy(&buf);
+                let trimmed = text.trim();
+                if trimmed.is_empty() { None } else {
+                    Some(match serde_json::from_str::<GuestRequest>(trimmed) {
+                        Ok(req) => handle_request(&req, &mut kv),
+                        Err(e) => GuestResponse::err(0, format!("BAD_REQUEST: {}", e)),
+                    })
+                }
+            }
         };
-        let out = serde_json::to_string(&resp).unwrap_or_else(|_| "{\"id\":0,\"ok\":false,\"error\":\"serialize failed\"}".into());
-        writer.write_all(out.as_bytes())?;
-        writer.write_all(b"\n")?;
-        writer.flush()?;
+        if let Some(resp) = response {
+            let out = serde_json::to_string(&resp).unwrap_or_else(|_| "{\"id\":0,\"ok\":false,\"error\":\"serialize failed\"}".into());
+            writer.write_all(out.as_bytes())?;
+            writer.write_all(b"\n")?;
+            writer.flush()?;
+        }
+        buf.clear();
     }
     Ok(())
 }
@@ -154,5 +201,33 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains(READY_EVENT));
         assert!(text.contains(r#""pong":true"#));
+    }
+
+    #[test]
+    fn bounded_reader_rejects_oversize_and_recovers_at_next_line() {
+        let input = b"0123456789ABC\nok\n";
+        let mut cursor = Cursor::new(&input[..]);
+        let mut buf = Vec::new();
+        match read_bounded_line(&mut cursor, &mut buf, 10).unwrap() {
+            BoundedLine::TooLarge => assert!(buf.is_empty(), "oversized frame must leave buffer empty"),
+            _ => panic!("expected TooLarge"),
+        }
+        match read_bounded_line(&mut cursor, &mut buf, 10).unwrap() {
+            BoundedLine::Line => { assert_eq!(&buf, b"ok\n"); }
+            _ => panic!("expected recovered next line"),
+        }
+        assert!(matches!(read_bounded_line(&mut cursor, &mut buf, 10).unwrap(), BoundedLine::Eof));
+    }
+
+    #[test]
+    fn run_agent_rejects_frame_larger_than_max_and_keeps_serving() {
+        let mut input = vec![b'a'; MAX_FRAME_BYTES + 32];
+        input.push(b'\n');
+        input.extend_from_slice(b"{\"id\":1,\"op\":\"ping\"}\n");
+        let mut out: Vec<u8> = Vec::new();
+        run_agent(Cursor::new(input), &mut out).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("FRAME_TOO_LARGE"), "missing rejection response");
+        assert!(text.contains(r#""pong":true"#), "agent did not recover for following frame");
     }
 }
