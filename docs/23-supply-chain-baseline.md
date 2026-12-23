@@ -8,7 +8,7 @@ This document records the free supply-chain trust improvements added around the 
   - Triggers: push to `main` + weekly schedule (Saturday 01:30 UTC).
   - Actions are pinned by commit SHA; `publish_results: true` publishes signed results via OIDC; SARIF is uploaded to GitHub code scanning.
   - First verified run on `main` (`7d8c478`): **success** — https://github.com/chucloudqi-cmyk/OmniREStudio/actions/runs/51310161511
-  - Published baseline result at 2026-12-23T10:51:58Z: **4.8 / 10** (before post-release branch protection and Dependabot):
+  - Published baseline result at 2026-12-23T10:51:58Z: **4.8 / 10**, improving to **6.1 / 10** at 2026-12-23T10:54:57Z after Dependabot was added (both before the repository ruleset replaced classic protection):
     - 10/10: Pinned-Dependencies, Token-Permissions, Security-Policy, Binary-Artifacts, Dangerous-Workflow, License
     - 7/10: Vulnerabilities — the 3 OSV entries are the same 3 allowed unmaintained advisories reported by `cargo audit` (chrono `RUSTSEC-2026-0543`, paste `RUSTSEC-2024-0436`, ttf-parser `RUSTSEC-2026-0192`; no fixed upgrade available at the time)
     - 0: Branch-Protection (now addressed), Dependency-Update-Tool (now addressed), Code-Review, SAST, CII-Best-Practices, Fuzzing, Contributors, CI-Tests, Maintained (repo age <90 days)
@@ -24,16 +24,16 @@ This document records the free supply-chain trust improvements added around the 
 
 ## Post-release improvements on `main`
 
-1. **Branch protection on `main`** (classic protection, enabled 2026-12-23):
-   - required status check: `test` (GitHub Actions `ci` job; app id 15368)
-   - required linear history: enabled
-   - force pushes: disallowed
-   - deletions: disallowed
-   - required conversation resolution: enabled
-   - `enforce_admins`: false (admin bypass retained; enabling it is a future tightening)
-   - required PR reviews: not enabled (single-maintainer repository; review/approval-score improvement needs a second reviewer or a PR workflow)
-2. **Dependabot** — `.github/dependabot.yml` with weekly updates for Cargo (`/`) and GitHub Actions (`/`).
-3. **Scorecard badge** added to `README.md`.
+1. **Repository ruleset on `main`** (`main-protection`, ruleset id `30313587`, active):
+   - target: default branch (`~DEFAULT_BRANCH`)
+   - rules: `deletion` (block branch deletion), `non_fast_forward` (block force push), `required_linear_history`, `required_status_checks`
+   - required status checks (GitHub Actions app `15368`): `Clippy`, `Test`, `Build`, `audit`, `deny` (the five parallel jobs in `.github/workflows/ci.yml`)
+   - bypass actor: repository admin role (`actor_id: 5`, `bypass_mode: always`) so the single maintainer can still push directly; tightening to enforce rules for admins requires moving to a PR-based flow with a second reviewer
+   - classic branch protection was removed because the Scorecard default token returned `internal error: some github tokens can't read classic branch protection`; repository rulesets are readable by the workflow's default OIDC token (as recommended by OSSF Scorecard)
+2. **Dependabot** — `.github/dependabot.yml` with weekly updates for Cargo (`/`) and GitHub Actions (`/`). It immediately opened 7 PRs (6 Cargo major-version candidates: `windows`, `windows-sys`, `egui`, `eframe`, `sha2`, `goblin`; 1 GitHub Actions patch: `github/codeql-action/upload-sarif` 4.39.5 → 4.39.7). They are deliberately left for individual review/CI, not auto-merged.
+3. **CI hardening (commit `508a911`)** — `.github/workflows/ci.yml` split into five parallel jobs (`Clippy`, `Test`, `Build`, `audit`, `deny`), `permissions: contents: read` at workflow level, and all actions pinned by commit SHA (`actions/checkout@v7.0.1`, `dtolnay/rust-toolchain` pinned master, `actions/upload-artifact@v7.0.2`, `taiki-e/install-action@v2.91.7`). `slsa-provenance.yml` was also SHA-pinned. OpenSSF Scorecard reports **Pinned-Dependencies 10/10** and **Token-Permissions 10/10**.
+4. **Scorecard badge** added to `README.md`.
+5. **Supply-chain state after Dependabot**: published OpenSSF Scorecard score improved from **4.8 → 6.1** (2026-12-23T10:54:57Z), with Dependency-Update-Tool now **10/10**. The classic-protection internal error was then resolved by moving to the repository ruleset above; the next scorecard run after the ruleset commit reflects Branch-Protection from the ruleset.
 
 ## Remaining Scorecard gaps (honest)
 
