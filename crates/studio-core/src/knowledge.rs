@@ -70,6 +70,7 @@ pub fn save_kb(data_dir: &Path, kb: &KnowledgeBase) -> Result<(), String> {
     fs::write(&p, serde_json::to_string_pretty(&runtime).map_err(|e| e.to_string())? + "\n").map_err(|e| format!("write knowledge: {}", e))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn upsert(kb: &mut KnowledgeBase, key: &str, title: &str, category: &str, kind: &str, summary: &str, sample: &str, evidence_ids: &[String], now: &str) {
     if let Some(e) = kb.entries.iter_mut().find(|e| e.key == key) {
         e.title = title.to_string(); e.category = category.to_string(); e.summary = summary.to_string();

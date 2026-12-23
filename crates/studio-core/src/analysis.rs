@@ -67,7 +67,7 @@ fn detect_format(path: &Path, bytes: &[u8]) -> String {
         _ => {
             if !bytes.is_empty() {
                 let printable = bytes.iter().take(512).filter(|b| **b == 9 || **b == 10 || **b == 13 || (**b >= 32 && **b < 127)).count();
-                if printable * 100 / bytes.len().min(512).max(1) > 85 { "text".into() } else { "binary".into() }
+                if printable * 100 / bytes.len().clamp(1, 512) > 85 { "text".into() } else { "binary".into() }
             } else { "empty".into() }
         }
     }
@@ -115,9 +115,8 @@ fn classify_import(api: &str, dll: &str) -> Vec<&'static str> {
     if a.contains("loadlibrary") || a.contains("getprocaddress") || a.contains("ldrloaddll") { add(&mut out, "dynamic-load"); }
     if a.starts_with("bcrypt") || a.starts_with("crypt") || a.contains("ncrypt") { add(&mut out, "crypto"); }
     if d.contains("d3d11") || d.contains("d2d1") || d.contains("dcomp") || d.contains("dwmapi") || d.contains("dxgi") || d.contains("d3dcompiler") { add(&mut out, "render"); }
-    if d.contains("user32") || d.contains("gdi32") || a.contains("createwindow") || a.contains("showwindow") || a.contains("messagebox") || a.contains("defwindowproc") {
-        if !out.contains(&"render") { add(&mut out, "gui"); }
-    }
+    if (d.contains("user32") || d.contains("gdi32") || a.contains("createwindow") || a.contains("showwindow") || a.contains("messagebox") || a.contains("defwindowproc"))
+        && !out.contains(&"render") { add(&mut out, "gui"); }
     if ["openprocess", "readprocessmemory", "writeprocessmemory", "createremotethread", "virtualallocex", "ntreadvirtualmemory", "ntwritevirtualmemory"].iter().any(|k| a.contains(k)) { add(&mut out, "process-memory"); }
     if a.contains("setwindowshookex") || a.contains("setwineventhook") { add(&mut out, "potential-hooking"); }
     if a.contains("createprocess") || a.contains("shellexecute") || a.contains("winexec") { add(&mut out, "process-control"); }
@@ -238,14 +237,13 @@ fn add_binary_ir(ir: &mut AnalysisIR, sample_id: &str, target_str: &str, primary
     for (_, s) in &strings {
         for token in s.split_whitespace() {
             if token.starts_with("http://") || token.starts_with("https://") {
-                let raw = token.trim_end_matches(|c| c == ')' || c == '"' || c == '\'' || c == ',' || c == ';');
+                let raw = token.trim_end_matches([')', '"', '\'', ',', ';']);
                 let redacted = if let Some((base, _)) = raw.split_once('?') { format!("{}?redacted", base) } else { raw.to_string() };
                 if !urls.contains(&redacted) && urls.len() < 24 { urls.push(redacted); }
             }
         }
-        if (s.contains("HKEY_") || s.contains("Software\\") || s.contains("SYSTEM\\CurrentControlSet")) && regs.len() < 16 {
-            if !regs.contains(s) { regs.push(s.clone()); }
-        }
+        if (s.contains("HKEY_") || s.contains("Software\\") || s.contains("SYSTEM\\CurrentControlSet")) && regs.len() < 16
+            && !regs.contains(s) { regs.push(s.clone()); }
     }
     let mut extra_cats: Vec<String> = Vec::new();
     if !urls.is_empty() {
@@ -307,7 +305,7 @@ fn scan_text_file(ir: &mut AnalysisIR, sample_id: &str, file_id: Option<&str>, f
     if let Ok(re) = Regex::new(r#"https?://[A-Za-z0-9._~:/?#@!$&*+,;=%-]+"#) {
         let mut seen: HashSet<String> = HashSet::new();
         for m in re.find_iter(&text) {
-            let raw = m.as_str().trim_end_matches(|c| c == ',' || c == ';' || c == '.');
+            let raw = m.as_str().trim_end_matches([',', ';', '.']);
             let value = if let Some((base, _)) = raw.split_once('?') { format!("{}?redacted", base) } else { raw.to_string() };
             if !seen.insert(value.clone()) { continue; }
             let eid = ir.add_entity("endpoint", &value, None, Some(&label), &["url"]);
@@ -324,9 +322,7 @@ fn scan_text_file(ir: &mut AnalysisIR, sample_id: &str, file_id: Option<&str>, f
             counts.dynamic += 1;
         }
     }
-    ir.evidence.iter_mut().find(|e| e.id == ev).map(|e| {
-        e.summary = format!("routes={} ipc={} urls={} dynamic={}", counts.routes, counts.ipcs, counts.urls, counts.dynamic);
-    });
+    if let Some(e) = ir.evidence.iter_mut().find(|e| e.id == ev) { e.summary = format!("routes={} ipc={} urls={} dynamic={}", counts.routes, counts.ipcs, counts.urls, counts.dynamic); }
     Some(counts)
 }
 
@@ -402,9 +398,8 @@ pub fn analyze_target(req: &AnalysisRequest) -> Result<AnalysisSummary, String> 
     let mut categories: BTreeSet<String> = BTreeSet::new();
     let mut _js_scanned = 0usize;
     if kind == "file" {
-        if is_js_format(&format) || is_text_format(&format) {
-            if scan_text_file(&mut ir, &sample_id, None, &primary, &target_str).is_some() { _js_scanned += 1; }
-        }
+        if (is_js_format(&format) || is_text_format(&format))
+            && scan_text_file(&mut ir, &sample_id, None, &primary, &target_str).is_some() { _js_scanned += 1; }
         if matches!(format.as_str(), "pe" | "elf" | "macho" | "native" | "binary") {
             for c in add_binary_ir(&mut ir, &sample_id, &target_str, &primary, &primary_bytes) { categories.insert(c); }
         }
@@ -532,6 +527,25 @@ pub fn build_report(ir: &AnalysisIR, probe: &crate::broker::VmProbe) -> String {
     s
 }
 
+pub fn add_model_review(data_dir: &Path, ir_path: &Path, endpoint: Option<&str>) -> Result<String, String> {
+    let gateway = endpoint.map(crate::model::LlamaCppGateway::new).unwrap_or_else(crate::model::LlamaCppGateway::default_local);
+    if !gateway.status().reachable { return Err("local llama.cpp endpoint is not reachable; heuristic-offline mode keeps gaps as Unknown".into()); }
+    let text = fs::read_to_string(ir_path).map_err(|e| format!("read IR: {}", e))?;
+    let mut ir: AnalysisIR = serde_json::from_str(&text).map_err(|e| format!("parse IR: {}", e))?;
+    let claims: Vec<String> = ir.claims.iter().take(8).map(|c| format!("- {} [{}]", c.statement.chars().take(110).collect::<String>(), c.category)).collect();
+    let user = format!("Act as an independent reviewer and answer concisely in English (max 120 words). Sample format: {}. Static clues:\n{}\nOnly state: 1) which judgments cannot be confirmed from static imports alone; 2) the 3 most valuable dynamic verification experiments. Do not restate the input.", ir.sample.format, if claims.is_empty() { "(none)".to_string() } else { claims.join("\n") });
+    let system = crate::model::default_roles().into_iter().find(|r| r.id == "reviewer").map(|r| r.system_prompt).unwrap_or_else(|| "You are an independent reviewer. Cite evidence only.".into());
+    let model = gateway.chat_once(&system, &user, 260)?;
+    let ev_id = ir.add_evidence("model-review", "Independent model review advisory", "llama.cpp-local", "inferred", TrustDomain::ModelInferred, &model, Some(&ir_path.to_string_lossy()), &["model", "reviewer", "advisory"]);
+    ir.add_unknown("Model review is based on static clues only (ModelInferred), not dynamically confirmed; must not be treated as Confirmed evidence", &format!("review evidence {}", ev_id), "low", &[ev_id.as_str()]);
+    let store = EvidenceStore::new(data_dir).map_err(|e| e.to_string())?;
+    store.write_session_json(&ir.analysis_id, "analysis-ir.json", &ir).map_err(|e| e.to_string())?;
+    let probe = probe_qemu();
+    let report = build_report(&ir, &probe);
+    store.write_session_text(&ir.analysis_id, "report.md", &report).map_err(|e| e.to_string())?;
+    Ok(model)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -566,7 +580,7 @@ mod tests {
         assert_eq!(summary.format, "directory");
         assert!(summary.claims >= 4, "claims={}", summary.claims);
         assert!(summary.evidence >= 3);
-        assert!(summary.dynamic_executed == false);
+        assert!(!summary.dynamic_executed);
         assert!(Path::new(&summary.report_path).exists());
         assert!(Path::new(&summary.ir_path).exists());
         let ir: AnalysisIR = serde_json::from_str(&fs::read_to_string(&summary.ir_path).unwrap()).unwrap();
@@ -575,7 +589,7 @@ mod tests {
         assert!(ir.claims.iter().any(|c| c.category == "network-endpoints"));
         assert!(ir.claims.iter().any(|c| c.category == "dynamic-code"));
         assert!(ir.capability_states.counts.get("Detected").copied().unwrap_or(0) >= 4);
-        assert_eq!(ir.capability_states.dynamic_executed, false);
+        assert!(!ir.capability_states.dynamic_executed);
         assert!(ir.unknowns.iter().any(|u| u.question.contains("Dynamic behavior not observed")));
         assert!(ir.tool_routing.iter().any(|r| r.capability == "diff"));
         let report = fs::read_to_string(&summary.report_path).unwrap();
@@ -609,23 +623,4 @@ mod tests {
         assert!(ir.unknowns.iter().any(|u| u.question.contains("Dynamic behavior not observed")));
         assert!(ir.tool_routing.iter().any(|r| r.capability == "decompile"));
     }
-}
-
-pub fn add_model_review(data_dir: &Path, ir_path: &Path, endpoint: Option<&str>) -> Result<String, String> {
-    let gateway = endpoint.map(crate::model::LlamaCppGateway::new).unwrap_or_else(crate::model::LlamaCppGateway::default_local);
-    if !gateway.status().reachable { return Err("local llama.cpp endpoint is not reachable; heuristic-offline mode keeps gaps as Unknown".into()); }
-    let text = fs::read_to_string(ir_path).map_err(|e| format!("read IR: {}", e))?;
-    let mut ir: AnalysisIR = serde_json::from_str(&text).map_err(|e| format!("parse IR: {}", e))?;
-    let claims: Vec<String> = ir.claims.iter().take(8).map(|c| format!("- {} [{}]", c.statement.chars().take(110).collect::<String>(), c.category)).collect();
-    let user = format!("Act as an independent reviewer and answer concisely in English (max 120 words). Sample format: {}. Static clues:\n{}\nOnly state: 1) which judgments cannot be confirmed from static imports alone; 2) the 3 most valuable dynamic verification experiments. Do not restate the input.", ir.sample.format, if claims.is_empty() { "(none)".to_string() } else { claims.join("\n") });
-    let system = crate::model::default_roles().into_iter().find(|r| r.id == "reviewer").map(|r| r.system_prompt).unwrap_or_else(|| "You are an independent reviewer. Cite evidence only.".into());
-    let model = gateway.chat_once(&system, &user, 260)?;
-    let ev_id = ir.add_evidence("model-review", "Independent model review advisory", "llama.cpp-local", "inferred", TrustDomain::ModelInferred, &model, Some(&ir_path.to_string_lossy()), &["model", "reviewer", "advisory"]);
-    ir.add_unknown("Model review is based on static clues only (ModelInferred), not dynamically confirmed; must not be treated as Confirmed evidence", &format!("review evidence {}", ev_id), "low", &[ev_id.as_str()]);
-    let store = EvidenceStore::new(data_dir).map_err(|e| e.to_string())?;
-    store.write_session_json(&ir.analysis_id, "analysis-ir.json", &ir).map_err(|e| e.to_string())?;
-    let probe = probe_qemu();
-    let report = build_report(&ir, &probe);
-    store.write_session_text(&ir.analysis_id, "report.md", &report).map_err(|e| e.to_string())?;
-    Ok(model)
 }

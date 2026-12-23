@@ -232,6 +232,7 @@ impl AnalysisIR {
             tool_routing: Vec::new(),
         }
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn add_evidence(&mut self, kind: &str, title: &str, method: &str, confidence: &str, trust: TrustDomain, summary: &str, anchor: Option<&str>, tags: &[&str]) -> String {
         let seq = self.evidence.len();
         let id = make_id("ev", &format!("{}|{}|{}|{}", self.analysis_id, kind, title, seq));

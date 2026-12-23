@@ -35,7 +35,7 @@ fn diag(diagnostics: &mut Vec<DiagnosticFinding>, id: &str, area: &str, severity
 fn scan_temp_dir(data_dir: &Path) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();
     let tmp = data_dir.join("tmp");
-    if let Ok(rd) = fs::read_dir(&tmp) { for e in rd.flatten() { let p = e.path(); if p.is_file() { out.push(p); } else if p.is_dir() { out.push(p); } } }
+    if let Ok(rd) = fs::read_dir(&tmp) { for e in rd.flatten() { let p = e.path(); if p.is_file() || p.is_dir() { out.push(p); } } }
     out
 }
 
@@ -55,7 +55,7 @@ pub fn run_self_repair(data_dir: &Path, apply: bool, include_model: bool, gatewa
     let dirs_ok = data_dir.is_dir() && data_dir.join("sessions").is_dir() && data_dir.join("logs").is_dir();
     diag(&mut diagnostics, "dirs.workspace", "workspace", if dirs_ok { "info" } else { "medium" }, dirs_ok, format!("data_dir={} sessions={} logs={}", data_dir.is_dir(), data_dir.join("sessions").is_dir(), data_dir.join("logs").is_dir()), true);
     // 2. toolpacks
-    let mut tp_ok = true; let mut tp_detail = String::new();
+    let mut tp_ok = true; let tp_detail: String;
     match ToolCatalog::builtin() {
         Ok(cat) => { let bad: Vec<String> = cat.packs.iter().filter_map(|p| { let e = validate_tool_pack(p); if e.is_empty() { None } else { Some(format!("{}: {}", p.tool_pack_id, e.join("; "))) } }).collect(); if !bad.is_empty() { tp_ok = false; tp_detail = bad.join(" | "); } else { tp_detail = format!("{} builtin manifests valid", cat.packs.len()); } },
         Err(e) => { tp_ok = false; tp_detail = e; }
@@ -86,7 +86,7 @@ pub fn run_self_repair(data_dir: &Path, apply: bool, include_model: bool, gatewa
             let irp = d.join("analysis-ir.json"); if !irp.is_file() { continue; }
             session_total += 1;
             match fs::read_to_string(&irp).ok().and_then(|s| serde_json::from_str::<AnalysisIR>(&s).ok()) {
-                Some(_) => { let rp = d.join("report.md"); if fs::metadata(&rp).map(|m| m.len() > 0).unwrap_or(false) == false { missing_reports.push(d.file_name().unwrap_or_default().to_string_lossy().to_string()); } },
+                Some(_) => { let rp = d.join("report.md"); if !fs::metadata(&rp).map(|m| m.len() > 0).unwrap_or(false) { missing_reports.push(d.file_name().unwrap_or_default().to_string_lossy().to_string()); } },
                 None => bad_ir.push(d.file_name().unwrap_or_default().to_string_lossy().to_string()),
             }
         }
@@ -144,7 +144,7 @@ pub fn run_self_repair(data_dir: &Path, apply: bool, include_model: bool, gatewa
             Err(e) => { model_advisory = Some(serde_json::json!({"error": e})); }
         }
     }
-    if let Ok(logdir) = fs::create_dir_all(data_dir.join("logs")) { let _ = logdir; let _ = fs::OpenOptions::new().create(true).append(true).open(data_dir.join("logs").join("repair.log")).and_then(|mut f| { use std::io::Write; writeln!(f, "[{}] self-repair apply={} diagnostics={} repairs={} model_advisory={}", now, apply, diagnostics.len(), repairs.len(), model_advisory.is_some()) }); }
+    if let Ok(_logdir) = fs::create_dir_all(data_dir.join("logs")) { let _ = fs::OpenOptions::new().create(true).append(true).open(data_dir.join("logs").join("repair.log")).and_then(|mut f| { use std::io::Write; writeln!(f, "[{}] self-repair apply={} diagnostics={} repairs={} model_advisory={}", now, apply, diagnostics.len(), repairs.len(), model_advisory.is_some()) }); }
     let issues = diagnostics.iter().filter(|d| !d.ok).count();
     let overall = if issues == 0 { "healthy" } else if apply { "repaired_with_notes" } else { "issues_found" };
     Ok(SelfRepairReport {

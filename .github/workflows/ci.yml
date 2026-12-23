@@ -4,7 +4,43 @@ jobs:
   test:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --workspace
-      - run: cargo build --release -p studio-app
+        with:
+          components: clippy
+      - name: Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test workspace
+        run: cargo test --workspace
+      - name: Build release app
+        run: cargo build --release -p studio-app
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Security audit (RustSec)
+        run: cargo audit
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - name: License, advisory, ban and source policy
+        run: cargo deny check
+      - name: Generate CycloneDX SBOM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $toolDir = Join-Path $env:RUNNER_TEMP 'cargo-cyclonedx'
+          New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'cargo-cyclonedx.zip'
+          Invoke-WebRequest -Uri 'https://github.com/CycloneDX/cyclonedx-rust-cargo/releases/download/cargo-cyclonedx-0.5.10/cargo-cyclonedx-x86_64-pc-windows-msvc.zip' -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $toolDir -Force
+          & Join-Path $toolDir 'cargo-cyclonedx.exe' cyclonedx --format json --manifest-path crates/studio-app/Cargo.toml --override-filename sbom
+          New-Item -ItemType Directory -Force -Path sbom | Out-Null
+          Copy-Item crates/*/sbom.json sbom/
+      - name: Upload CycloneDX SBOM artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: cyclonedx-sbom
+          path: sbom/*.json
+

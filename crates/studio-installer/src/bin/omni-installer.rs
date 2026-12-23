@@ -1,7 +1,6 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 use studio_core::model_deploy::{deploy_models, scan_model_candidates, ModelCandidate};
 
 fn copy_tree(src: &Path, dst: &Path, selected_models: &[String], stats: &mut (u64, u64)) -> Result<(), String> {
@@ -61,16 +60,6 @@ fn install(source: &Path, target: &Path, keep: &[String]) -> Result<serde_json::
     Ok(report)
 }
 
-#[cfg(windows)]
-fn message_box(title: &str, text: &str, yes_no: bool) -> bool {
-    use std::ffi::OsStr; use std::os::windows::ffi::OsStrExt;
-    #[link(name = "user32")] unsafe extern "system" { fn MessageBoxW(hwnd: *mut core::ffi::c_void, text: *const u16, caption: *const u16, utype: u32) -> i32; }
-    let wide = |s: &str| -> Vec<u16> { OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect() };
-    let t = wide(text); let c = wide(title);
-    let flags = if yes_no { 0x4 | 0x30 } else { 0x0 | 0x40 };
-    let r = unsafe { MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), flags) };
-    r == 6
-}
 
 const DANGER_TEXT: &str = "WARNING: selected models may exceed this machine or hardware detection has uncertainty. Prefer RECOMMENDED smaller models; manual confirmation is required to continue.";
 
@@ -84,7 +73,7 @@ fn run_gui() -> Result<(), eframe::Error> {
     let options = eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_inner_size([1020.0, 760.0]).with_min_inner_size([820.0, 620.0]).with_title("OmniRE Studio Installer"), renderer: eframe::Renderer::Glow, ..Default::default() };
     eframe::run_native("OmniRE Studio Installer", options, Box::new(move |cc| {
         let mut fonts = egui::FontDefinitions::default();
-        if let Ok(bytes) = fs::read("C:/Windows/Fonts/simhei.ttf") { fonts.font_data.insert("cjk".into(), egui::FontData::from_owned(bytes).into()); if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Proportional) { f.insert(0, "cjk".into()); } }
+        if let Ok(bytes) = fs::read("C:/Windows/Fonts/simhei.ttf") { fonts.font_data.insert("cjk".into(), egui::FontData::from_owned(bytes)); if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Proportional) { f.insert(0, "cjk".into()); } }
         cc.egui_ctx.set_fonts(fonts);
         let mut v = egui::Visuals::dark(); v.panel_fill = egui::Color32::from_rgb(8, 12, 20); v.override_text_color = Some(egui::Color32::from_rgb(235, 241, 250)); cc.egui_ctx.set_visuals(v);
         Ok(Box::new(app) as Box<dyn eframe::App>)
@@ -108,7 +97,7 @@ impl eframe::App for InstallerApp {
                 if self.candidates.is_empty() { ui.colored_label(egui::Color32::from_rgb(245,158,11), "No GGUF models found in payload runtime/models."); }
                 for c in &self.candidates {
                     let sel = self.selected.contains(&c.file_name);
-                    egui::Frame::none().fill(if sel { egui::Color32::from_rgb(20,44,74) } else { egui::Color32::from_rgb(16,25,42) }).stroke(egui::Stroke::new(1.0, if sel { egui::Color32::from_rgb(34,211,238) } else { egui::Color32::from_rgb(40,56,84) })).rounding(6.0).inner_margin(10.0).show(ui, |ui| {
+                    egui::Frame::none().fill(if sel { egui::Color32::from_rgb(20,44,74) } else { egui::Color32::from_rgb(16,25,42) }).stroke(egui::Stroke::new(1.0_f32, if sel { egui::Color32::from_rgb(34,211,238) } else { egui::Color32::from_rgb(40,56,84) })).rounding(6.0).inner_margin(10.0).show(ui, |ui| {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(egui::RichText::new(&c.file_name).size(14.0).strong());
                             if c.recommended { ui.colored_label(egui::Color32::from_rgb(34,211,238), "RECOMMENDED"); }
@@ -122,7 +111,7 @@ impl eframe::App for InstallerApp {
                 let danger: Vec<&ModelCandidate> = self.candidates.iter().filter(|c| self.selected.contains(&c.file_name) && !c.compatible).collect();
                 if !danger.is_empty() {
                     ui.add_space(6.0);
-                    egui::Frame::none().fill(egui::Color32::from_rgb(60,25,25)).stroke(egui::Stroke::new(1.2, egui::Color32::from_rgb(248,113,113))).rounding(6.0).inner_margin(10.0).show(ui, |ui| {
+                    egui::Frame::none().fill(egui::Color32::from_rgb(60,25,25)).stroke(egui::Stroke::new(1.2_f32, egui::Color32::from_rgb(248,113,113))).rounding(6.0).inner_margin(10.0).show(ui, |ui| {
                         ui.colored_label(egui::Color32::from_rgb(252,165,165), DANGER_TEXT);
                         ui.checkbox(&mut self.accept_risk, "I understand the risk and still want to install the selected models");
                     });
@@ -143,7 +132,7 @@ impl eframe::App for InstallerApp {
                     ui.colored_label(egui::Color32::from_rgb(52,211,153), "Installation complete");
                     ui.label(format!("Install directory: {}", rep["target"].as_str().unwrap_or("")));
                     ui.label(format!("Installed {} files / {:.1} MB", rep["installedFiles"], rep["installedBytes"].as_u64().unwrap_or(0) as f64 / 1048576.0));
-                    ui.label(format!("Installed models: {}", rep["selectedModels"].to_string()));
+                    ui.label(format!("Installed models: {}", rep["selectedModels"]));
                     ui.label(format!("Uninstaller: {}", rep["uninstaller"].as_str().unwrap_or("")));
                     ui.label("No files written outside the install directory (no AppData/user cache).");
                     if ui.button("Open install directory").clicked() { let _ = std::process::Command::new("explorer").arg(rep["target"].as_str().unwrap_or(".")).spawn(); }

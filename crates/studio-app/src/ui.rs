@@ -133,8 +133,8 @@ fn maybe_autostart_llama(data_dir: &Path) -> Option<Child> {
     let gateway = LlamaCppGateway::default_local();
     if gateway.status().reachable { return None; }
     let deployed_model = find_models_dir().and_then(|d| selected_model_path(data_dir, &d));
-    let Some(server) = find_llama_server() else { return None; };
-    let Some(model) = deployed_model.or_else(find_gguf_model) else { return None; };
+    let server = find_llama_server()?;
+    let model = deployed_model.or_else(find_gguf_model)?;
     let logs = data_dir.join("logs");
     let sandbox = data_dir.join("model-sandbox");
     let sandbox_tmp = sandbox.join("tmp");
@@ -228,6 +228,7 @@ struct StudioApp {
     last_probe: Instant,
     smoke_start: Instant,
     smoke_ms: Option<u64>,
+    #[allow(dead_code)]
     render_calibration_note: String,
     disasm_preview: Option<serde_json::Value>,
     disasm_analysis_id: Option<String>,
@@ -283,18 +284,18 @@ fn install_fonts_and_style(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     for candidate in ["C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/msyh.ttc"] {
         if let Ok(bytes) = fs::read(candidate) {
-            fonts.font_data.insert("cjk".to_owned(), egui::FontData::from_owned(bytes).into());
+            fonts.font_data.insert("cjk".to_owned(), egui::FontData::from_owned(bytes));
             if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Proportional) { f.push("cjk".to_owned()); }
             if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Monospace) { f.push("cjk".to_owned()); }
             break;
         }
     }
     if let Ok(bytes) = fs::read("C:/Windows/Fonts/segoeui.ttf") {
-        fonts.font_data.insert("segoe".to_owned(), egui::FontData::from_owned(bytes).into());
+        fonts.font_data.insert("segoe".to_owned(), egui::FontData::from_owned(bytes));
         if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Proportional) { f.insert(0, "segoe".to_owned()); }
     }
     if let Ok(bytes) = fs::read("C:/Windows/Fonts/consola.ttf") {
-        fonts.font_data.insert("consolas".to_owned(), egui::FontData::from_owned(bytes).into());
+        fonts.font_data.insert("consolas".to_owned(), egui::FontData::from_owned(bytes));
         if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Monospace) { f.insert(0, "consolas".to_owned()); }
     }
     ctx.set_fonts(fonts);
@@ -305,13 +306,13 @@ fn install_fonts_and_style(ctx: &egui::Context) {
     visuals.faint_bg_color = C_CARD;
     visuals.override_text_color = Some(C_TEXT);
     visuals.selection.bg_fill = Color32::from_rgb(23, 58, 98);
-    visuals.selection.stroke = Stroke::new(1.0, C_BLUE);
+    visuals.selection.stroke = Stroke::new(1.0_f32, C_BLUE);
     visuals.widgets.inactive.bg_fill = C_CARD;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, C_BORDER);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, C_BORDER);
     visuals.widgets.hovered.bg_fill = C_CARD2;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, C_BLUE);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, C_BLUE);
     visuals.widgets.active.bg_fill = Color32::from_rgb(27, 54, 88);
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0, C_CYAN);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, C_CYAN);
     ctx.set_visuals(visuals);
     let mut style = (*ctx.style()).clone();
     style.text_styles = [
@@ -335,7 +336,7 @@ impl StudioApp {
         let profile = SandboxProfile::offline_default();
         let vm_probe = probe_qemu();
         let models_dir = find_models_dir();
-        let mut deployment_candidates = models_dir.as_deref().map(scan_model_candidates).unwrap_or_default();
+        let deployment_candidates = models_dir.as_deref().map(scan_model_candidates).unwrap_or_default();
         if load_deployment(&data_dir).is_none() && env::var("OMNI_STUDIO_AUTO_DEPLOY").ok().as_deref() == Some("1") {
             if let Some(md) = &models_dir {
                 let keep: Vec<String> = deployment_candidates.iter().filter(|c| c.recommended).map(|c| c.file_name.clone()).take(2).collect();
@@ -515,7 +516,7 @@ impl StudioApp {
             ui.horizontal_wrapped(|ui| {
                 for c in &candidates {
                     let selected = self.deployment_selected.contains(&c.file_name);
-                    let _resp = egui::Frame::none().fill(if selected { Color32::from_rgb(20, 44, 74) } else { C_CARD }).stroke(Stroke::new(if selected { 1.6 } else { 1.0 }, if selected { C_CYAN } else { C_BORDER })).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(12.0)).show(ui, |ui| {
+                    let _resp = egui::Frame::none().fill(if selected { Color32::from_rgb(20, 44, 74) } else { C_CARD }).stroke(Stroke::new(if selected { 1.6 } else { 1.0_f32 }, if selected { C_CYAN } else { C_BORDER })).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(12.0)).show(ui, |ui| {
                         ui.set_min_size(Vec2::new(330.0, 148.0));
                         ui.set_max_width(360.0);
                         ui.horizontal(|ui| { ui.label(RichText::new(truncate_chars(&c.file_name, 34)).color(C_TEXT).size(13.0).strong()); if c.recommended { badge(ui, "RECOMMENDED", C_CYAN); } });
@@ -893,15 +894,15 @@ pub fn run_gui(data_dir: PathBuf) -> Result<(), eframe::Error> {
 }
 
 fn card_frame() -> egui::Frame {
-    egui::Frame::none().fill(C_CARD).stroke(Stroke::new(1.0, C_BORDER)).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(12.0))
+    egui::Frame::none().fill(C_CARD).stroke(Stroke::new(1.0_f32, C_BORDER)).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(12.0))
 }
 
 fn flat_card() -> egui::Frame {
-    egui::Frame::none().fill(Color32::from_rgb(14, 22, 37)).stroke(Stroke::new(1.0, Color32::from_rgb(28, 41, 62))).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::same(10.0))
+    egui::Frame::none().fill(Color32::from_rgb(14, 22, 37)).stroke(Stroke::new(1.0_f32, Color32::from_rgb(28, 41, 62))).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::same(10.0))
 }
 
 fn badge(ui: &mut egui::Ui, text: &str, color: Color32) {
-    egui::Frame::none().fill(Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 26)).stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 70))).rounding(egui::Rounding::same(4.0))
+    egui::Frame::none().fill(Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 26)).stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 70))).rounding(egui::Rounding::same(4.0))
         .inner_margin(egui::Margin::symmetric(6.0, 2.0)).show(ui, |ui| {
             ui.label(RichText::new(text).color(color).size(11.7).strong());
         });
@@ -925,7 +926,7 @@ fn page_title(ui: &mut egui::Ui, caption: &str, title: &str, desc: &str) {
 
 fn nav_item(ui: &mut egui::Ui, selected: bool, label: &str, hint: &str, dot_color: Color32) -> bool {
     let text = if hint.is_empty() { format!("   {}", label) } else { format!("   {}    {}", label, hint) };
-    let resp = ui.add_sized([ui.available_width(), 31.0], egui::Button::new(RichText::new(text).color(if selected { C_TEXT } else { C_MUTED }).size(13.4)).fill(if selected { Color32::from_rgb(19, 37, 63) } else { Color32::TRANSPARENT }).stroke(if selected { Stroke::new(1.0, Color32::from_rgb(35, 72, 118)) } else { Stroke::NONE }));
+    let resp = ui.add_sized([ui.available_width(), 31.0], egui::Button::new(RichText::new(text).color(if selected { C_TEXT } else { C_MUTED }).size(13.4)).fill(if selected { Color32::from_rgb(19, 37, 63) } else { Color32::TRANSPARENT }).stroke(if selected { Stroke::new(1.0_f32, Color32::from_rgb(35, 72, 118)) } else { Stroke::NONE }));
     ui.painter().circle_filled(Pos2::new(resp.rect.left() + 12.0, resp.rect.center().y), 2.8, dot_color);
     if selected { ui.painter().rect_filled(Rect::from_min_size(resp.rect.min, Vec2::new(3.0, resp.rect.height())), 2.0, C_BLUE); }
     resp.clicked()
@@ -940,7 +941,7 @@ fn draw_logo(ui: &mut egui::Ui, size: f32) {
         Pos2::new(r.right() - 4.0, r.bottom() - size * 0.25), Pos2::new(r.center().x, r.bottom() - 3.0),
         Pos2::new(r.left() + 4.0, r.bottom() - size * 0.25), Pos2::new(r.left() + 4.0, r.top() + size * 0.25),
     ];
-    painter.add(egui::Shape::convex_polygon(pts, Color32::from_rgb(24, 79, 145), Stroke::new(1.6, C_CYAN)));
+    painter.add(egui::Shape::convex_polygon(pts, Color32::from_rgb(24, 79, 145), Stroke::new(1.6_f32, C_CYAN)));
     painter.text(r.center(), Align2::CENTER_CENTER, "OR", FontId::proportional(size * 0.34), Color32::WHITE);
 }
 
@@ -948,14 +949,14 @@ fn draw_ring(ui: &mut egui::Ui, diameter: f32, fraction: f32, color: Color32, ce
     let (resp, painter) = ui.allocate_painter(Vec2::splat(diameter), egui::Sense::hover());
     let c = resp.rect.center();
     let r = diameter * 0.40;
-    painter.circle_stroke(c, r, Stroke::new(7.0, Color32::from_rgb(28, 42, 66)));
+    painter.circle_stroke(c, r, Stroke::new(7.0_f32, Color32::from_rgb(28, 42, 66)));
     let frac = fraction.clamp(0.0, 1.0);
     let steps = ((frac * 64.0).round() as i32).max(1);
     let mut prev: Option<Pos2> = None;
     for i in 0..=steps {
         let a = -std::f32::consts::FRAC_PI_2 + (i as f32 / 64.0) * std::f32::consts::TAU;
         let pt = Pos2::new(c.x + r * a.cos(), c.y + r * a.sin());
-        if let Some(p0) = prev { painter.line_segment([p0, pt], Stroke::new(7.0, color)); }
+        if let Some(p0) = prev { painter.line_segment([p0, pt], Stroke::new(7.0_f32, color)); }
         prev = Some(pt);
     }
     painter.text(Pos2::new(c.x, c.y - 4.0), Align2::CENTER_CENTER, center, FontId::proportional(diameter * 0.25), C_TEXT);
@@ -975,19 +976,19 @@ fn draw_radar(ui: &mut egui::Ui, size: Vec2, axes: &[(&str, f32)], color: Color3
             let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32;
             pts.push(Pos2::new(center.x + radius * ring * a.cos(), center.y + radius * ring * a.sin()));
         }
-        for i in 0..n { painter.line_segment([pts[i], pts[(i + 1) % n]], Stroke::new(1.0, Color32::from_rgb(30, 46, 70))); }
+        for i in 0..n { painter.line_segment([pts[i], pts[(i + 1) % n]], Stroke::new(1.0_f32, Color32::from_rgb(30, 46, 70))); }
     }
     let mut val_pts: Vec<Pos2> = Vec::new();
     for (i, (label, value)) in axes.iter().enumerate() {
         let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / n as f32;
         let axis_end = Pos2::new(center.x + radius * a.cos(), center.y + radius * a.sin());
-        painter.line_segment([center, axis_end], Stroke::new(1.0, Color32::from_rgb(30, 46, 70)));
+        painter.line_segment([center, axis_end], Stroke::new(1.0_f32, Color32::from_rgb(30, 46, 70)));
         let v = value.clamp(0.0, 1.0).max(0.06);
         val_pts.push(Pos2::new(center.x + radius * v * a.cos(), center.y + radius * v * a.sin()));
         let lp = Pos2::new(center.x + (radius + 19.0) * a.cos(), center.y + (radius + 15.0) * a.sin());
         painter.text(lp, Align2::CENTER_CENTER, *label, FontId::proportional(10.8), C_MUTED);
     }
-    painter.add(egui::Shape::convex_polygon(val_pts.clone(), Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 55), Stroke::new(1.8, color)));
+    painter.add(egui::Shape::convex_polygon(val_pts.clone(), Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 55), Stroke::new(1.8_f32, color)));
     for p0 in val_pts { painter.circle_filled(p0, 2.4, color); }
 }
 
@@ -1002,23 +1003,23 @@ fn kpi(ui: &mut egui::Ui, label: &str, value: &str, sub: &str, color: Color32) {
 }
 
 fn primary_button(ui: &mut egui::Ui, label: &str) -> bool {
-    ui.add(egui::Button::new(RichText::new(label).color(Color32::WHITE).size(13.5).strong()).fill(Color32::from_rgb(37, 99, 235)).stroke(Stroke::new(1.0, Color32::from_rgb(80, 140, 255)))).clicked()
+    ui.add(egui::Button::new(RichText::new(label).color(Color32::WHITE).size(13.5).strong()).fill(Color32::from_rgb(37, 99, 235)).stroke(Stroke::new(1.0_f32, Color32::from_rgb(80, 140, 255)))).clicked()
 }
 
 fn ghost_button(ui: &mut egui::Ui, label: &str) -> bool {
-    ui.add(egui::Button::new(RichText::new(label).color(C_TEXT).size(12.9)).fill(C_CARD).stroke(Stroke::new(1.0, C_BORDER))).clicked()
+    ui.add(egui::Button::new(RichText::new(label).color(C_TEXT).size(12.9)).fill(C_CARD).stroke(Stroke::new(1.0_f32, C_BORDER))).clicked()
 }
 
 fn tab_button(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
-    let resp = ui.add(egui::Button::new(RichText::new(label).color(if selected { C_TEXT } else { C_MUTED }).size(12.9)).fill(if selected { Color32::from_rgb(23, 43, 72) } else { Color32::TRANSPARENT }).stroke(Stroke::new(1.0, if selected { Color32::from_rgb(45, 86, 138) } else { Color32::TRANSPARENT })));
-    if selected { ui.painter().line_segment([Pos2::new(resp.rect.left() + 4.0, resp.rect.bottom()), Pos2::new(resp.rect.right() - 4.0, resp.rect.bottom())], Stroke::new(2.0, C_BLUE)); }
+    let resp = ui.add(egui::Button::new(RichText::new(label).color(if selected { C_TEXT } else { C_MUTED }).size(12.9)).fill(if selected { Color32::from_rgb(23, 43, 72) } else { Color32::TRANSPARENT }).stroke(Stroke::new(1.0_f32, if selected { Color32::from_rgb(45, 86, 138) } else { Color32::TRANSPARENT })));
+    if selected { ui.painter().line_segment([Pos2::new(resp.rect.left() + 4.0, resp.rect.bottom()), Pos2::new(resp.rect.right() - 4.0, resp.rect.bottom())], Stroke::new(2.0_f32, C_BLUE)); }
     resp.clicked()
 }
 
 fn timeline_row(ui: &mut egui::Ui, color: Color32, title: &str, time: &str, detail: &str) {
     ui.horizontal(|ui| {
         let (r, p) = ui.allocate_painter(Vec2::new(14.0, 30.0), egui::Sense::hover());
-        p.circle_stroke(r.rect.center(), 5.0, Stroke::new(1.5, color));
+        p.circle_stroke(r.rect.center(), 5.0, Stroke::new(1.5_f32, color));
         p.circle_filled(r.rect.center(), 2.2, color);
         ui.vertical(|ui| {
             ui.horizontal(|ui| { ui.label(RichText::new(title).color(C_TEXT).size(12.9).strong()); if !time.is_empty() { ui.label(RichText::new(time).color(C_DIM).size(11.1)); } });
@@ -1236,7 +1237,7 @@ fn status_check(ui: &mut egui::Ui, ok: bool, color: Color32, size: f32) {
     let (resp, painter) = ui.allocate_painter(Vec2::splat(size), egui::Sense::hover());
     let c = resp.rect.center();
     painter.circle_filled(c, size * 0.45, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 35));
-    painter.circle_stroke(c, size * 0.45, Stroke::new(1.4, color));
+    painter.circle_stroke(c, size * 0.45, Stroke::new(1.4_f32, color));
     let mark = if ok { "✓" } else { "!" };
     painter.text(c, Align2::CENTER_CENTER, mark, FontId::proportional(size * 0.46), color);
 }
@@ -1506,7 +1507,7 @@ impl StudioApp {
                             ui.vertical(|ui| {
                                 let (r, p) = ui.allocate_painter(Vec2::new(14.0, 26.0), egui::Sense::hover());
                                 let pts = vec![Pos2::new(r.rect.center().x, r.rect.center().y - 6.0), Pos2::new(r.rect.center().x + 6.0, r.rect.center().y + 5.0), Pos2::new(r.rect.center().x - 6.0, r.rect.center().y + 5.0)];
-                                p.add(egui::Shape::convex_polygon(pts, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 60), Stroke::new(1.2, color)));
+                                p.add(egui::Shape::convex_polygon(pts, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 60), Stroke::new(1.2_f32, color)));
                                 ui.label(RichText::new(&c.category).color(C_TEXT).size(12.9).strong());
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, c.state.as_str().to_uppercase().as_str(), color); });
@@ -1566,6 +1567,7 @@ impl StudioApp {
     }
 }
 
+#[allow(dead_code)]
 fn graph_layer_defs() -> [(&'static str, Color32); 10] {
     [
         ("sample", C_CYAN), ("module", C_GREEN), ("file", Color32::from_rgb(96, 165, 250)),
@@ -1576,7 +1578,7 @@ fn graph_layer_defs() -> [(&'static str, Color32); 10] {
 
 fn paint_entity_graph(painter: &egui::Painter, rect: Rect, ir: &AnalysisIR, selected: Option<&str>, max_per_col: usize, node_size: Vec2, font_size: f32) -> Vec<(Rect, String)> {
     painter.rect_filled(rect, 6.0, Color32::from_rgb(7, 13, 24));
-    painter.rect_stroke(rect, 6.0, Stroke::new(1.0, Color32::from_rgb(24, 38, 62)));
+    painter.rect_stroke(rect, 6.0, Stroke::new(1.0_f32, Color32::from_rgb(24, 38, 62)));
     let mut gx = rect.left() + 22.0;
     while gx < rect.right() { let mut gy = rect.top() + 20.0; while gy < rect.bottom() { painter.circle_filled(Pos2::new(gx, gy), 0.8, Color32::from_rgb(24, 38, 60)); gy += 28.0; } gx += 28.0; }
     let cols: Vec<(Color32, Vec<&Entity>)> = vec![
@@ -1605,7 +1607,7 @@ fn paint_entity_graph(painter: &egui::Painter, rect: Rect, ir: &AnalysisIR, sele
     }
     for r in ir.relations.iter().take(300) {
         if let (Some(a), Some(b)) = (pos.get(r.from.as_str()), pos.get(r.to.as_str())) {
-            painter.line_segment([*a, *b], Stroke::new(0.9, Color32::from_rgba_unmultiplied(88, 140, 196, 48)));
+            painter.line_segment([*a, *b], Stroke::new(0.9_f32, Color32::from_rgba_unmultiplied(88, 140, 196, 48)));
         }
     }
     let mut hits = Vec::new();
@@ -1616,7 +1618,7 @@ fn paint_entity_graph(painter: &egui::Painter, rect: Rect, ir: &AnalysisIR, sele
                 let nr = Rect::from_center_size(*p, node_sz);
                 let sel = selected == Some(e.id.as_str());
                 painter.rect_filled(nr, 5.0, if sel { Color32::from_rgb(25, 51, 84) } else { Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 24) });
-                painter.rect_stroke(nr, 5.0, Stroke::new(if sel { 1.7 } else { 1.0 }, if sel { C_CYAN } else { Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 170) }));
+                painter.rect_stroke(nr, 5.0, Stroke::new(if sel { 1.7 } else { 1.0_f32 }, if sel { C_CYAN } else { Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 170) }));
                 painter.circle_filled(Pos2::new(nr.left() + 8.0, nr.center().y), 2.2, color);
                 let max_chars = ((node_sz.x - 20.0) / (font_size * 0.60)).max(4.0) as usize;
                 painter.text(Pos2::new(nr.center().x + 4.0, nr.center().y), Align2::CENTER_CENTER, truncate_chars(&e.name, max_chars), FontId::proportional(font_size), C_TEXT);
@@ -1710,7 +1712,7 @@ impl StudioApp {
                                     for (i, line) in mapped.iter().enumerate() {
                                         let hi = active.as_deref().map(|a| mapped_region_matches(line.region, a)).unwrap_or(false);
                                         let (tag_txt, tag_col) = match line.tag { "IMPORT" => ("IMPORT", C_GREEN), "STATIC CLUE" => ("CLUE", C_AMBER), "EVIDENCE" => ("EVID", C_PURPLE), "LAYER" => ("LAYER", C_DIM), _ => ("MAPPED", C_MUTED) };
-                                        let frame = egui::Frame::none().fill(if hi { Color32::from_rgb(21, 47, 80) } else { Color32::TRANSPARENT }).stroke(if hi { Stroke::new(1.0, C_CYAN) } else { Stroke::NONE }).rounding(egui::Rounding::same(4.0)).inner_margin(egui::Margin::symmetric(6.0, 2.0));
+                                        let frame = egui::Frame::none().fill(if hi { Color32::from_rgb(21, 47, 80) } else { Color32::TRANSPARENT }).stroke(if hi { Stroke::new(1.0_f32, C_CYAN) } else { Stroke::NONE }).rounding(egui::Rounding::same(4.0)).inner_margin(egui::Margin::symmetric(6.0, 2.0));
                                         let resp = frame.show(ui, |ui| {
                                             ui.horizontal(|ui| {
                                                 ui.label(RichText::new(format!("{:>3}", i + 1)).monospace().color(if hi { C_CYAN } else { C_DIM }).size(10.4));
@@ -1754,7 +1756,7 @@ impl StudioApp {
                                     badge(ui, if exe_ok { "static-disasm.exe READY" } else { "ADAPTER MISSING" }, if exe_ok { C_GREEN } else { C_AMBER });
                                     badge(ui, "iced-x86", C_PURPLE);
                                     badge(ui, "entry window only", C_MUTED);
-                                    if exe_ok && !self.pipeline_active { if primary_button(ui, "Disassemble entry (read-only static)") { self.run_static_disasm(); } }
+                                    if exe_ok && !self.pipeline_active && primary_button(ui, "Disassemble entry (read-only static)") { self.run_static_disasm(); }
                                 });
                                 ui.label(RichText::new("Runs the bundled static adapter on host over bytes only; the target is never executed. Full function recovery is a later milestone.").color(C_DIM).size(10.8));
                                 ui.add_space(4.0);
@@ -1894,7 +1896,7 @@ impl StudioApp {
                                 ui.label(RichText::new("RENDER LAYERS · click to pin").color(C_MUTED).size(10.4).strong());
                                 for (code, name, region) in UI_LAYERS {
                                     let sel = self.wb_selected_region.as_deref() == Some(region);
-                                    let r = ui.add(egui::Button::new(RichText::new(format!("{:<3}  {}", code, name)).color(if sel { C_CYAN } else { C_MUTED }).size(10.8)).fill(if sel { Color32::from_rgb(18, 40, 68) } else { Color32::TRANSPARENT }).stroke(if sel { Stroke::new(1.0, C_CYAN) } else { Stroke::NONE }).min_size(Vec2::new(ui.available_width(), 22.0)));
+                                    let r = ui.add(egui::Button::new(RichText::new(format!("{:<3}  {}", code, name)).color(if sel { C_CYAN } else { C_MUTED }).size(10.8)).fill(if sel { Color32::from_rgb(18, 40, 68) } else { Color32::TRANSPARENT }).stroke(if sel { Stroke::new(1.0_f32, C_CYAN) } else { Stroke::NONE }).min_size(Vec2::new(ui.available_width(), 22.0)));
                                     if r.clicked() { self.wb_selected_region = Some(region.to_string()); self.wb_hover_region = Some(region.to_string()); self.wb_center_tab = WbCenterTab::Mapped; self.wb_scroll_to_region = true; }
                                 }
                             });
@@ -1942,13 +1944,13 @@ fn role_color(s: RoleStatus) -> Color32 {
 fn pipeline_stage(ui: &mut egui::Ui, num: usize, title: &str, desc: &str, status: RoleStatus, detail: &str, active: bool) {
     let col = role_color(status);
     let fill = if active { Color32::from_rgb(18, 33, 56) } else { Color32::from_rgb(13, 21, 36) };
-    egui::Frame::none().fill(fill).stroke(Stroke::new(if active { 1.4 } else { 1.0 }, if active { C_BLUE } else { Color32::from_rgb(28, 42, 64) })).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(10.0)).show(ui, |ui| {
+    egui::Frame::none().fill(fill).stroke(Stroke::new(if active { 1.4 } else { 1.0_f32 }, if active { C_BLUE } else { Color32::from_rgb(28, 42, 64) })).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(10.0)).show(ui, |ui| {
         ui.horizontal(|ui| {
             let (r, p) = ui.allocate_painter(Vec2::splat(28.0), egui::Sense::hover());
             p.circle_filled(r.rect.center(), 12.0, Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), 28));
-            p.circle_stroke(r.rect.center(), 12.0, Stroke::new(1.3, col));
+            p.circle_stroke(r.rect.center(), 12.0, Stroke::new(1.3_f32, col));
             if status == RoleStatus::Done { p.text(r.rect.center(), Align2::CENTER_CENTER, "✓", FontId::proportional(13.0), col); }
-            else { p.text(r.rect.center(), Align2::CENTER_CENTER, &num.to_string(), FontId::proportional(10.5), col); }
+            else { p.text(r.rect.center(), Align2::CENTER_CENTER, num.to_string(), FontId::proportional(10.5), col); }
             ui.vertical(|ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(title).color(C_TEXT).size(14.0).strong());
@@ -1997,7 +1999,7 @@ impl StudioApp {
                     ui.label(RichText::new("Highest degree — the load-bearing nodes").color(C_DIM).size(10.4));
                     ui.add_space(3.0);
                     let mut deg: Vec<(usize, &Entity)> = ir.entities.iter().map(|e| (ir.relations.iter().filter(|r| r.from == e.id || r.to == e.id).count(), e)).collect();
-                    deg.sort_by(|a, b| b.0.cmp(&a.0));
+                    deg.sort_by_key(|(d, _)| std::cmp::Reverse(*d));
                     egui::ScrollArea::vertical().id_salt("hot_entities").max_height(420.0).show(ui, |ui| {
                         for (d, e) in deg.into_iter().filter(|(d, _)| *d > 0).take(16) {
                             let sel = self.selected_entity.as_deref() == Some(e.id.as_str());
@@ -2109,13 +2111,13 @@ impl StudioApp {
                 ("2", "Plan", if planner_done { RoleStatus::Done } else if self.pipeline_active { RoleStatus::Running } else { RoleStatus::Pending }),
                 ("3", "Act / Tools", if has_ir { RoleStatus::Done } else { RoleStatus::Pending }),
                 ("4", "Validate", if has_ir { RoleStatus::Done } else { RoleStatus::Pending }),
-                ("5", "Independent Review", if reviewer_done { RoleStatus::Done } else if self.pipeline_active { RoleStatus::Pending } else { RoleStatus::Pending }),
+                ("5", "Independent Review", if reviewer_done { RoleStatus::Done } else { RoleStatus::Pending }),
                 ("6", "Report", if has_ir { RoleStatus::Done } else { RoleStatus::Pending }),
             ];
             ui.horizontal_wrapped(|ui| {
                 for (i, (num, name, st)) in states.iter().enumerate() {
                     let col = role_color(*st);
-                    egui::Frame::none().fill(Color32::from_rgb(12, 21, 37)).stroke(Stroke::new(1.0, if *st == RoleStatus::Running { C_BLUE } else { Color32::from_rgb(28, 42, 64) })).rounding(egui::Rounding::same(6.0)).inner_margin(egui::Margin::symmetric(10.0, 5.0)).show(ui, |ui| {
+                    egui::Frame::none().fill(Color32::from_rgb(12, 21, 37)).stroke(Stroke::new(1.0_f32, if *st == RoleStatus::Running { C_BLUE } else { Color32::from_rgb(28, 42, 64) })).rounding(egui::Rounding::same(6.0)).inner_margin(egui::Margin::symmetric(10.0, 5.0)).show(ui, |ui| {
                         ui.horizontal(|ui| { ui.label(RichText::new(*num).color(col).size(11.1).strong()); ui.label(RichText::new(*name).color(if *st == RoleStatus::Pending { C_MUTED } else { C_TEXT }).size(11.7).strong()); });
                     });
                     if i + 1 < states.len() { ui.label(RichText::new("→").color(C_DIM).size(12.9)); }
@@ -2166,14 +2168,14 @@ impl StudioApp {
                             let st = if executed { r.status } else { RoleStatus::Pending };
                             let col = role_color(st);
                             let selected = self.pipeline_selected_role.as_deref() == Some(r.id.as_str());
-                            let frame = egui::Frame::none().fill(if selected { Color32::from_rgb(19, 34, 58) } else { Color32::from_rgb(13, 21, 36) }).stroke(Stroke::new(if selected { 1.3 } else { 1.0 }, if selected { C_BLUE } else { Color32::from_rgb(28, 42, 64) })).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::same(9.0));
+                            let frame = egui::Frame::none().fill(if selected { Color32::from_rgb(19, 34, 58) } else { Color32::from_rgb(13, 21, 36) }).stroke(Stroke::new(if selected { 1.3 } else { 1.0_f32 }, if selected { C_BLUE } else { Color32::from_rgb(28, 42, 64) })).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::same(9.0));
                             let desc = if executed { if !r.detail.is_empty() { r.detail.clone() } else if st == RoleStatus::Running { "running local inference…".into() } else { truncate_chars(&self.roles[idx].system_prompt, 120) } } else { format!("prompt only · schema {}", r.schema) };
                             let resp = frame.show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     let (pr, p) = ui.allocate_painter(Vec2::splat(26.0), egui::Sense::hover());
                                     let initials: String = r.title.split_whitespace().take(2).map(|w| w.chars().next().unwrap_or('R')).collect();
                                     p.circle_filled(pr.rect.center(), 12.0, Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), 26));
-                                    p.circle_stroke(pr.rect.center(), 12.0, Stroke::new(1.1, Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), 140)));
+                                    p.circle_stroke(pr.rect.center(), 12.0, Stroke::new(1.1_f32, Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), 140)));
                                     p.text(pr.rect.center(), Align2::CENTER_CENTER, initials, FontId::proportional(9.0), col);
                                     ui.label(RichText::new(&r.title).color(C_TEXT).size(13.5).strong());
                                     ui.label(RichText::new(&r.id).color(C_DIM).size(10.4).monospace());
@@ -2270,7 +2272,7 @@ impl StudioApp {
 }
 
 fn stage_card(ui: &mut egui::Ui, num: &str, title: &str, sub: &str, color: Color32, status: &str) {
-    egui::Frame::none().fill(C_CARD).stroke(Stroke::new(1.0, C_BORDER)).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(10.0)).show(ui, |ui| {
+    egui::Frame::none().fill(C_CARD).stroke(Stroke::new(1.0_f32, C_BORDER)).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(10.0)).show(ui, |ui| {
         ui.set_min_width(142.0);
         ui.horizontal(|ui| { badge(ui, num, color); ui.label(RichText::new(status).color(if status == "READY" { C_GREEN } else { C_AMBER }).size(10.0).strong()); });
         ui.add_space(2.0);
@@ -2281,7 +2283,7 @@ fn stage_card(ui: &mut egui::Ui, num: &str, title: &str, sub: &str, color: Color
 
 fn paint_er_box(painter: &egui::Painter, rect: Rect, title: &str, header: Color32, rows: &[(String, String)]) {
     painter.rect_filled(rect, 5.0, Color32::from_rgb(11, 19, 32));
-    painter.rect_stroke(rect, 5.0, Stroke::new(1.0, Color32::from_rgb(36, 54, 82)));
+    painter.rect_stroke(rect, 5.0, Stroke::new(1.0_f32, Color32::from_rgb(36, 54, 82)));
     let header_rect = Rect::from_min_size(rect.min, Vec2::new(rect.width(), 24.0));
     painter.rect_filled(header_rect, 5.0, Color32::from_rgba_unmultiplied(header.r(), header.g(), header.b(), 210));
     painter.text(Pos2::new(rect.left() + 8.0, header_rect.center().y), Align2::LEFT_CENTER, title, FontId::proportional(12.0), Color32::WHITE);
@@ -2340,12 +2342,12 @@ impl StudioApp {
                     let (resp, painter) = ui.allocate_painter(Vec2::new(ui.available_width().max(400.0), 292.0), egui::Sense::hover());
                     let r = resp.rect;
                     painter.rect_filled(r, 6.0, Color32::from_rgb(7, 13, 24));
-                    painter.rect_stroke(r, 6.0, Stroke::new(1.0, Color32::from_rgb(24, 38, 62)));
+                    painter.rect_stroke(r, 6.0, Stroke::new(1.0_f32, Color32::from_rgb(24, 38, 62)));
                     // draw empty frame illustration
                     let fr = Rect::from_center_size(r.center() + Vec2::new(0.0, -12.0), Vec2::new(270.0, 150.0));
                     painter.rect_filled(fr, 8.0, Color32::from_rgb(10, 18, 31));
-                    painter.rect_stroke(fr, 8.0, Stroke::new(1.2, Color32::from_rgb(39, 63, 98)));
-                    for i in 0..7 { let y = fr.top() + 18.0 + i as f32 * 17.0; painter.line_segment([Pos2::new(fr.left() + 18.0, y), Pos2::new(fr.right() - 18.0 - (i % 3) as f32 * 30.0, y)], Stroke::new(2.0, Color32::from_rgb(24, 39, 63))); }
+                    painter.rect_stroke(fr, 8.0, Stroke::new(1.2_f32, Color32::from_rgb(39, 63, 98)));
+                    for i in 0..7 { let y = fr.top() + 18.0 + i as f32 * 17.0; painter.line_segment([Pos2::new(fr.left() + 18.0, y), Pos2::new(fr.right() - 18.0 - (i % 3) as f32 * 30.0, y)], Stroke::new(2.0_f32, Color32::from_rgb(24, 39, 63))); }
                     painter.text(r.center() + Vec2::new(0.0, 84.0), Align2::CENTER_CENTER, "NO RENDER FRAME CAPTURED", FontId::proportional(12.5), C_MUTED);
                     painter.text(r.center() + Vec2::new(0.0, 103.0), Align2::CENTER_CENTER, "QEMU guest + render-capture adapter are required; the broker fails closed", FontId::proportional(9.3), C_DIM);
                     painter.text(Pos2::new(r.left() + 12.0, r.top() + 13.0), Align2::LEFT_CENTER, "RenderFrame IR · empty", FontId::monospace(9.0), C_DIM);
@@ -2452,7 +2454,7 @@ impl StudioApp {
                 let (resp, painter) = ui.allocate_painter(Vec2::new(center_w.max(360.0), 598.0), egui::Sense::hover());
                 let r = resp.rect;
                 painter.rect_filled(r, 6.0, Color32::from_rgb(7, 13, 24));
-                painter.rect_stroke(r, 6.0, Stroke::new(1.0, Color32::from_rgb(24, 38, 62)));
+                painter.rect_stroke(r, 6.0, Stroke::new(1.0_f32, Color32::from_rgb(24, 38, 62)));
                 let bx = |fx: f32, fy: f32, fw: f32, fh: f32| Rect::from_min_size(Pos2::new(r.left() + fx * r.width(), r.top() + fy * r.height()), Vec2::new(fw * r.width(), fh * r.height()));
                 let b_sample = bx(0.035, 0.07, 0.27, 0.21);
                 let b_claims = bx(0.37, 0.045, 0.30, 0.30);
@@ -2462,7 +2464,7 @@ impl StudioApp {
                 // connectors first
                 for ((a, b), label) in [((b_sample.right_center(), b_claims.left_center()), "derives"), ((b_sample.right_bottom(), b_evidence.left_top()), "hashed"), ((b_evidence.right_center(), b_entities.left_center()), "supports"), ((Pos2::new(b_claims.center().x, b_claims.bottom()), b_unknowns.left_top()), "gaps"), ((b_claims.right_bottom(), b_evidence.right_top()), "cites")] {
                     let _ = label;
-                    painter.line_segment([a, b], Stroke::new(1.2, Color32::from_rgba_unmultiplied(90, 140, 200, 110)));
+                    painter.line_segment([a, b], Stroke::new(1.2_f32, Color32::from_rgba_unmultiplied(90, 140, 200, 110)));
                 }
                 let sample_rows = vec![
                     ("target".to_string(), truncate_chars(Path::new(&ir.sample.target).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default().as_str(), 20)),
@@ -2529,7 +2531,7 @@ impl StudioApp {
 const C_PINK_FALLBACK: Color32 = Color32::from_rgb(244, 114, 182);
 
 fn arch_box(ui: &mut egui::Ui, title: &str, sub: &str, color: Color32, min_w: f32) {
-    egui::Frame::none().fill(Color32::from_rgb(13, 22, 38)).stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 150))).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::symmetric(10.0, 7.0)).show(ui, |ui| {
+    egui::Frame::none().fill(Color32::from_rgb(13, 22, 38)).stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 150))).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::symmetric(10.0, 7.0)).show(ui, |ui| {
         ui.set_min_width(min_w);
         ui.label(RichText::new(title).color(C_TEXT).size(12.3).strong());
         if !sub.is_empty() { ui.label(RichText::new(sub).color(C_MUTED).size(10.4)); }
@@ -2564,7 +2566,7 @@ impl StudioApp {
                     let built = exe.is_some();
                     let color = if built { C_GREEN } else { C_AMBER };
                     ui.allocate_ui_with_layout(Vec2::new(box_w, 124.0), egui::Layout::top_down(egui::Align::Min), |ui| {
-                        egui::Frame::none().fill(Color32::from_rgb(12, 20, 35)).stroke(Stroke::new(1.0, Color32::from_rgb(30, 46, 72))).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::same(9.0)).show(ui, |ui| {
+                        egui::Frame::none().fill(Color32::from_rgb(12, 20, 35)).stroke(Stroke::new(1.0_f32, Color32::from_rgb(30, 46, 72))).rounding(egui::Rounding::same(7.0)).inner_margin(egui::Margin::same(9.0)).show(ui, |ui| {
                             ui.set_min_width(box_w - 20.0); ui.set_max_width(box_w - 20.0);
                             ui.horizontal(|ui| { dot(ui, color); ui.label(RichText::new(truncate_chars(&p.name, 19)).color(C_TEXT).size(11.5).strong()); });
                             ui.label(RichText::new(truncate_chars(&p.tool_pack_id, 24)).color(C_DIM).size(9.4).monospace());
@@ -2608,7 +2610,7 @@ impl StudioApp {
         card_frame().show(ui, |ui| {
             ui.label(RichText::new("Commercial adapters — user-supplied only").color(C_TEXT).size(13.4).strong());
             ui.label(RichText::new("IDA · Binary Ninja · BinDiff are NOT bundled, cracked, patched or hidden. examples/tool-pack.ida-user-supplied.json and tool-pack.binaryninja-user-supplied.json are manifests only; offline import requires signature verification + legal-license attestation + user-installed executable path.").color(C_MUTED).size(11.1));
-            ui.label(RichText::new("Built-in adapters in this build: static-disasm.exe (iced-x86, PE/ELF entry window) and diff-verify.exe (PE structure / Analysis IR diff). dynamic-frida, gui-uia and render-capture remain blocked on the isolated Windows guest.").color(C_DIM).size(10.8));
+            ui.label(RichText::new("Built-in adapters: static-disasm.exe, diff-verify.exe and the verified Frida API-hook loop (firewall pre-authorized in the guest image, per-run token auth, 10/10 automated acceptance runs). gui-uia and render-capture remain partial (EnumWindows inventory / DWM GDI capture only).").color(C_DIM).size(10.8));
         });
     }
 
@@ -2635,12 +2637,12 @@ impl StudioApp {
             ui.vertical_centered(|ui| { ui.label(RichText::new("↓  structured ActionEnvelope only · no shell strings · schema validated").color(C_DIM).size(10.6)); });
             ui.horizontal_wrapped(|ui| {
                 arch_box(ui, "STATIC TOOLS", "static-disasm · diff-verify · parser", C_GREEN, 150.0);
-                arch_box(ui, "DYNAMIC INSTRUMENTATION", "Frida bridge · pending guest", C_BLUE, 170.0);
+                arch_box(ui, "DYNAMIC INSTRUMENTATION", "Frida bridge · verified (10/10)", C_BLUE, 170.0);
                 arch_box(ui, "GUI AUTOMATION", "UIA tree / input · pending guest", C_TEAL, 170.0);
                 arch_box(ui, "RENDER CAPTURE", "WARP · D3D11/D2D hooks · pending", C_PURPLE, 180.0);
             });
             ui.vertical_centered(|ui| { ui.label(RichText::new("↓").color(C_DIM).size(13.4)); });
-            egui::Frame::none().fill(Color32::from_rgb(13, 24, 41)).stroke(Stroke::new(1.2, Color32::from_rgb(44, 82, 128))).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(11.0)).show(ui, |ui| {
+            egui::Frame::none().fill(Color32::from_rgb(13, 24, 41)).stroke(Stroke::new(1.2_f32, Color32::from_rgb(44, 82, 128))).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(11.0)).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("ISOLATION LAYER · ONE PER ACTION").color(C_TEXT).size(12.9).strong());
                     badge(ui, if self.vm_probe.qemu_available { "QEMU 11.2.0 BUNDLED" } else { "QEMU MISSING" }, if self.vm_probe.qemu_available { C_GREEN } else { C_RED });
@@ -2836,7 +2838,7 @@ SECURITY & COMPLIANCE
             });
             ui.add_space(10.0);
             ui.allocate_ui_with_layout(Vec2::new(right_w, 620.0), egui::Layout::top_down(egui::Align::Min), |ui| {
-                egui::Frame::none().fill(Color32::from_rgb(8, 14, 25)).stroke(Stroke::new(1.0, Color32::from_rgb(28, 43, 66))).rounding(egui::Rounding::same(9.0)).inner_margin(egui::Margin::same(12.0)).show(ui, |ui| {
+                egui::Frame::none().fill(Color32::from_rgb(8, 14, 25)).stroke(Stroke::new(1.0_f32, Color32::from_rgb(28, 43, 66))).rounding(egui::Rounding::same(9.0)).inner_margin(egui::Margin::same(12.0)).show(ui, |ui| {
                     ui.set_min_width(right_w - 24.0);
                     ui.horizontal(|ui| {
                         for (label, tab) in [("Report", DocsTab::Report), ("IR JSON", DocsTab::IrJson), ("Build Info", DocsTab::BuildInfo)] {

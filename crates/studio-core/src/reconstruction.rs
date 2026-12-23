@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use crate::analysis::build_report;
 use crate::broker::probe_qemu;
 use crate::ir::{AnalysisIR, ClaimState, Evidence, TrustDomain};

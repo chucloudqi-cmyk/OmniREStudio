@@ -53,8 +53,7 @@ pub fn find_qemu_binary() -> Option<PathBuf> {
     candidates.push(PathBuf::from("dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
     candidates.push(PathBuf::from("runtime/qemu/qemu-system-x86_64.exe"));
     candidates.push(PathBuf::from("../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
-    for c in candidates { if c.is_file() { return Some(c); } }
-    None
+    candidates.into_iter().find(|c| c.is_file())
 }
 
 pub fn find_linux_guest_assets() -> Result<(PathBuf, PathBuf), String> {
@@ -381,7 +380,7 @@ pub fn run_linux_guest_selftest(data_dir: &Path, accel: &str) -> Result<GuestSel
     let boot_tail = session.boot_log.iter().rev().take(12).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>();
     session.shutdown();
     let any_failed = steps.iter().any(|s| s.status != "passed");
-    let fail_why = steps.iter().find(|x| x.status != "passed").map(|x| format!("{}: {}", x.id, x.detail)).unwrap_or_default();
+    let _fail_why = steps.iter().find(|x| x.status != "passed").map(|x| format!("{}: {}", x.id, x.detail)).unwrap_or_default();
     let report = GuestSelfTestReport {
         overall: if any_failed { "failed".into() } else { "passed".into() },
         backend: "qemu".into(), accelerator: accel.into(),
@@ -394,6 +393,7 @@ pub fn run_linux_guest_selftest(data_dir: &Path, accel: &str) -> Result<GuestSel
 impl GuestSession {
     /// Boot a full guest disk image (e.g. Windows 10 qcow2) with the serial guest agent.
     /// Network is disabled (-nic none). Uses WHPX when available, otherwise the caller may pass "tcg".
+    #[allow(clippy::too_many_arguments)]
     fn start_image_inner(image: &Path, snapshot_disk: Option<&Path>, extra_disk: Option<&Path>, frida_hostfwd: Option<u16>, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
         let qemu = find_qemu_binary().ok_or_else(|| "qemu-system-x86_64 not found".to_string())?;
         if let Some(parent) = qemu_log.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
@@ -480,12 +480,6 @@ impl GuestSession {
         Ok(())
     }
 
-    pub(crate) fn qmp_tap_enter(&mut self) { let _ = self.qmp.send_qcodes(&["ret"], 90); }
-
-    pub(crate) fn qmp_alt_tab(&mut self) { let _ = self.qmp.send_qcodes(&["alt", "tab"], 80); }
-
-    pub(crate) fn qmp_shift_tab(&mut self) { let _ = self.qmp.send_qcodes(&["shift", "tab"], 90); }
-
     pub fn start_image_with_disk_frida(image: &Path, extra_disk: &Path, host_port: u16, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
         Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), qemu_log, accel, memory_mb, boot_timeout)
     }
@@ -539,6 +533,7 @@ pub fn run_guest_capability(image: &Path, accel: &str, memory_mb: u64, work_dir:
     let guest_os = sys.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
     let guest_arch = sys.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
     let cap = capability.to_lowercase();
+    #[allow(clippy::type_complexity)]
     let exec: Result<(String, String, String, serde_json::Value, Option<GuestArtifact>, Vec<String>, Vec<String>), String> = (|| {
         if cap.contains("render") || cap.contains("capture") || cap.contains("screen") {
             let hwnd = args.get("hwnd").cloned().unwrap_or(serde_json::json!(0));
@@ -624,6 +619,7 @@ fn qcodes_for_char(ch: char) -> Option<Vec<&'static str>> {
 
 /// Minimal dynamic collection loop: boot Windows guest, launch a minimal sample via QMP keyboard (Win+R),
 /// observe the new process + window through the guest agent, and capture a real guest GDI artifact.
+#[allow(clippy::too_many_arguments)]
 pub fn run_minimal_sample_loop(
     image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration,
     launch_commands: &[String], target_stem: &str, sample_info: Option<(&str, &str)>, sample_disk: Option<&Path>,
@@ -649,7 +645,7 @@ pub fn run_minimal_sample_loop(
         Err(e) => { sample_log(&log_path, &mut events, format!("start_image failed: {}", e)); return Err(e); }
     };
     sample_log(&log_path, &mut events, "guest agent ready");
-    let _ = session.ping().map_err(|e| format!("ping: {}", e))?;
+    session.ping().map_err(|e| format!("ping: {}", e))?;
     let sys = session.request("sysinfo", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
     let guest_os = sys.get("os").and_then(|x| x.as_str()).unwrap_or("").to_string();
     let guest_arch = sys.get("arch").and_then(|x| x.as_str()).unwrap_or("").to_string();
@@ -699,8 +695,8 @@ pub fn run_minimal_sample_loop(
     let launched_name = launched.as_ref().and_then(|p| p.get("name").and_then(|v| v.as_str())).unwrap_or("").to_string();
     sample_log(&log_path, &mut events, format!("new_processes={} launched_pid={:?} launched_name={}", new_processes.len(), launched_pid, launched_name));
     // Poll for sample windows (Dock shell may take a moment after process start)
-    let mut all_windows: Vec<serde_json::Value> = Vec::new();
-    let mut sample_windows: Vec<serde_json::Value> = Vec::new();
+    let mut all_windows: Vec<serde_json::Value>;
+    let mut sample_windows: Vec<serde_json::Value>;
     let tw = Instant::now();
     loop {
         let wl = session.request("window_list", serde_json::json!({})).unwrap_or(serde_json::Value::Null);

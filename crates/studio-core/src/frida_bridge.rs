@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use crate::guest_runner::GuestSession;
 use crate::sample_disk::create_sample_fat_disk_with_extras;
 use crate::util::{now_iso, sha256_hex};
@@ -56,6 +56,7 @@ fn fw_log(path: &Path, events: &mut Vec<String>, msg: impl Into<String>) {
 
 /// Boot an isolated Windows guest, launch a bundled frida-server inside it over a restricted hostfwd channel,
 /// spawn the target under Frida, and capture real Win32 API calls with arguments.
+#[allow(clippy::too_many_arguments)]
 pub fn run_guest_frida_loop(
     image: &Path, accel: &str, memory_mb: u64, work_dir: &Path, boot_timeout: Duration,
     sample_path: &Path, payload_dir: &Path, frida_dir: &Path, duration_secs: u64,
@@ -79,19 +80,23 @@ pub fn run_guest_frida_loop(
     let sample_sha = sha256_hex(&fs::read(sample_path).map_err(|e| format!("read sample: {}", e))?);
     let sample_low = sample_file.to_lowercase();
     fw_log(&log_path, &mut events, format!("frida loop start: sample={} sha256={} payload={} frida_dir={}", sample_file, sample_sha, payload_dir.display(), frida_dir.display()));
+    // Per-run authentication token; the guest image has the firewall rule pre-authorized at build time.
+    let session_token = {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let digest = sha256_hex(format!("frida-{}-{}-{}", sample_sha, nanos, std::process::id()).as_bytes());
+        digest.chars().take(24).collect::<String>()
+    };
     // Build disposable FAT32 scratch disk with payload + frida-server + launch script.
-    let cmd_text = "@echo off\r\nstart \"\" \"D:\\frida-server.exe\" -l 0.0.0.0:27042\r\nexit /b 0\r\n".to_string();
-    let fw_cmd = "@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\\FW.PS1'\"\r\nexit /b 0\r\n".to_string();
-    let fw_ps = "New-NetFirewallRule -DisplayName 'OmniFrida' -Direction Inbound -Program 'D:\\frida-server.exe' -Action Allow -Profile Any -Protocol TCP -LocalPort 27042 | Out-Null\r\nStart-Sleep -Seconds 2\r\n".to_string();
-    let (disk_size, files, _) = create_sample_fat_disk_with_extras(payload_dir, &[(server.clone(), "frida-server.exe".into())], &[("FRIDA.CMD", cmd_text), ("FW.CMD", fw_cmd), ("FW.PS1", fw_ps)], &disk_path)?;
-    fw_log(&log_path, &mut events, format!("scratch FAT32 disk {} MB, {} files (payload + frida-server + FRIDA.CMD)", disk_size / 1048576, files));
+    let cmd_text = format!("@echo off\r\nstart \"\" \"D:\\frida-server.exe\" -l 0.0.0.0:27042 --token={}\r\nexit /b 0\r\n", session_token);
+    let (_disk_size, _files, _) = create_sample_fat_disk_with_extras(payload_dir, &[(server.clone(), "frida-server.exe".into())], &[("FRIDA.CMD", cmd_text)], &disk_path)?;
+    fw_log(&log_path, &mut events, format!("frida-server launch uses a per-run --token ({} hex chars, value not logged)", session_token.len()));
     let host_port = pick_port()?;
     let mut session = match GuestSession::start_image_with_disk_frida(image, &disk_path, host_port, &qemu_log, accel, memory_mb, boot_timeout) {
         Ok(s) => s,
         Err(e) => { let _ = fs::remove_file(&disk_path); fw_log(&log_path, &mut events, format!("start_image failed: {}", e)); return Err(e); }
     };
     fw_log(&log_path, &mut events, format!("guest agent ready · hostfwd 127.0.0.1:{} -> guest 27042", host_port));
-    let _ = session.ping().map_err(|e| format!("ping: {}", e))?;
+    session.ping().map_err(|e| format!("ping: {}", e))?;
     let sys = session.request("sysinfo", serde_json::json!({})).unwrap_or(serde_json::Value::Null);
     let guest_os = sys.get("os").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let guest_arch = sys.get("arch").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -99,14 +104,7 @@ pub fn run_guest_frida_loop(
     let base_count = base.get("processes").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
     fw_log(&log_path, &mut events, format!("baseline guest processes={}", base_count));
     std::thread::sleep(Duration::from_millis(1500));
-    // Pre-authorize frida-server in Windows Firewall via an elevated helper (UAC accepted with Shift+Tab + Enter; default focus is No).
-    session.qmp_type_command("d:\\fw.cmd")?;
-    fw_log(&log_path, &mut events, "typed elevated firewall-rule command: d:\\fw.cmd");
-    std::thread::sleep(Duration::from_millis(2500));
-    session.qmp_shift_tab(); std::thread::sleep(Duration::from_millis(280)); session.qmp_tap_enter();
-    std::thread::sleep(Duration::from_millis(1200));
-    session.qmp_shift_tab(); std::thread::sleep(Duration::from_millis(250)); session.qmp_tap_enter();
-    std::thread::sleep(Duration::from_millis(2400));
+    // Firewall rule is baked into the local guest image by scripts/guest/preconfigure-frida-firewall.ps1; no UAC automation.
     session.qmp_type_command("d:\\frida.cmd")?;
     fw_log(&log_path, &mut events, "typed Run dialog command: d:\\frida.cmd");
     std::thread::sleep(Duration::from_millis(2600));
@@ -125,9 +123,9 @@ pub fn run_guest_frida_loop(
     let client_out_path = work_dir.join("frida-client.out"); let client_err_path = work_dir.join("frida-client.err");
     let out_file = fs::File::create(&client_out_path).map_err(|e| e.to_string())?; let err_file = fs::File::create(&client_err_path).map_err(|e| e.to_string())?;
     let mut child = Command::new(&python).arg(&probe_py).arg("--host").arg("127.0.0.1").arg("--port").arg(host_port.to_string())
-        .arg("--target").arg(&target_arg).arg("--cwd").arg("D:\\").arg("--duration").arg(duration_secs.to_string()).arg("--out").arg(&client_report_path)
+        .arg("--target").arg(&target_arg).arg("--cwd").arg("D:\\").arg("--token").arg(&session_token).arg("--duration").arg(duration_secs.to_string()).arg("--out").arg(&client_report_path)
         .stdout(Stdio::from(out_file)).stderr(Stdio::from(err_file)).spawn().map_err(|e| format!("spawn bundled frida client: {}", e))?;
-    let ct0 = Instant::now(); let mut exit_code = -1i32; let mut next_tap = Instant::now() + Duration::from_millis(700);
+    let ct0 = Instant::now(); let mut exit_code = -1i32; let next_tap = Instant::now() + Duration::from_millis(700);
     loop {
         match child.try_wait() { Ok(Some(st)) => { exit_code = st.code().unwrap_or(-1); break; } Ok(None) => {}, Err(_) => break }
         if ct0.elapsed() > Duration::from_secs(55) { let _ = child.kill(); let _ = child.wait(); exit_code = -9; break; }
@@ -173,14 +171,14 @@ pub fn run_guest_frida_loop(
     let report = FridaHookReport {
         schema_version: 1, status: status.into(), sample_file, sample_sha256: sample_sha, payload_dir: payload_dir.to_string_lossy().to_string(),
         guest_os, guest_arch, accelerator: accel.into(), host_port, frida_client_version,
-        frida_server: "bundled frida-server.exe (17.32.1)".into(), launched_pid, total_hook_calls: api_counts.values().sum(),
+        frida_server: "bundled frida-server.exe (17.32.1, per-run token auth)".into(), launched_pid, total_hook_calls: api_counts.values().sum(),
         distinct_apis, api_counts, hook_calls: calls, confirmed_claims, client_report_path: client_report_path.to_string_lossy().to_string(),
         report_path: report_path.to_string_lossy().to_string(), log_path: log_path.to_string_lossy().to_string(), events,
         limitations: vec![
             "Frida hooks cover a fixed Windows API allowlist (kernel32/advapi32/user32/shell32/steam_api64); not every API or internal function is intercepted.".into(),
             "Confirmed claims link runtime-observed API categories with arguments to static Detected categories; they do not prove intent or every static import clue.".into(),
             "Guest transport uses QEMU user-mode SLIRP with restrict=on and a single loopback hostfwd to guest frida-server TCP 27042; normal guest modes remain -nic none.".into(),
-            "Frida server/client traffic is local-only and unauthenticated inside the disposable snapshot; no host network/internet is exposed to the guest.".into(),
+            "Frida server requires a per-run --token; the client talks only over loopback hostfwd into the disposable snapshot with SLIRP restrict=on; normal guest modes remain -nic none.".into(),
         ],
         finished_at: now_iso(),
     };

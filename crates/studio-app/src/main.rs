@@ -101,8 +101,8 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
         "platform": std::env::consts::OS, "arch": std::env::consts::ARCH,
         "dataDir": data_dir.to_string_lossy(),
         "offline": true, "networkPolicy": "none",
-        "assistant": { "localModelOnly": true, "defaultNetwork": false, "noExternalApi": true, "noModelLogin": true, "noTelemetry": true, "boundaryFallback": load_baidu_policy(&data_dir), "workstationGuideChars": WORKSTATION_GUIDE.len() },
-        "modelDeployment": { "configured": load_deployment(&data_dir).is_some(), "modelsDir": find_models_dir().map(|p| p.to_string_lossy().to_string()), "retainModels": "1..2", "hostProfilePersisted": false },
+        "assistant": { "localModelOnly": true, "defaultNetwork": false, "noExternalApi": true, "noModelLogin": true, "noTelemetry": true, "boundaryFallback": load_baidu_policy(data_dir), "workstationGuideChars": WORKSTATION_GUIDE.len() },
+        "modelDeployment": { "configured": load_deployment(data_dir).is_some(), "modelsDir": find_models_dir().map(|p| p.to_string_lossy().to_string()), "retainModels": "1..2", "hostProfilePersisted": false },
         "selfRepair": { "scope": "workstation-data-dir-only", "modelAdvisoryOnly": true, "command": "--self-repair [--apply]" },
         "guestRuntime": { "runnerImplemented": true, "linuxGuestVerifiedScope": "QEMU TCG + Linux initramfs + omni-guest-agent + QMP snapshot rollback (--guest-selftest)", "linuxGuestAssets": find_linux_guest_assets().is_ok(), "qemuBinary": find_qemu_binary().map(|p| p.to_string_lossy().to_string()), "whpxAcceleration": probe.whpx_acceleration, "windowsImageReady": find_windows_guest_image().is_some(), "windowsImagePath": find_windows_guest_image().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "not found; build or set OMNI_QEMU_IMAGE".into()), "windowsCapabilityOps": ["proc_list", "module_list", "window_list", "screen_capture"] }, "telemetry": "none",
         "executionLevel": "L0 static default; L2 guest auto-allow when backend ready",
@@ -131,7 +131,7 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
             "diffVerifyAdapter": catalog.packs.iter().any(|p| p.tool_pack_id == "org.omnire.diff-verify" && find_plugin_executable(p, &[]).is_some()),
             "localModelEightRolePipeline": true,
             "qemuGuestRunner": true, "qemuGuestRunnerScope": "linux-tcg-verified + windows-whpx image boot verified via --guest-image-probe (agent, proc/module/window inventory, GDI screenshot)", "guestAgent": true, "guestSnapshotRollback": true, "linuxTcgGuestVerified": true, "windowsGuestImage": find_windows_guest_image().is_some(), "windowsGuestImageBootVerified": true, "windowsGuestCapabilityOps": true,
-            "fridaAdapter": "partial: bundled frida-server 17.32.1 + host Frida client; manual diagnostic captured 796 API calls with args (SteamAPI_Init=0x0 etc); automated --guest-frida loop still pending reliable guest firewall/UAC acceptance", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": false, "fridaPartialNativeProbe": true, "guiUiaAdapter": "partial: Win32 EnumWindows window inventory (no full UIA action tree)", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
+            "fridaAdapter": "verified (v2.0-alpha): firewall rules pre-authorized in guest image; fixed D:\\frida.cmd launch with per-run --token; 10/10 fresh-snapshot automated runs confirmed (798-825 API calls, 9 APIs, 5 confirmed categories)", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": true, "fridaAcceptance": {"confirmed": 10, "total": 10}, "fridaPartialNativeProbe": true, "guiUiaAdapter": "partial: Win32 EnumWindows window inventory (no full UIA action tree)", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
             "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static 8-stage dossier; dynamic/render stages blocked", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
             "referenceUiAligned": "partial: 9 native views mapped to the 10 reference images"
         }
@@ -243,7 +243,7 @@ fn main() {
         }
         return;
     }
-    if let Some(i) = args.iter().position(|a| a == "--deploy-models") {
+    if let Some(_i) = args.iter().position(|a| a == "--deploy-models") {
         let models_dir = arg_value(&args, "--models-dir").map(PathBuf::from).or_else(find_models_dir).ok_or_else(|| "models directory not found (set OMNI_MODELS_DIR)".to_string());
         let models_dir = match models_dir { Ok(d) => d, Err(e) => { eprintln!("{}", e); std::process::exit(2); } };
         let cands = scan_model_candidates(&models_dir);
@@ -378,8 +378,8 @@ fn main() {
         let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
         let work = data_dir.join("guest-sample-loop");
         let _ = fs::create_dir_all(&work);
-        let mut launch_commands: Vec<String> = Vec::new();
-        let mut target_stem = String::new();
+        let launch_commands: Vec<String>;
+        let target_stem: String;
         let mut sample_info: Option<(String, String)> = None;
         let mut sample_disk: Option<PathBuf> = None;
         if let Some(sample_arg) = arg_value(&args, "--sample") {

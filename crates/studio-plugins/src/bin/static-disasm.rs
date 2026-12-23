@@ -82,18 +82,6 @@ fn locate(bytes: &[u8]) -> Result<DisResult, String> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn arg_parsing() {
-        let a = vec!["--sample".to_string(), "x.exe".into(), "--out".into(), "o".into()];
-        assert_eq!(arg_value(&a, "--sample").as_deref(), Some("x.exe"));
-        assert_eq!(arg_value(&a, "--out").as_deref(), Some("o"));
-    }
-}
-
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") { println!("static-disasm {}", VERSION); return; }
@@ -154,4 +142,16 @@ fn main() {
     let out_path = dir.join("disassembly.json");
     if let Err(e) = fs::write(&out_path, serde_json::to_vec_pretty(&out).unwrap_or_default()) { eprintln!("write output failed: {}", e); std::process::exit(1); }
     println!("static-disasm: {} instructions -> {}", instructions.len(), out_path.display());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arg_parsing() {
+        let a = vec!["--sample".to_string(), "x.exe".into(), "--out".into(), "o".into()];
+        assert_eq!(arg_value(&a, "--sample").as_deref(), Some("x.exe"));
+        assert_eq!(arg_value(&a, "--out").as_deref(), Some("o"));
+    }
 }

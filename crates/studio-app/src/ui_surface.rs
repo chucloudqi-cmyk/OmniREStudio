@@ -44,7 +44,7 @@ pub fn has_ui_surface_profile(ir: &AnalysisIR) -> bool {
 
 pub fn is_dock_sample(ir: &AnalysisIR) -> bool {
     let s = ir.sample.target.to_lowercase();
-    s.contains("private_sample") || s.contains("demoapp")
+    s.contains("private_sample") || s.contains("demoapp") || s.contains("dockfinder")
 }
 
 pub struct MappedLine { pub region: &'static str, pub tag: &'static str, pub text: String }
@@ -164,7 +164,7 @@ fn rgba(c: Color32, a: u8) -> Color32 { Color32::from_rgba_unmultiplied(c.r(), c
 fn lerp_u8(a: u8, b: u8, t: f32) -> u8 { (a as f32 + (b as f32 - a as f32) * t).round().clamp(0.0, 255.0) as u8 }
 fn lerp_col(a: Color32, b: Color32, t: f32) -> Color32 { Color32::from_rgb(lerp_u8(a.r(), b.r(), t), lerp_u8(a.g(), b.g(), t), lerp_u8(a.b(), b.b(), t)) }
 
-pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovered: Option<&str>, pointer: Option<Pos2>, is_dock: bool) -> Vec<(Rect, &'static str)> {
+pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovered: Option<&str>, pointer: Option<Pos2>, _is_dock: bool) -> Vec<(Rect, &'static str)> {
     let p = painter.with_clip_rect(rect);
     let x = |v: f32| rect.left() + rect.width() * v;
     let y = |v: f32| rect.top() + rect.height() * v;
@@ -187,7 +187,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     // Menu bar
     let menubar = r(0.035, 0.062, 0.965, 0.12);
     p.rect_filled(menubar, 5.0, Color32::from_rgba_unmultiplied(13, 22, 38, 236));
-    p.rect_stroke(menubar, 5.0, Stroke::new(1.0, Color32::from_rgb(58, 82, 118)));
+    p.rect_stroke(menubar, 5.0, Stroke::new(1.0_f32, Color32::from_rgb(58, 82, 118)));
     p.circle_filled(Pos2::new(menubar.left() + 11.0, menubar.center().y), 3.6, C_CYAN);
     p.text(Pos2::new(menubar.left() + 20.0, menubar.center().y), Align2::LEFT_CENTER, trunc(title, 18), FontId::proportional(9.8), C_TEXT);
     if rect.width() > 380.0 {
@@ -199,7 +199,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     let main = r(0.045, 0.155, 0.505, 0.615);
     p.rect_filled(main.translate(Vec2::new(3.0, 4.0)), 8.0, Color32::from_rgba_unmultiplied(0, 0, 0, 80));
     p.rect_filled(main, 8.0, Color32::from_rgba_unmultiplied(18, 30, 52, 242));
-    p.rect_stroke(main, 8.0, Stroke::new(1.0, Color32::from_rgb(70, 96, 138)));
+    p.rect_stroke(main, 8.0, Stroke::new(1.0_f32, Color32::from_rgb(70, 96, 138)));
     let main_tb = Rect::from_min_max(main.min, Pos2::new(main.right(), main.top() + main.height() * 0.15));
     p.rect_filled(main_tb, 8.0, Color32::from_rgba_unmultiplied(27, 43, 70, 245));
     for (i, c) in [C_RED, C_AMBER, C_GREEN].iter().enumerate() {
@@ -219,7 +219,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     if main.height() > 96.0 {
         let card1 = Rect::from_min_max(Pos2::new(cx, main_tb.bottom() + 7.0), Pos2::new(cx + cw, main_tb.bottom() + 7.0 + (main.bottom() - main_tb.bottom() - 14.0) * 0.48));
         p.rect_filled(card1, 5.0, Color32::from_rgba_unmultiplied(22, 38, 64, 235));
-        p.rect_stroke(card1, 5.0, Stroke::new(1.0, rgba(C_CYAN, 70)));
+        p.rect_stroke(card1, 5.0, Stroke::new(1.0_f32, rgba(C_CYAN, 70)));
         p.text(Pos2::new(card1.left() + 7.0, card1.top() + 8.0), Align2::LEFT_TOP, "Dock preview", FontId::proportional(8.4), C_TEXT);
         for i in 0..3 {
             let yy = card1.top() + 23.0 + i as f32 * 8.0;
@@ -227,7 +227,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
         }
         let card2 = Rect::from_min_max(Pos2::new(cx, card1.bottom() + 5.0), Pos2::new(cx + cw, main.bottom() - 7.0));
         p.rect_filled(card2, 5.0, Color32::from_rgba_unmultiplied(18, 32, 56, 235));
-        p.rect_stroke(card2, 5.0, Stroke::new(1.0, C_BORDER));
+        p.rect_stroke(card2, 5.0, Stroke::new(1.0_f32, C_BORDER));
         p.text(Pos2::new(card2.left() + 7.0, card2.top() + 7.0), Align2::LEFT_TOP, "DWM / Layers", FontId::proportional(8.4), C_TEXT);
         for i in 0..4 {
             let yy = card2.top() + 22.0 + i as f32 * 7.4;
@@ -239,7 +239,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     let prev = r(0.535, 0.15, 0.96, 0.575);
     p.rect_filled(prev.translate(Vec2::new(3.0, 4.0)), 8.0, Color32::from_rgba_unmultiplied(0, 0, 0, 75));
     p.rect_filled(prev, 8.0, Color32::from_rgba_unmultiplied(18, 28, 48, 238));
-    p.rect_stroke(prev, 8.0, Stroke::new(1.0, Color32::from_rgb(62, 88, 126)));
+    p.rect_stroke(prev, 8.0, Stroke::new(1.0_f32, Color32::from_rgb(62, 88, 126)));
     let ptb = Rect::from_min_max(prev.min, Pos2::new(prev.right(), prev.top() + prev.height() * 0.17));
     p.rect_filled(ptb, 8.0, Color32::from_rgba_unmultiplied(26, 41, 68, 242));
     p.text(Pos2::new(prev.left() + 10.0, ptb.center().y), Align2::LEFT_CENTER, "Dock Preferences", FontId::proportional(9.6), C_TEXT);
@@ -257,7 +257,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     let menu = r(0.72, 0.435, 0.90, 0.675);
     p.rect_filled(menu.translate(Vec2::new(3.0, 4.0)), 6.0, Color32::from_rgba_unmultiplied(0, 0, 0, 90));
     p.rect_filled(menu, 6.0, Color32::from_rgba_unmultiplied(21, 31, 50, 248));
-    p.rect_stroke(menu, 6.0, Stroke::new(1.0, Color32::from_rgb(78, 106, 148)));
+    p.rect_stroke(menu, 6.0, Stroke::new(1.0_f32, Color32::from_rgb(78, 106, 148)));
     for (i, lab) in ["Open", "New Window", "Preferences", "Quit"].iter().enumerate() {
         let row = Rect::from_min_max(Pos2::new(menu.left() + 3.0, menu.top() + 4.0 + i as f32 * ((menu.height() - 8.0) / 4.0)), Pos2::new(menu.right() - 3.0, menu.top() + 4.0 + (i as f32 + 1.0) * ((menu.height() - 8.0) / 4.0)));
         if i == 0 { p.rect_filled(row, 3.0, rgba(C_BLUE, if hovered == Some("menu") { 95 } else { 48 })); }
@@ -268,8 +268,8 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     let shelf = r(0.10, 0.735, 0.90, 0.885);
     p.rect_filled(shelf.translate(Vec2::new(0.0, 4.0)), 9.0, Color32::from_rgba_unmultiplied(0, 0, 0, 95));
     p.rect_filled(shelf, 9.0, Color32::from_rgba_unmultiplied(17, 29, 50, 228));
-    p.rect_stroke(shelf, 9.0, Stroke::new(1.1, Color32::from_rgba_unmultiplied(120, 164, 214, 135)));
-    p.line_segment([Pos2::new(shelf.left() + 12.0, shelf.top() + 2.0), Pos2::new(shelf.right() - 12.0, shelf.top() + 2.0)], Stroke::new(1.0, Color32::from_rgba_unmultiplied(200, 228, 255, 55)));
+    p.rect_stroke(shelf, 9.0, Stroke::new(1.1_f32, Color32::from_rgba_unmultiplied(120, 164, 214, 135)));
+    p.line_segment([Pos2::new(shelf.left() + 12.0, shelf.top() + 2.0), Pos2::new(shelf.right() - 12.0, shelf.top() + 2.0)], Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(200, 228, 255, 55)));
     hits.push((shelf, "dock_shelf"));
     let icon_sz = (shelf.height() * 0.60).min((shelf.width() * 0.66) / 6.2).clamp(20.0, 42.0);
     let ids: [&'static str; 6] = ["icon.launchpad", "icon.browser", "icon.mail", "icon.folder", "icon.terminal", "icon.settings"];
@@ -287,7 +287,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
         if i == 1 { browser_c = Pos2::new(cx, cy); }
         let c = cols[i];
         p.rect_filled(ir, 7.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 72));
-        p.rect_stroke(ir, 7.0, Stroke::new(1.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 205)));
+        p.rect_stroke(ir, 7.0, Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 205)));
         p.text(ir.center(), Align2::CENTER_CENTER, glyphs[i], FontId::proportional((icon_sz * 0.30).max(7.4)), C_TEXT);
         let refl = Rect::from_min_max(Pos2::new(ir.left(), shelf.bottom() + 2.0), Pos2::new(ir.right(), shelf.bottom() + 2.0 + icon_sz * 0.30));
         p.rect_filled(refl, 3.0, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 30));
@@ -297,7 +297,7 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     let tr_c = Pos2::new(shelf.right() - icon_sz * 0.82, shelf.center().y - 2.0);
     let tr = Rect::from_center_size(tr_c, Vec2::splat(icon_sz));
     p.rect_filled(tr, 7.0, Color32::from_rgba_unmultiplied(71, 85, 105, 88));
-    p.rect_stroke(tr, 7.0, Stroke::new(1.0, Color32::from_rgba_unmultiplied(164, 179, 202, 150)));
+    p.rect_stroke(tr, 7.0, Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(164, 179, 202, 150)));
     p.text(tr.center(), Align2::CENTER_CENTER, "Tr", FontId::proportional((icon_sz * 0.30).max(7.4)), C_MUTED);
     hits.push((tr, "trash"));
     // Tooltip above browser icon
@@ -305,31 +305,31 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
         let tt_w = (rect.width() * 0.24).clamp(78.0, 118.0);
         let tt = Rect::from_center_size(Pos2::new(browser_c.x.max(rect.left() + tt_w * 0.5 + 6.0).min(rect.right() - tt_w * 0.5 - 6.0), shelf.top() - 20.0), Vec2::new(tt_w, 21.0));
         p.rect_filled(tt, 5.0, Color32::from_rgba_unmultiplied(14, 25, 42, 248));
-        p.rect_stroke(tt, 5.0, Stroke::new(1.0, rgba(C_CYAN, 170)));
+        p.rect_stroke(tt, 5.0, Stroke::new(1.0_f32, rgba(C_CYAN, 170)));
         p.text(tt.center(), Align2::CENTER_CENTER, if tt_w > 100.0 { "Browser · inspect" } else { "Browser" }, FontId::proportional(8.6), C_TEXT);
         hits.push((tt, "tooltip"));
     }
     // Layer chips at bottom
     let blur_chip = r(0.04, 0.925, 0.225, 0.975);
-    p.rect_filled(blur_chip, 5.0, rgba(C_CYAN, 24)); p.rect_stroke(blur_chip, 5.0, Stroke::new(1.0, rgba(C_CYAN, 135)));
+    p.rect_filled(blur_chip, 5.0, rgba(C_CYAN, 24)); p.rect_stroke(blur_chip, 5.0, Stroke::new(1.0_f32, rgba(C_CYAN, 135)));
     p.text(blur_chip.center(), Align2::CENTER_CENTER, "L1 · DWM glass", FontId::proportional(8.8), C_CYAN);
     hits.push((blur_chip, "blur"));
     let refl_chip = r(0.24, 0.925, 0.455, 0.975);
-    p.rect_filled(refl_chip, 5.0, rgba(C_PURPLE, 24)); p.rect_stroke(refl_chip, 5.0, Stroke::new(1.0, rgba(C_PURPLE, 135)));
+    p.rect_filled(refl_chip, 5.0, rgba(C_PURPLE, 24)); p.rect_stroke(refl_chip, 5.0, Stroke::new(1.0_f32, rgba(C_PURPLE, 135)));
     p.text(refl_chip.center(), Align2::CENTER_CENTER, "L6 · reflection / timer", FontId::proportional(8.8), C_PURPLE);
     hits.push((refl_chip, "reflection"));
     // Hover highlight + label
     if let Some(h) = hovered {
         if let Some((rr, _)) = hits.iter().rev().find(|(_, id)| *id == h) {
             if h != "desktop" { p.rect_filled(*rr, 5.0, rgba(C_CYAN, 16)); }
-            p.rect_stroke(*rr, 5.0, Stroke::new(2.0, C_CYAN));
+            p.rect_stroke(*rr, 5.0, Stroke::new(2.0_f32, C_CYAN));
             let label = ui_region_info(h).name;
             let lw = (label.chars().count() as f32 * 6.4 + 16.0).min(rect.width() - 14.0);
             let lx = rr.left().min(rect.right() - lw - 4.0).max(rect.left() + 4.0);
             let ly = (rr.top() - 19.0).max(rect.top() + 24.0);
             let lr = Rect::from_min_size(Pos2::new(lx, ly), Vec2::new(lw, 17.0));
             p.rect_filled(lr, 4.0, Color32::from_rgb(12, 28, 48));
-            p.rect_stroke(lr, 4.0, Stroke::new(1.0, C_CYAN));
+            p.rect_stroke(lr, 4.0, Stroke::new(1.0_f32, C_CYAN));
             p.text(lr.center(), Align2::CENTER_CENTER, label, FontId::proportional(9.0), C_CYAN);
         }
     }
@@ -337,8 +337,8 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     if let Some(pt) = pointer {
         let pt = Pos2::new(pt.x.clamp(rect.left() + 2.0, rect.right() - 12.0), pt.y.clamp(rect.top() + 2.0, rect.bottom() - 16.0));
         let arrow = vec![pt, Pos2::new(pt.x, pt.y + 13.0), Pos2::new(pt.x + 3.6, pt.y + 9.6), Pos2::new(pt.x + 6.4, pt.y + 15.0), Pos2::new(pt.x + 8.4, pt.y + 14.0), Pos2::new(pt.x + 5.8, pt.y + 8.6), Pos2::new(pt.x + 10.2, pt.y + 8.4)];
-        p.add(egui::Shape::convex_polygon(arrow, Color32::WHITE, Stroke::new(1.1, Color32::from_rgb(5, 10, 20))));
+        p.add(egui::Shape::convex_polygon(arrow, Color32::WHITE, Stroke::new(1.1_f32, Color32::from_rgb(5, 10, 20))));
     }
-    p.rect_stroke(rect, 7.0, Stroke::new(1.0, C_BORDER));
+    p.rect_stroke(rect, 7.0, Stroke::new(1.0_f32, C_BORDER));
     hits
 }

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Instant;
 use crate::analysis::build_report;
 use crate::broker::probe_qemu;
@@ -147,7 +147,7 @@ pub fn run_static_test_suite(data_dir: &Path, ir_path: &Path) -> Result<TestRunR
         "Model-planned TestGen cases requiring a guest are recorded as planned_not_executed; they are never reported as passed.".to_string(),
         "Guest execution remains gated by QEMU guest availability; Linux TCG guest transport is verified via --guest-selftest, Windows guest image is not built.".to_string(),
     ];
-    let mut report = TestRunReport {
+    let report = TestRunReport {
         schema_version: 1, analysis_id: ir.analysis_id.clone(), target: ir.sample.target.clone(), executed_at: now.clone(),
         overall: overall.into(), passed, failed, skipped, results, model_plan, limitations,
         run_artifact: run_path.to_string_lossy().to_string(),
@@ -169,5 +169,5 @@ pub fn run_static_test_suite(data_dir: &Path, ir_path: &Path) -> Result<TestRunR
     // Ensure CAS directory exists for callers that only inspect paths.
     let _ = EvidenceStore::new(data_dir);
     let _ = report; 
-    Ok(serde_json::from_str(&fs::read_to_string(&run_path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?)
+    serde_json::from_str(&fs::read_to_string(&run_path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }

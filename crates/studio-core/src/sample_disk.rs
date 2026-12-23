@@ -1,6 +1,6 @@
 use fatfs::{FatType, FileSystem, FormatVolumeOptions, FsOptions};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write};
+use std::io;
 use std::path::Path;
 
 fn dir_stats(src: &Path) -> io::Result<(u64, u64)> {
@@ -38,7 +38,7 @@ pub fn create_sample_fat_disk_with_extras(source_dir: &Path, extra_files: &[(std
     if !source_dir.is_dir() { return Err(format!("payload directory not found: {}", source_dir.display())); }
     let (mut content_bytes, mut files) = dir_stats(source_dir).map_err(|e| format!("scan payload: {}", e))?;
     let mut part_size = content_bytes + content_bytes / 4 + 64 * 1024 * 1024;
-    part_size = ((part_size + 16 * 1024 * 1024 - 1) / (16 * 1024 * 1024)) * (16 * 1024 * 1024);
+    part_size = part_size.div_ceil(16 * 1024 * 1024) * (16 * 1024 * 1024);
     let part_size = part_size.max(96 * 1024 * 1024);
     if part_size > 3_500_000_000 { return Err("payload too large for scratch FAT32 image (max ~3.5GB)".into()); }
     if let Some(parent) = out.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }

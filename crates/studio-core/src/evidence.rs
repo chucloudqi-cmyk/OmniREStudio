@@ -121,7 +121,7 @@ mod tests {
     fn ingest_rejects_oversize_and_bad_hashes() {
         let root = tmp_root("ingest");
         let store = EvidenceStore::new(&root).unwrap();
-        assert!(store.ingest_untrusted(&vec![1u8; 100], 10).is_err());
+        assert!(store.ingest_untrusted(&[1u8; 100], 10).is_err());
         assert!(store.ingest_untrusted(b"ok", 10).is_ok());
         assert!(store.read_blob("../bad").is_err());
     }

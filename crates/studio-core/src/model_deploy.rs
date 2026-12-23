@@ -23,6 +23,7 @@ pub struct ModelDeployment {
 }
 
 #[derive(Clone, Copy, Default)]
+#[allow(dead_code)]
 struct HostProbe { cpu_threads: u32, ram_mb: u64, free_disk_mb: u64 }
 
 #[cfg(windows)]
@@ -152,9 +153,8 @@ pub fn deploy_models(data_dir: &Path, models_dir: &Path, keep: &[String]) -> Res
     if selected.is_empty() || selected.len() > 2 { return Err("keep 1 or 2 valid models".into()); }
     let mut deleted: Vec<String> = Vec::new();
     for c in &candidates {
-        if !selected.iter().any(|s| s.file_name == c.file_name) {
-            if fs::remove_file(&c.path).is_ok() { deleted.push(c.file_name.clone()); }
-        }
+        if !selected.iter().any(|s| s.file_name == c.file_name)
+            && fs::remove_file(&c.path).is_ok() { deleted.push(c.file_name.clone()); }
     }
     let max_ram_est = candidates.iter().filter(|c| selected.iter().any(|s| s.file_name == c.file_name)).map(|c| c.ram_estimate_mb).max().unwrap_or(0);
     let class = if max_ram_est <= 4096 { "low-ram-compatible" } else if max_ram_est <= 12288 { "standard" } else { "high-memory" };

@@ -40,20 +40,6 @@ fn detect(bytes: &[u8]) -> &'static str {
     if bytes.starts_with(b"MZ") { "pe" } else if bytes.starts_with(b"\x7fELF") { "elf" } else if bytes.starts_with(&[0xfe, 0xed, 0xfa, 0xce]) || bytes.starts_with(&[0xfe, 0xed, 0xfa, 0xcf]) { "macho" } else { "unknown" }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn set_diff_finds_added_and_removed() {
-        let a: BTreeSet<String> = ["a", "b"].iter().map(|s| s.to_string()).collect();
-        let b: BTreeSet<String> = ["b", "c"].iter().map(|s| s.to_string()).collect();
-        let (added, removed) = set_diff(&a, &b);
-        assert_eq!(added, vec!["c".to_string()]);
-        assert_eq!(removed, vec!["a".to_string()]);
-    }
-}
-
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") { println!("diff-verify {}", VERSION); return; }
@@ -127,4 +113,18 @@ fn main() {
     let out_path = dir.join("diff-result.json");
     if let Err(e) = fs::write(&out_path, serde_json::to_vec_pretty(&result).unwrap_or_default()) { eprintln!("write diff-result failed: {}", e); std::process::exit(1); }
     println!("diff-verify: mode={} identical={} -> {}", mode, identical, out_path.display());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_diff_finds_added_and_removed() {
+        let a: BTreeSet<String> = ["a", "b"].iter().map(|s| s.to_string()).collect();
+        let b: BTreeSet<String> = ["b", "c"].iter().map(|s| s.to_string()).collect();
+        let (added, removed) = set_diff(&a, &b);
+        assert_eq!(added, vec!["c".to_string()]);
+        assert_eq!(removed, vec!["a".to_string()]);
+    }
 }

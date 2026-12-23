@@ -100,7 +100,7 @@ mod tests {
         let router = CapabilityRouter::from_catalog(&cat);
         let r = router.route("decompile", None);
         assert_eq!(r.selected.as_deref(), Some("org.omnire.static-disasm"));
-        assert!(r.explicit == false);
+        assert!(!r.explicit);
     }
 
     #[test]

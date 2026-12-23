@@ -17,7 +17,7 @@ fn from_wide(buf: &[u16]) -> String { let end = buf.iter().position(|&c| c == 0)
 
 pub fn base64_encode(data: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     let mut i = 0;
     while i + 3 <= data.len() {
         let n = ((data[i] as u32) << 16) | ((data[i + 1] as u32) << 8) | data[i + 2] as u32;
@@ -93,7 +93,7 @@ fn save_hbitmap_png(hbm: isize, width: i32, height: i32) -> Result<Vec<u8>, Stri
     unsafe {
         let lib = LoadLibraryW(wide("gdiplus.dll").as_ptr());
         if lib == 0 { return Err("LoadLibrary(gdiplus.dll) failed".into()); }
-        let get = |name: &[u8]| -> *const c_void { GetProcAddress(lib, name.as_ptr() as *const u8).map(|f| f as *const c_void).unwrap_or(std::ptr::null()) };
+        let get = |name: &[u8]| -> *const c_void { GetProcAddress(lib, name.as_ptr()).map(|f| f as *const c_void).unwrap_or(std::ptr::null()) };
         let p_start: FnStartup = std::mem::transmute(get(b"GdiplusStartup\0"));
         let p_shutdown: FnShutdown = std::mem::transmute(get(b"GdiplusShutdown\0"));
         let p_from: FnFromHbitmap = std::mem::transmute(get(b"GdipCreateBitmapFromHBITMAP\0"));
