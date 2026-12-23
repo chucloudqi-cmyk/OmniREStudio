@@ -1,6 +1,6 @@
 [package]
 name = "render-test-app"
-version = "0.1.0"
+version.workspace = true
 edition = "2021"
 license = "MIT"
 description = "Self-authored minimal D3D11/D2D render targets for OmniRE render-capture regression tests"

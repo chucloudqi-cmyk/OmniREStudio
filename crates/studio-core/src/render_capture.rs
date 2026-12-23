@@ -3,6 +3,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::guest_runner::GuestSession;
 use crate::util::{now_iso, sha256_hex};
@@ -501,7 +502,8 @@ impl CaptureBackend for D3d11TraceBackend {
             .arg("--js").arg(&js)
             .current_dir(&frida_dir);
         if frida_dir.join("pylibs").is_dir() { cmd.env("OMNI_FRIDA_PYLIBS", frida_dir.join("pylibs")); }
-        let output = cmd.output().map_err(|e| format!("spawn bundled Frida Python: {}", e))?;
+        let output = crate::host_exec::run_command_with_timeout(cmd, Duration::from_secs(timeout_secs.saturating_add(15)))
+            .map_err(|e| format!("Frida D3D11 tracer host execution guard: {}", e))?;
         if !output.status.success() {
             return Err(format!("Frida D3D11 tracer exited with {:?}: {}{}", output.status.code(), String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)));
         }
@@ -725,7 +727,8 @@ impl CaptureBackend for D2dTraceBackend {
             .arg("--js").arg(&js)
             .current_dir(&frida_dir);
         if frida_dir.join("pylibs").is_dir() { cmd.env("OMNI_FRIDA_PYLIBS", frida_dir.join("pylibs")); }
-        let output = cmd.output().map_err(|e| format!("spawn bundled Frida Python: {}", e))?;
+        let output = crate::host_exec::run_command_with_timeout(cmd, Duration::from_secs(timeout_secs.saturating_add(15)))
+            .map_err(|e| format!("Frida D2D tracer host execution guard: {}", e))?;
         if !output.status.success() {
             return Err(format!("Frida D2D tracer exited with {:?}: {}{}", output.status.code(), String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)));
         }

@@ -38,6 +38,30 @@ jobs:
           toolchain: stable
       - name: Build release app
         run: cargo build --release -p studio-app -p uia-test-app -p render-test-app
+      - name: Version consistency (workspace / cargo pkgid / binary / git tag)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cargoToml = Get-Content -Raw -Path Cargo.toml
+          $m = [regex]::Match($cargoToml, '(?ms)^\[workspace\.package\]\s*.*?^version\s*=\s*"([^"]+)"')
+          if (-not $m.Success) { throw 'workspace.package version not found in Cargo.toml' }
+          $wsVer = $m.Groups[1].Value
+          $pkgRaw = (& cargo pkgid -p studio-app 2>&1 | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "cargo pkgid -p studio-app failed: $pkgRaw" }
+          if ($pkgRaw -notmatch '(?:@|#)([^@#]+)$') { throw "cannot parse version from cargo pkgid output: $pkgRaw" }
+          $appVer = $Matches[1]
+          if ($wsVer -ne $appVer) { throw "version mismatch: workspace.package=$wsVer cargo-pkgid=$appVer" }
+          $cliRaw = (& .\target\release\OmniREStudio.exe --version 2>&1 | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "binary --version failed: $cliRaw" }
+          $expected = "OmniRE Studio $appVer"
+          if ($cliRaw -ne $expected) { throw "binary --version mismatch: got '$cliRaw' expected '$expected'" }
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $tagVer = $env:GITHUB_REF.Substring('refs/tags/v'.Length)
+            if ($tagVer -ne $appVer) { throw "git tag version mismatch: tag=v$tagVer binary/package=$appVer" }
+            Write-Host "Version guard passed on tag v$tagVer"
+          } else {
+            Write-Host "Version guard passed (non-tag ref $env:GITHUB_REF): workspace=$wsVer pkgid=$appVer binary='$cliRaw'"
+          }
       - name: Generate CycloneDX SBOM
         shell: pwsh
         run: |

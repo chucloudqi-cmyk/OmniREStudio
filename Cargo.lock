@@ -127,7 +127,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "behavior-test-app"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 
 [[package]]
 name = "bit-set"
@@ -2094,7 +2094,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "render-test-app"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "windows",
 ]
@@ -2393,7 +2393,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "studio-app"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "eframe",
  "egui",
@@ -2405,7 +2405,7 @@ dependencies = [
 
 [[package]]
 name = "studio-core"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "fatfs",
  "goblin",
@@ -2419,7 +2419,7 @@ dependencies = [
 
 [[package]]
 name = "studio-guest"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2429,7 +2429,7 @@ dependencies = [
 
 [[package]]
 name = "studio-installer"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "eframe",
  "egui",
@@ -2439,7 +2439,7 @@ dependencies = [
 
 [[package]]
 name = "studio-plugins"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "goblin",
  "hex",
@@ -2632,7 +2632,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "uia-test-app"
-version = "0.1.0"
+version = "3.0.0-alpha.1"
 dependencies = [
  "windows-sys 0.52.0",
 ]

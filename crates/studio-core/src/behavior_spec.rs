@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 use crate::util::{make_id, now_iso, sha256_hex};
 
 pub const BEHAVIOR_SPEC_SCHEMA_VERSION: u32 = 2;
@@ -171,11 +172,19 @@ fn snapshot_dir(root: &Path) -> Result<Vec<ObservedFile>, String> {
 }
 
 /// Execute one target/candidate step against an isolated work directory and snapshot files.
+/// Uses the default bounded host-exec timeout (15 s, override via `OMNI_HOST_EXEC_TIMEOUT_MS`).
 pub fn execute_step(program: &Path, prefix_args: &[String], work_dir: &Path, argv: &[String]) -> Result<StepRun, String> {
+    execute_step_with_timeout(program, prefix_args, work_dir, argv, crate::host_exec::default_host_exec_timeout())
+}
+
+/// Execute one host-local step with a hard timeout + Windows Job Object (`KILL_ON_JOB_CLOSE`).
+/// `cmd.output()` is never called directly: a hung/timeout child is killed and reaped.
+pub fn execute_step_with_timeout(program: &Path, prefix_args: &[String], work_dir: &Path, argv: &[String], timeout: Duration) -> Result<StepRun, String> {
     fs::create_dir_all(work_dir).map_err(|e| format!("create work dir {}: {}", work_dir.display(), e))?;
     let mut cmd = Command::new(program);
     cmd.args(prefix_args).arg("--work-dir").arg(work_dir).args(argv).current_dir(work_dir);
-    let out = cmd.output().map_err(|e| format!("spawn {}: {}", program.display(), e))?;
+    let out = crate::host_exec::run_command_with_timeout(cmd, timeout)
+        .map_err(|e| format!("execute {}: {}", program.display(), e))?;
     let files = snapshot_dir(work_dir)?;
     Ok(StepRun {
         exit_code: out.status.code().unwrap_or(-1),

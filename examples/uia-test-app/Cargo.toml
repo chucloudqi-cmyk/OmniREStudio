@@ -1,6 +1,6 @@
 [package]
 name = "uia-test-app"
-version = "0.1.0"
+version.workspace = true
 edition = "2021"
 license = "MIT"
 description = "Minimal self-authored Win32 regression app for OmniRE UI Automation tests"

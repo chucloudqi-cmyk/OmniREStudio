@@ -36,9 +36,25 @@ fn arg_value(args: &[String], key: &str) -> Option<String> {
     args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).cloned()
 }
 
+fn unsafe_host_exec_requested(args: &[String]) -> bool {
+    args.iter().any(|a| a == "--allow-unsafe-host-exec")
+}
+
+/// Legacy host-local commands (`--behavior-diff`, `--render-trace-d3d11`, `--render-trace-d2d`)
+/// spawn the target on the host. They are refused unless the user explicitly opts in.
+fn require_unsafe_host_exec_opt_in(args: &[String], command: &str) {
+    if !unsafe_host_exec_requested(args) {
+        eprintln!("REFUSED: {} executes a target on the HOST and is disabled by default.", command);
+        eprintln!("This legacy host-local path conflicts with OmniRE Studio's guest-only target execution boundary.");
+        eprintln!("Use a --guest-* capability instead (for example --guest-action render-capture / --guest-frida), or re-run with --allow-unsafe-host-exec only if you explicitly accept host execution risk.");
+        std::process::exit(2);
+    }
+    eprintln!("\x1b[31m[UNSAFE HOST EXECUTION] {} enabled by --allow-unsafe-host-exec: the target will run directly on the host. Use only with self-authored or fully trusted binaries.\x1b[0m", command);
+}
+
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 COM2 runtime transport live selftest (no SLIRP/hostfwd)\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 COM2 runtime transport live selftest (no SLIRP/hostfwd)\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -187,6 +203,7 @@ fn main() {
     if args.iter().any(|a| a == "--help" || a == "-h") { print!("{}", usage()); return; }
     if args.iter().any(|a| a == "--version") { println!("{} {}", PRODUCT, VERSION); return; }
     if args.iter().any(|a| a == "--render-trace-d3d11") {
+        require_unsafe_host_exec_opt_in(&args, "--render-trace-d3d11");
         let json = args.iter().any(|a| a == "--json");
         let Some(target_arg) = arg_value(&args, "--target") else { eprintln!("--render-trace-d3d11 requires --target <exe>"); std::process::exit(2); };
         let target = PathBuf::from(&target_arg);
@@ -232,6 +249,7 @@ fn main() {
         return;
     }
     if args.iter().any(|a| a == "--render-trace-d2d") {
+        require_unsafe_host_exec_opt_in(&args, "--render-trace-d2d");
         let json = args.iter().any(|a| a == "--json");
         let Some(target_arg) = arg_value(&args, "--target") else { eprintln!("--render-trace-d2d requires --target <exe>"); std::process::exit(2); };
         let target = PathBuf::from(&target_arg);
@@ -301,6 +319,7 @@ fn main() {
         return;
     }
     if args.iter().any(|a| a == "--behavior-diff") {
+        require_unsafe_host_exec_opt_in(&args, "--behavior-diff");
         let json = args.iter().any(|a| a == "--json");
         let Some(target_arg) = arg_value(&args, "--target") else { eprintln!("--behavior-diff requires --target <exe>"); std::process::exit(2); };
         let target = PathBuf::from(&target_arg);
@@ -916,4 +935,17 @@ fn main() {
     }
     let _ = Duration::from_secs(0);
     if let Err(e) = run_gui(data_dir) { eprintln!("GUI failed to start: {}", e); std::process::exit(1); }
+}
+
+#[cfg(test)]
+mod host_exec_cli_guard_tests {
+    use super::unsafe_host_exec_requested;
+
+    #[test]
+    fn host_local_commands_require_explicit_opt_in_flag() {
+        let plain = vec!["--behavior-diff".to_string(), "--target".to_string(), "x.exe".to_string()];
+        assert!(!unsafe_host_exec_requested(&plain));
+        let opt_in = vec!["--behavior-diff".to_string(), "--allow-unsafe-host-exec".to_string()];
+        assert!(unsafe_host_exec_requested(&opt_in));
+    }
 }

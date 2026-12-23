@@ -117,7 +117,7 @@ fn enforce_disk_limit(path: &Path, limit_bytes: u64, label: &str) -> Result<(), 
 
 
 #[cfg(windows)]
-mod win_job {
+pub(crate) mod win_job {
     //! Minimal Win32 Job Object wrapper (KILL_ON_JOB_CLOSE) so QEMU is reaped by the kernel even
     //! if the host process crashes, is Ctrl+C'd, or unwinds without running ChildGuard::drop.
 
@@ -174,12 +174,12 @@ mod win_job {
         fn GetLastError() -> u32;
     }
 
-    pub(super) struct WinJobObject {
+    pub(crate) struct WinJobObject {
         handle: Handle,
     }
 
     impl WinJobObject {
-        pub(super) fn create_kill_on_close() -> Result<Self, String> {
+        pub(crate) fn create_kill_on_close() -> Result<Self, String> {
             let handle = unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) };
             if handle.is_null() {
                 return Err(format!("CreateJobObjectW failed: win32 error {}", unsafe { GetLastError() }));
@@ -225,7 +225,7 @@ mod win_job {
             Ok(job)
         }
 
-        pub(super) fn assign(&self, child: &Child) -> Result<(), String> {
+        pub(crate) fn assign(&self, child: &Child) -> Result<(), String> {
             let process = child.as_raw_handle() as Handle;
             let ok = unsafe { AssignProcessToJobObject(self.handle, process) };
             if ok == 0 {
@@ -234,7 +234,7 @@ mod win_job {
             Ok(())
         }
 
-        pub(super) fn close(&mut self) {
+        pub(crate) fn close(&mut self) {
             if !self.handle.is_null() {
                 unsafe { CloseHandle(self.handle); }
                 self.handle = std::ptr::null_mut();
