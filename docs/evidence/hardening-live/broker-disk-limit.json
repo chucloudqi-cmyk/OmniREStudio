@@ -1,0 +1,7 @@
+{
+  "exitCode": 1,
+  "elapsedSec": 0.08,
+  "stdout": "",
+  "stderr": "guest action broker rejected/failed: VM_GUEST_AGENT_UNAVAILABLE: DISK_LIMIT_EXCEEDED: guest image D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\guest\\windows\\windows10-pro.qcow2 is 8976990208 bytes > max_disk_gb budget 1073741824 bytes\n",
+  "qemuTasklistAfter": "INFO: No tasks are running which match the specified criteria."
+}

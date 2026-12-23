@@ -37,7 +37,7 @@ fn arg_value(args: &[String], key: &str) -> Option<String> {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -717,7 +717,7 @@ fn main() {
     if let Some(i) = args.iter().position(|a| a == "--guest-action") {
         let Some(cap) = args.get(i + 1).filter(|a| !a.starts_with("--")).cloned() else { eprintln!("--guest-action requires <capability> (frida | gui-uia | render-capture)"); std::process::exit(2); };
         let json = args.iter().any(|a| a == "--json");
-        let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found"); std::process::exit(2); };
+        let use_broker = args.iter().any(|a| a == "--broker");
         let probe = probe_qemu();
         let accel = arg_value(&args, "--accel").unwrap_or_else(|| env::var("OMNI_QEMU_ACCEL").unwrap_or_else(|_| if probe.whpx_acceleration.starts_with("available") || probe.whpx_acceleration == "whpx" { "whpx".into() } else { "tcg".into() }));
         let work = data_dir.join("guest-actions");
@@ -726,6 +726,49 @@ fn main() {
             let n = if let Some(h) = v.trim().strip_prefix("0x").or_else(|| v.trim().strip_prefix("0X")) { u64::from_str_radix(h, 16).unwrap_or(0) } else { v.trim().parse::<u64>().unwrap_or(0) };
             cap_args.insert("hwnd".into(), serde_json::json!(n));
         }
+        if use_broker {
+            // Exercise the hardened ExecutionBroker path: strict min(action request, profile max) budget,
+            // no silent clamp raising, QEMU resource args and disk limit enforcement.
+            let memory_mb = arg_value(&args, "--memory-mb").and_then(|s| s.parse::<u64>().ok()).unwrap_or(4096);
+            let timeout_ms = arg_value(&args, "--timeout-ms").and_then(|s| s.parse::<u64>().ok()).unwrap_or(180_000);
+            let mut broker_args = cap_args.clone();
+            if let Some(v) = arg_value(&args, "--vcpu").and_then(|s| s.parse::<u64>().ok()) { broker_args.insert("vcpu".into(), serde_json::json!(v)); }
+            if let Some(v) = arg_value(&args, "--disk-gb").and_then(|s| s.parse::<u64>().ok()) { broker_args.insert("diskGb".into(), serde_json::json!(v)); }
+            let broker_cap = match cap.as_str() {
+                "render-capture" | "render.capture" | "render" => "render.capture",
+                "gui-uia" | "gui.snapshot" | "uia" => "gui.snapshot",
+                "frida" | "instrument" => "instrument",
+                other => other,
+            };
+            let profile = SandboxProfile::offline_default();
+            let action = ActionEnvelope {
+                schema_version: 1,
+                action_id: format!("cli-guest-action-{}", broker_cap),
+                analysis_id: "cli-guest-action".into(),
+                experiment_id: "cli".into(),
+                capability: broker_cap.into(),
+                tool_pack_id: None,
+                target_ref: TargetRef { kind: "sample".into(), artifact_key: "cli-guest-action".into() },
+                args: serde_json::Value::Object(broker_args),
+                constraints: ActionConstraints { timeout_ms, max_memory_mb: memory_mb, max_output_bytes: 16 * 1024 * 1024, network: "none".into() },
+                evidence_requirements: vec![],
+            };
+            let mut broker = ExecutionBroker::with_probe(profile, probe);
+            match broker.dispatch(&action) {
+                Ok(rep) => {
+                    if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }
+                    else {
+                        println!("OmniRE Studio guest action via broker (strict min(action, profile)): status={} exitCode={:?} backend={:?}", rep.status, rep.exit_code, rep.capture_backend);
+                        for a in &rep.artifacts { println!("  artifact: {} ({} bytes, schema {})", a.artifact_key, a.size, a.schema_ref); }
+                        for w in &rep.warnings { println!("  warning: {}", w); }
+                        for l in &rep.capture_limitations { println!("  limitation: {}", l); }
+                    }
+                }
+                Err(e) => { eprintln!("guest action broker rejected/failed: {}: {}", e.code, e.message); std::process::exit(1); }
+            }
+            return;
+        }
+        let Some(image) = find_windows_guest_image() else { eprintln!("guest image not found"); std::process::exit(2); };
         match run_guest_capability(&image, &accel, 4096, &work, Duration::from_secs(180), &cap, &serde_json::Value::Object(cap_args)) {
             Ok(rep) => {
                 if json { println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_else(|_| "{}".into())); }

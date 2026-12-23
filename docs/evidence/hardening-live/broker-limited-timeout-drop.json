@@ -1,0 +1,37 @@
+{
+  "args": [
+    "D:\\AI WORK\\omni-studio\\target\\release\\OmniREStudio.exe",
+    "--guest-action",
+    "render.capture",
+    "--broker",
+    "--memory-mb",
+    "2048",
+    "--timeout-ms",
+    "5000",
+    "--vcpu",
+    "2",
+    "--disk-gb",
+    "32",
+    "--accel",
+    "whpx",
+    "--data-dir",
+    "D:\\AI WORK\\omni-studio\\target\\hardening-live\\data-broker-timeout",
+    "--json"
+  ],
+  "exitCode": 1,
+  "elapsedSec": 6.06,
+  "qemuPidsObserved": [
+    "20528"
+  ],
+  "qemuCommandLines": [
+    "\"D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\qemu\\qemu-system-x86_64.exe\" -machine pc -accel whpx,kernel-irqchip=off -m 2048 -smp 2 -display none -vga std -monitor none -rtc base=localtime -snapshot -drive \"file=D:/AI WORK/omni-studio/dist/OmniREStudio_final/runtime/guest/windows/windows10-pro.qcow2,if=ide,format=qcow2\" -boot c -serial tcp:127.0.0.1:56683,server=on,wait=off -qmp tcp:127.0.0.1:56684,server=on,wait=off -nic none"
+  ],
+  "residualChecks": [
+    "INFO: No tasks are running which match the specified criteria.",
+    "INFO: No tasks are running which match the specified criteria.",
+    "INFO: No tasks are running which match the specified criteria.",
+    "INFO: No tasks are running which match the specified criteria."
+  ],
+  "stdout": "",
+  "stderr": "guest action broker rejected/failed: VM_GUEST_AGENT_UNAVAILABLE: guest agent did not become ready within 5s; boot log tail: \n"
+}

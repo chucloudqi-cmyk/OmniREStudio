@@ -1,0 +1,34 @@
+{
+  "args": [
+    "D:\\AI WORK\\omni-studio\\target\\release\\OmniREStudio.exe",
+    "--guest-action",
+    "render.capture",
+    "--broker",
+    "--memory-mb",
+    "2048",
+    "--timeout-ms",
+    "240000",
+    "--vcpu",
+    "2",
+    "--disk-gb",
+    "32",
+    "--accel",
+    "whpx",
+    "--data-dir",
+    "D:\\AI WORK\\omni-studio\\target\\hardening-live\\data-broker",
+    "--json"
+  ],
+  "exitCode": 0,
+  "elapsedSec": 88.4,
+  "qemuCommandLines": [
+    "\"D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\qemu\\qemu-system-x86_64.exe\" -machine pc -accel whpx,kernel-irqchip=off -m 2048 -smp 2 -display none -vga std -monitor none -rtc base=localtime -snapshot -drive \"file=D:/AI WORK/omni-studio/dist/OmniREStudio_final/runtime/guest/windows/windows10-pro.qcow2,if=ide,format=qcow2\" -boot c -serial tcp:127.0.0.1:56547,server=on,wait=off -qmp tcp:127.0.0.1:56548,server=on,wait=off -nic none"
+  ],
+  "qemuPeakWorkingSetBytes": 2206785536,
+  "residualChecks": [
+    "INFO: No tasks are running which match the specified criteria.",
+    "INFO: No tasks are running which match the specified criteria.",
+    "INFO: No tasks are running which match the specified criteria."
+  ],
+  "stdout": "{\n  \"schemaVersion\": 1,\n  \"actionId\": \"cli-guest-action-render.capture\",\n  \"status\": \"frame_captured\",\n  \"exitCode\": 0,\n  \"tool\": null,\n  \"trustDomain\": \"guest_observed\",\n  \"captureBackend\": \"qemu-qmp+serial-agent · dxgi-duplication\",\n  \"artifacts\": [\n    {\n      \"artifactKey\": \"D:\\\\AI WORK\\\\omni-studio\\\\target\\\\hardening-live\\\\data-broker\\\\guest-actions\\\\render-evidence-v2.json\",\n      \"kind\": \"render-frame-evidence-v2\",\n      \"mime\": \"application/json\",\n      \"schemaRef\": \"guest-observed-artifact/v1\",\n      \"size\": 1220,\n      \"sha256Hint\": \"b06b7aedf2df515efff375376ed945bca0966358023d637966e177d83b85fd86\"\n    }\n  ],\n  \"warnings\": [],\n  \"captureLimitations\": [\n    \"L1: DXGI Desktop Duplication provides composited desktop frame pixels only; no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace was captured (L2 D3D11 and L3 D2D pipeline traces are separate host-local passes).\",\n    \"L1 uses no graphics API hooks (pipelineHooksUsed=false).\",\n    \"DXGI Desktop Duplication captures pixels only (no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace).\",\n    \"DXGI adapter: Microsoft Basic Render Driver\",\n    \"DXGI output: \\\\\\\\.\\\\DISPLAY1\"\n  ]\n}\n",
+  "stderr": ""
+}

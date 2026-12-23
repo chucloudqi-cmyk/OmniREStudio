@@ -30,9 +30,48 @@ Post-`v2.0.0-rc` source hardening pass focused on technical-due-diligence P1/P2 
 - `cargo deny check` 0.22.3: exit 0 (advisories/bans/licenses/sources ok; two `advisory-not-detected` warnings for ignored IDs).
 - CycloneDX 0.5.10: exit 0, **8 SBOM JSONs** generated (studio-app 189, studio-core 44, studio-guest 16, studio-installer 189, studio-plugins 47, behavior-test-app 0, render-test-app 4, uia-test-app 3 components); generated files removed from the worktree.
 
+
+## Live verification on real qcow2 (2026-12-23)
+
+Host: Windows 10 Pro 22H2 build 19045; QEMU 11.2.0 (`runtime/qemu/qemu-system-x86_64.exe`, WHPX); local guest image `runtime/guest/windows/windows10-pro.qcow2` (8,976,990,208 B); release exe rebuilt from hardening tree (32,506,805 B, SHA-256 `DBB84C7403C72CF2...`; exact full hash in local build log). No VM image, model weight, or third-party sample was added to the repository.
+
+### 1. Live `--guest-frida` with QMP direct command (no `FRIDA.CMD`)
+
+Command: `OmniREStudio.exe --guest-frida --sample <dist>\runtime\uia-test-app.exe --duration 8 --accel whpx --data-dir <target\hardening-live\data-frida> --json`
+
+- **Exit code 0**, elapsed **145.3 s**; report `status=confirmed`, **41** captured API calls, **6** distinct APIs (`CreateFileW`, `CreateWindowExW`, `GetProcAddress`, `LoadLibraryExW`, `RegOpenKeyExW`, `RegQueryValueExW`), **4** confirmed categories (`dynamic-load`, `file-system`, `gui`, `registry`), launched target PID `5676`, client errors `[]`.
+- Frida server was detected in the guest **4 s after** the QMP-typed launch command log line; client authenticated with the per-run token and exited 0; no `D:\FRIDA.CMD` was created.
+- Payload staging default worked: `payload-single/` contained only `uia-test-app.exe` (and `frida-server.exe` was added only as the extra adapter binary to the FAT disk). While the 202,375,168-byte FAT disk image existed, raw-byte inspection found **no `FRIDA.CMD`** and **no `--token=`** string. The generic substring `token=` exists inside `frida-server.exe` itself, not as a persisted command/token.
+- QMP special characters in `d:\frida-server.exe -l 0.0.0.0:27042 --token=<32hex>` (`\`, `:`, `-`, `=`, space, lowercase hex) were all delivered correctly: the server launched with the expected `-l`/`--token` arguments and the host client authenticated successfully.
+- After exit, `payload-single/` and `frida-sample-disk.img` were removed. Tasklist after the run: `INFO: No tasks are running which match the specified criteria.` (no residual `qemu-system-x86_64.exe`).
+- Evidence capture: `docs/evidence/hardening-live/frida-qmp-live.json`.
+
+### 2. Live resource-limited `--guest-action --broker`
+
+Added CLI test plumbing in `crates/studio-app/src/main.rs`: `--guest-action <render-capture|gui-uia|frida> --broker [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>]`. With `--broker` the CLI builds an `ActionEnvelope`/`SandboxProfile` and calls `ExecutionBroker::dispatch`, exercising the strict `min(action, profile)` budget and `run_guest_capability_with_limits`. Without `--broker`, the previous direct capability path is unchanged.
+
+**2a. Success run with explicit limits** — `render.capture --broker --memory-mb 2048 --timeout-ms 240000 --vcpu 2 --disk-gb 32 --accel whpx`:
+- **Exit code 0**, elapsed **88.4 s**; `status=frame_captured`, backend `qemu-qmp+serial-agent · dxgi-duplication`; artifact `render-evidence-v2.json` 1,220 B SHA-256 `b06b7aedf2df515efff375376ed945bca0966358023d637966e177d83b85fd86`.
+- Observed live QEMU command line contained **`-m 2048 -smp 2`** (strict memory/vCPU budget actually reached QEMU; 2.2 GB working set at peak sample).
+- After exit, 3 residual checks 1 s apart all reported **no `qemu-system-x86_64.exe`**; `GuestSession::shutdown()` + `Drop` completed cleanly (idempotent, no double kill/wait).
+- Evidence: `docs/evidence/hardening-live/broker-limited-success.json`.
+
+**2b. Early boot timeout cleanup** — same limits but `--timeout-ms 5000`:
+- **Exit code 1**, elapsed **6.06 s** (no silent elevation to the old 30 s clamp): `VM_GUEST_AGENT_UNAVAILABLE: guest agent did not become ready within 5s`.
+- QEMU PID `20528` was observed live with **`-m 2048 -smp 2`** and then terminated; after exit, **4** residual checks 1 s apart all reported **no `qemu-system-x86_64.exe`**. This exercises `ChildGuard`/early-return cleanup on a real qcow2 boot failure.
+- Evidence: `docs/evidence/hardening-live/broker-limited-timeout-drop.json`.
+
+**2c. Disk budget rejection** — same request with `--disk-gb 1`:
+- **Exit code 1** in **0.08 s**, before QEMU spawn: `DISK_LIMIT_EXCEEDED: guest image ...windows10-pro.qcow2 is 8976990208 bytes > max_disk_gb budget 1073741824 bytes`; no qemu process.
+- Evidence: `docs/evidence/hardening-live/broker-disk-limit.json`.
+
+### Updated limitations after live pass
+- One live Frida run and broker success/timeout/disk-budget spot checks now passed on the real qcow2; the full **10-run** fresh-snapshot WS1 acceptance matrix was not repeated in this hardening pass. Existing WS1–WS5 full matrices remain from code baseline `38b1b5f`.
+- The release exe used for these live checks is a local build (`target/release/OmniREStudio.exe`); source-only GitHub publication policy is unchanged.
+
 ## Explicit limitations of this hardening pass
 
-- **No live QEMU/Frida 10-run acceptance was re-executed in this pass.** Child lifecycle/Drop, limit math and Frida command construction are covered by unit tests using real host sleeper processes; the WS1 10/10 and WS2/WS3/WS4/WS5 measurements in `docs/11-health-audit.md` remain from code baseline `38b1b5f`. A future live guest run should re-confirm the QMP-typed Frida launch and broker limits on the local qcow2 image.
+- **Live spot checks passed, full 10-run matrix not repeated.** One live `--guest-frida` run on the real qcow2 confirmed QMP-typed launch + token auth + `confirmed` status without `FRIDA.CMD`; broker success, 5 s early-timeout cleanup and disk-limit rejection spot checks passed with no residual QEMU. The 10-run WS1 acceptance matrix and WS2–WS5 matrices in `docs/11-health-audit.md` remain from code baseline `38b1b5f`.
 - **Disk budget enforcement** is by rejecting attached guest image/snapshot/scratch-disk files whose byte length exceeds `max_disk_gb * GiB`; QEMU has no native per-disk quota flag for a `-snapshot` qcow2 overlay.
 - **Frida token threat model:** the CSPRNG token is no longer written to a guest disk file; it is still transmitted as synthetic QMP keystrokes into the guest Run dialog. A malicious kernel-level keylogger inside a compromised guest could observe keystrokes, but a normal sample reading the payload disk cannot recover the token.
 - **Symlink test skip:** `payload_symlink_entries_are_rejected` attempts to create a real symlink; on Windows without Developer Mode/`SeCreateSymbolicLinkPrivilege` creation may be rejected by the OS and the test logs a skip message. Symlink/reparse rejection runs on hosts where symlinks can be created (including Linux CI).
