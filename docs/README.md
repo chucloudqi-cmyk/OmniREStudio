@@ -7,6 +7,7 @@
 - [Test Records](10-test-records.md)
 - [Health and Release Audit](11-health-audit.md)
 - [GitHub Launch Playbook](github-launch-kit.md)
+- [v2.0.0 Reddit + Hacker News Launch Kit](launch/v2.0.0-reddit-hn.md)
 - [v2.0 Roadmap and Engineering Plan](12-v2-roadmap.md)
 - [Frida Automation v2.0-alpha Acceptance Record](13-frida-v2-acceptance.md)
 - [WS6 Engineering Baseline](14-ws6-engineering-baseline.md)
