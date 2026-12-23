@@ -194,6 +194,7 @@ pub fn validate_tool_pack(pack: &ToolPack) -> Vec<String> {
 
 pub const BUILTIN_PACK_JSON: &[(&str, &str)] = &[
     ("org.omnire.static-disasm", include_str!("../../../resources/toolpacks/static-disasm.json")),
+    ("org.omnire.ghidra-headless", include_str!("../../../resources/toolpacks/ghidra-headless.json")),
     ("org.omnire.dynamic-frida", include_str!("../../../resources/toolpacks/dynamic-frida.json")),
     ("org.omnire.gui-uia", include_str!("../../../resources/toolpacks/gui-uia.json")),
     ("org.omnire.render-capture", include_str!("../../../resources/toolpacks/render-capture.json")),
@@ -229,6 +230,10 @@ pub fn plugin_search_dirs() -> Vec<PathBuf> {
 /// to mark missing plugins unavailable instead of falsely routing work to them.
 pub fn find_plugin_executable(pack: &ToolPack, extra_dirs: &[PathBuf]) -> Option<PathBuf> {
     if pack.distribution_class == DistributionClass::UserSupplied { return None; }
+    if pack.tool_pack_id == crate::tool_runner::GHIDRA_TOOL_PACK_ID {
+        if let Ok(adapter) = crate::tool_runner::GhidraHeadlessAdapter::discover(None) { return Some(adapter.analyze_headless); }
+        return None;
+    }
     let first = pack.entrypoints.values().next()?;
     let argv0 = first.argv.first()?;
     let exe_name = Path::new(argv0).file_name()?.to_string_lossy().to_string();
@@ -334,7 +339,12 @@ mod tests {
     #[test]
     fn builtin_packs_validate() {
         let packs = load_builtin_packs().unwrap();
-        assert_eq!(packs.len(), 5);
+        assert_eq!(packs.len(), 6);
+        let ghidra = packs.iter().find(|p| p.tool_pack_id == "org.omnire.ghidra-headless").expect("ghidra official pack");
+        assert_eq!(ghidra.distribution_class, DistributionClass::OfficialAdapter);
+        assert_eq!(ghidra.license.spdx, "Apache-2.0");
+        assert!(ghidra.redistribution_allowed);
+        assert!(ghidra.supports("decompile") && ghidra.supports("disassemble"));
         for p in &packs {
             assert!(validate_tool_pack(p).is_empty(), "{:?}", validate_tool_pack(p));
             assert!(p.capabilities.iter().all(|c| ALLOWED_CAPABILITIES.contains(&c.id.as_str())));
@@ -343,17 +353,29 @@ mod tests {
 
     #[test]
     fn user_supplied_requires_attestation_and_no_redistribution() {
-        let mut pack: ToolPack = serde_json::from_str(include_str!("../../../examples/tool-pack.ida-user-supplied.json")).unwrap();
-        assert!(validate_tool_pack(&pack).is_empty());
-        let mut cat = ToolCatalog::default();
-        assert!(cat.install(pack.clone(), None).is_err());
-        let bad = LicenseAttestation { confirmed_legal_license: false, attested_by: "tester".into(), license_ref: "user-attested".into(), note: None };
-        assert!(cat.install(pack.clone(), Some(bad)).is_err());
-        let good = LicenseAttestation { confirmed_legal_license: true, attested_by: "tester".into(), license_ref: "user-attested".into(), note: None };
-        let rec = cat.install(pack.clone(), Some(good)).unwrap();
-        assert_eq!(rec.distribution_class, DistributionClass::UserSupplied);
-        pack.redistribution_allowed = true;
-        assert!(!validate_tool_pack(&pack).is_empty());
+        let sources = [
+            ("IDA", include_str!("../../../examples/tool-pack.ida-user-supplied.json")),
+            ("Binary Ninja", include_str!("../../../examples/tool-pack.binaryninja-user-supplied.json")),
+            ("BinDiff", include_str!("../../../examples/tool-pack.bindiff-user-supplied.json")),
+        ];
+        for (label, raw) in sources {
+            let mut pack: ToolPack = serde_json::from_str(raw).unwrap();
+            assert!(pack.tool_pack_id.starts_with("user."), "{} pack id", label);
+            assert_eq!(pack.distribution_class, DistributionClass::UserSupplied);
+            assert!(!pack.redistribution_allowed);
+            assert!(validate_tool_pack(&pack).is_empty(), "{}: {:?}", label, validate_tool_pack(&pack));
+            assert!(find_plugin_executable(&pack, &[]).is_none(), "{} must never be auto-discovered as bundled", label);
+            let mut cat = ToolCatalog::default();
+            assert!(cat.install(pack.clone(), None).is_err());
+            let bad = LicenseAttestation { confirmed_legal_license: false, attested_by: "tester".into(), license_ref: "user-attested".into(), note: None };
+            assert!(cat.install(pack.clone(), Some(bad)).is_err());
+            let good = LicenseAttestation { confirmed_legal_license: true, attested_by: "tester".into(), license_ref: "user-attested".into(), note: None };
+            let rec = cat.install(pack.clone(), Some(good)).unwrap();
+            assert_eq!(rec.distribution_class, DistributionClass::UserSupplied);
+            assert_eq!(rec.attestation.as_ref().unwrap().attested_by, "tester");
+            pack.redistribution_allowed = true;
+            assert!(!validate_tool_pack(&pack).is_empty(), "{} must reject redistributionAllowed=true", label);
+        }
     }
 
     #[test]

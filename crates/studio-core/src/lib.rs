@@ -1,11 +1,13 @@
 pub mod util;
 pub mod ir;
 pub mod toolpack;
+pub mod tool_runner;
 pub mod router;
 pub mod evidence;
 pub mod broker;
 pub mod agent;
 pub mod model;
+pub mod model_router;
 pub mod pipeline;
 pub mod analysis;
 pub mod guest_runner;

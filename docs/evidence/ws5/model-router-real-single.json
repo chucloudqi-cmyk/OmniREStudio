@@ -1,0 +1,124 @@
+{
+  "manifestPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\one-real-model-profiles.json",
+  "modelCount": 1,
+  "policy": "user-supplied 1-2 local models declared by path/SHA-256/quantization/license/purpose; no weights bundled in repository or distribution",
+  "profiles": [
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "endpoint": null,
+      "id": "qwen2.5-coder-1.5b",
+      "license": "Apache-2.0",
+      "path": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "purposes": [
+        "planner",
+        "code",
+        "reviewer"
+      ],
+      "quantization": "Q4_K_M",
+      "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"
+    }
+  ],
+  "purposes": [
+    "planner",
+    "code",
+    "reviewer"
+  ],
+  "routes": [
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "planner",
+      "quantization": "Q4_K_M",
+      "role": "planner"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "static-analyst"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "dynamic-analyst"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "gui-render-mapper"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "reviewer",
+      "quantization": "Q4_K_M",
+      "role": "reviewer"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "spec-writer"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "testgen"
+    },
+    {
+      "displayName": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "profileId": "qwen2.5-coder-1.5b",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "retriever"
+    }
+  ],
+  "schemaVersion": 1,
+  "verification": {
+    "files": [
+      {
+        "actualSha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+        "exists": true,
+        "expectedSha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+        "profileId": "qwen2.5-coder-1.5b",
+        "resolvedPath": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+        "sha256Matches": true,
+        "sizeBytes": 1117320768
+      }
+    ],
+    "ok": true,
+    "requested": true
+  }
+}

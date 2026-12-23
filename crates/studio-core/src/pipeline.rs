@@ -3,8 +3,10 @@ use crate::broker::probe_qemu;
 use crate::evidence::EvidenceStore;
 use crate::ir::{AnalysisIR, TrustDomain};
 use crate::model::{default_roles, LlamaCppGateway};
+use crate::model_router::{ModelRoute, ModelRouter};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -17,6 +19,10 @@ pub struct RoleOutput {
     pub raw: String,
     pub parsed: Option<Value>,
     pub valid_json: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_profile: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_endpoint: Option<String>,
 }
 
 pub fn extract_json_object(raw: &str) -> Option<Value> {
@@ -32,8 +38,39 @@ pub fn run_model_pipeline<F: Fn(&str, &str, &str)>(
     endpoint: Option<&str>,
     progress: F,
 ) -> Result<Vec<RoleOutput>, String> {
-    let gateway = endpoint.map(LlamaCppGateway::new).unwrap_or_else(LlamaCppGateway::default_local);
-    if !gateway.status().reachable {
+    run_model_pipeline_with_router(data_dir, ir_path, endpoint, None, progress)
+}
+
+/// Run the 8-role model pipeline with an optional WS5 `ModelRouter`. When a router is supplied,
+/// each role is routed through its declared profile (`planner` / `code` / `reviewer`) and uses
+/// the profile's loopback endpoint when present; otherwise the default endpoint is used.
+pub fn run_model_pipeline_with_router<F: Fn(&str, &str, &str)>(
+    data_dir: &Path,
+    ir_path: &Path,
+    endpoint: Option<&str>,
+    router: Option<&ModelRouter>,
+    progress: F,
+) -> Result<Vec<RoleOutput>, String> {
+    let default_gateway = endpoint.map(LlamaCppGateway::new).unwrap_or_else(LlamaCppGateway::default_local);
+    let routes: Option<BTreeMap<String, ModelRoute>> = match router {
+        Some(r) => {
+            let plan = r.route_plan().map_err(|e| format!("model router: {}", e))?;
+            Some(plan.into_iter().map(|route| (route.role.clone(), route)).collect())
+        }
+        None => None,
+    };
+    if let Some(route_map) = &routes {
+        let mut checked: Vec<String> = Vec::new();
+        for (role, route) in route_map {
+            let ep = route.endpoint.clone().unwrap_or_else(|| default_gateway.endpoint.clone());
+            if checked.iter().any(|e| e == &ep) { continue; }
+            let gw = LlamaCppGateway::new(ep);
+            if !gw.status().reachable {
+                return Err(format!("local llama.cpp endpoint {} for role {} / profile {} is not reachable; start the corresponding local model server", gw.endpoint, role, route.profile_id));
+            }
+            checked.push(gw.endpoint);
+        }
+    } else if !default_gateway.status().reachable {
         return Err("local llama.cpp endpoint is not reachable; the role pipeline requires the bundled local model server".into());
     }
     let text = fs::read_to_string(ir_path).map_err(|e| format!("read IR: {}", e))?;
@@ -59,24 +96,30 @@ pub fn run_model_pipeline<F: Fn(&str, &str, &str)>(
             let mut r = roles[0].clone(); r.id = role_id.into(); r.output_schema = "json-object/v1".into(); r
         });
         progress(role_id, "running", stage);
+        let route = routes.as_ref().and_then(|m| m.get(role_id));
+        let gateway = route.and_then(|r| r.endpoint.clone()).map(LlamaCppGateway::new).unwrap_or_else(|| default_gateway.clone());
         let system = format!("{} Output schema: {}. Return ONLY valid JSON without markdown fences.", role.system_prompt, role.output_schema);
         let user = format!("{}\n\nPrevious role output (may be empty):\n{}\n\nTask: {}", context, if prev.is_empty() { "(none)".to_string() } else { prev.clone() }, task);
         let raw = gateway.chat_json_once(&system, &user, 400).map_err(|e| format!("role {} failed: {}", role_id, e))?;
         let parsed = extract_json_object(&raw);
         let valid = parsed.is_some();
         let rendered = parsed.as_ref().map(|v| serde_json::to_string_pretty(v).unwrap_or_else(|_| raw.clone())).unwrap_or_else(|| raw.clone());
+        let profile_tag = route.map(|r| format!("profile:{}", r.profile_id));
+        let mut tags: Vec<&str> = vec!["model-role", role_id, if valid { "json-valid" } else { "json-invalid" }];
+        if let Some(t) = &profile_tag { tags.push(t.as_str()); }
+        let route_prefix = route.map(|r| format!("profile={} purpose={} ", r.profile_id, r.purpose.as_str())).unwrap_or_default();
         let ev = ir.add_evidence(
             &format!("model-role:{}", role_id),
             &format!("Model role · {} ({})", role.title, stage),
             "llama.cpp-local",
             "inferred",
             TrustDomain::ModelInferred,
-            &format!("schema={} validJson={} :: {}", role.output_schema, valid, rendered.chars().take(2000).collect::<String>()),
+            &format!("{}schema={} validJson={} :: {}", route_prefix, role.output_schema, valid, rendered.chars().take(2000).collect::<String>()),
             Some(&ir_path.to_string_lossy()),
-            &["model-role", role_id, if valid { "json-valid" } else { "json-invalid" }],
+            &tags,
         );
         progress(role_id, "done", &format!("evidence {}", ev));
-        outputs.push(RoleOutput { role_id: role.id.clone(), title: role.title.clone(), schema: role.output_schema.clone(), raw: raw.clone(), parsed, valid_json: valid });
+        outputs.push(RoleOutput { role_id: role.id.clone(), title: role.title.clone(), schema: role.output_schema.clone(), raw: raw.clone(), parsed, valid_json: valid, model_profile: route.map(|r| r.profile_id.clone()), model_endpoint: Some(gateway.endpoint.clone()) });
         prev = rendered.chars().take(800).collect();
     }
     ir.add_unknown(

@@ -22,12 +22,14 @@ impl CapabilityRouter {
         match capability {
             "decompile" | "disassemble" | "scan" => vec![
                 "org.omnire.static-disasm",
+                "org.omnire.ghidra-headless",
                 "user.hexrays.ida-adapter",
                 "user.vector35.binaryninja-adapter",
                 "internal:structure",
             ],
             "diff" => vec![
                 "org.omnire.diff-verify",
+                "user.zynamics.bindiff-adapter",
                 "user.vector35.binaryninja-adapter",
                 "internal:diff",
             ],
@@ -124,5 +126,35 @@ mod tests {
         assert_eq!(r.selected.as_deref(), Some("user.hexrays.ida-adapter"));
         let normal = router.route("decompile", None);
         assert_eq!(normal.selected.as_deref(), Some("org.omnire.static-disasm"));
+    }
+
+    #[test]
+    fn ghidra_official_adapter_is_routable_explicit_and_as_fallback() {
+        let cat = ToolCatalog::builtin().unwrap();
+        let router = CapabilityRouter::from_catalog(&cat);
+        let explicit = router.route("decompile", Some("org.omnire.ghidra-headless"));
+        assert_eq!(explicit.selected.as_deref(), Some("org.omnire.ghidra-headless"));
+        let mut fallback_router = CapabilityRouter::from_catalog(&cat);
+        fallback_router.mark_unavailable("org.omnire.static-disasm", "adapter executable not found");
+        let fallback = fallback_router.route("decompile", None);
+        assert_eq!(fallback.selected.as_deref(), Some("org.omnire.ghidra-headless"));
+        assert!(fallback.attempts.iter().any(|a| a.candidate == "org.omnire.static-disasm" && !a.available));
+    }
+
+    #[test]
+    fn bindiff_user_pack_routes_only_after_attested_install() {
+        let mut cat = ToolCatalog::builtin().unwrap();
+        let router = CapabilityRouter::from_catalog(&cat);
+        let missing = router.route("diff", Some("user.zynamics.bindiff-adapter"));
+        assert_eq!(missing.selected, None);
+        assert!(missing.explicit);
+        let pack: ToolPack = serde_json::from_str(include_str!("../../../examples/tool-pack.bindiff-user-supplied.json")).unwrap();
+        let att = LicenseAttestation { confirmed_legal_license: true, attested_by: "tester".into(), license_ref: "user-attested".into(), note: None };
+        cat.install(pack, Some(att)).unwrap();
+        let router = CapabilityRouter::from_catalog(&cat);
+        let chosen = router.route("diff", Some("user.zynamics.bindiff-adapter"));
+        assert_eq!(chosen.selected.as_deref(), Some("user.zynamics.bindiff-adapter"));
+        let default = router.route("diff", None);
+        assert_eq!(default.selected.as_deref(), Some("org.omnire.diff-verify"));
     }
 }

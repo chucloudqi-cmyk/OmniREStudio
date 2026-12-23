@@ -1,0 +1,155 @@
+{
+  "manifestPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\model-profiles.json",
+  "modelCount": 2,
+  "policy": "user-supplied 1-2 local models declared by path/SHA-256/quantization/license/purpose; no weights bundled in repository or distribution",
+  "profiles": [
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "id": "worker",
+      "license": "Apache-2.0",
+      "path": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "purposes": [
+        "planner",
+        "code",
+        "reviewer"
+      ],
+      "quantization": "Q4_K_M",
+      "sha256": "2ab7c6ce3b74f4ce7e6197e4f45de101379495f545df018fd3917ea1b0a7cd4f"
+    },
+    {
+      "displayName": "Critic Q4",
+      "endpoint": "http://127.0.0.1:18082",
+      "id": "critic",
+      "license": "LicenseRef-Local-Review",
+      "path": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/critic-q4_k_m.gguf",
+      "purposes": [
+        "planner",
+        "code",
+        "reviewer"
+      ],
+      "quantization": "Q4_K_M",
+      "sha256": "c7282b96eda55fb594cb1fa991a8b471875b57f92cc4673f0f12f7f582c6ea21"
+    }
+  ],
+  "purposes": [
+    "planner",
+    "code",
+    "reviewer"
+  ],
+  "routes": [
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "planner",
+      "quantization": "Q4_K_M",
+      "role": "planner"
+    },
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "static-analyst"
+    },
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "dynamic-analyst"
+    },
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "gui-render-mapper"
+    },
+    {
+      "displayName": "Critic Q4",
+      "endpoint": "http://127.0.0.1:18082",
+      "independentReviewerSlot": true,
+      "license": "LicenseRef-Local-Review",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/critic-q4_k_m.gguf",
+      "profileId": "critic",
+      "purpose": "reviewer",
+      "quantization": "Q4_K_M",
+      "role": "reviewer"
+    },
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "spec-writer"
+    },
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "testgen"
+    },
+    {
+      "displayName": "Worker Q4",
+      "endpoint": "http://127.0.0.1:18081",
+      "independentReviewerSlot": false,
+      "license": "Apache-2.0",
+      "modelPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+      "profileId": "worker",
+      "purpose": "code",
+      "quantization": "Q4_K_M",
+      "role": "retriever"
+    }
+  ],
+  "schemaVersion": 1,
+  "verification": {
+    "files": [
+      {
+        "actualSha256": "2ab7c6ce3b74f4ce7e6197e4f45de101379495f545df018fd3917ea1b0a7cd4f",
+        "exists": true,
+        "expectedSha256": "2ab7c6ce3b74f4ce7e6197e4f45de101379495f545df018fd3917ea1b0a7cd4f",
+        "profileId": "worker",
+        "resolvedPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/worker-q4_k_m.gguf",
+        "sha256Matches": true,
+        "sizeBytes": 1092
+      },
+      {
+        "actualSha256": "c7282b96eda55fb594cb1fa991a8b471875b57f92cc4673f0f12f7f582c6ea21",
+        "exists": true,
+        "expectedSha256": "c7282b96eda55fb594cb1fa991a8b471875b57f92cc4673f0f12f7f582c6ea21",
+        "profileId": "critic",
+        "resolvedPath": "D:\\AI WORK\\omni-studio\\target\\ws5-cli-run\\models/critic-q4_k_m.gguf",
+        "sha256Matches": true,
+        "sizeBytes": 1092
+      }
+    ],
+    "ok": true,
+    "requested": true
+  }
+}

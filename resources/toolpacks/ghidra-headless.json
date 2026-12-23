@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "toolPackId": "org.omnire.ghidra-headless",
+  "name": "Ghidra Headless (official open-source adapter)",
+  "version": "1.0.0",
+  "description": "Official adapter manifest for a user-installed Ghidra distribution. OmniRE bundles no Ghidra binaries; the adapter invokes user-installed analyzeHeadless with the embedded ExportFunctions.java script and emits a unified ToolRunResult with input/output SHA-256 hashes.",
+  "publisher": {
+    "id": "omnire",
+    "displayName": "OmniRE Studio",
+    "keyFingerprint": "ed25519:0000000000000000000000000000000000000000000="
+  },
+  "distributionClass": "official-adapter",
+  "redistributionAllowed": true,
+  "license": {
+    "spdx": "Apache-2.0",
+    "name": "Apache License 2.0",
+    "acceptanceRequired": false,
+    "licenseRef": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "guestCompatibility": {
+    "os": "windows-x64",
+    "minBuild": 19041,
+    "arch": "x64"
+  },
+  "capabilities": [
+    {
+      "id": "decompile",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "dotnet"
+      ],
+      "outputSchemas": [
+        "decompiled-function/v1",
+        "function-semantics/v1"
+      ],
+      "costHint": "high"
+    },
+    {
+      "id": "disassemble",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "dotnet"
+      ],
+      "outputSchemas": [
+        "disassembly/v1"
+      ],
+      "costHint": "medium"
+    },
+    {
+      "id": "scan",
+      "inputKinds": [
+        "pe",
+        "elf",
+        "macho",
+        "dotnet"
+      ],
+      "outputSchemas": [
+        "capability-signal/v1"
+      ],
+      "costHint": "low"
+    }
+  ],
+  "entrypoints": {
+    "decompile": {
+      "argv": [
+        "analyzeHeadless",
+        "{projectDir}",
+        "OmniREHeadless",
+        "-import",
+        "{samplePath}",
+        "-overwrite",
+        "-deleteProject",
+        "-scriptPath",
+        "{scriptDir}",
+        "-postScript",
+        "ExportFunctions.java",
+        "{outputJson}",
+        "decompile"
+      ],
+      "timeoutMs": 600000,
+      "shell": false,
+      "requiresUserInstalledPath": "OMNI_GHIDRA_HOME"
+    },
+    "inventory": {
+      "argv": [
+        "analyzeHeadless",
+        "{projectDir}",
+        "OmniREHeadless",
+        "-import",
+        "{samplePath}",
+        "-overwrite",
+        "-deleteProject",
+        "-scriptPath",
+        "{scriptDir}",
+        "-postScript",
+        "ExportFunctions.java",
+        "{outputJson}",
+        "inventory"
+      ],
+      "timeoutMs": 600000,
+      "shell": false,
+      "requiresUserInstalledPath": "OMNI_GHIDRA_HOME"
+    }
+  },
+  "permissions": [
+    "sample.read"
+  ],
+  "artifacts": [
+    {
+      "kind": "decompiled-function",
+      "mime": "application/json",
+      "schemaRef": "decompiled-function/v1",
+      "maxBytes": 134217728
+    },
+    {
+      "kind": "disassembly",
+      "mime": "application/json",
+      "schemaRef": "disassembly/v1",
+      "maxBytes": 134217728
+    }
+  ],
+  "healthCheck": {
+    "command": "analyzeHeadless",
+    "args": [],
+    "expectRegex": "Ghidra|analyzeHeadless",
+    "timeoutMs": 10000
+  },
+  "limits": {
+    "maxOutputBytes": 268435456,
+    "maxMemoryMb": 4096,
+    "timeoutMs": 600000,
+    "maxProcesses": 2
+  },
+  "adapter": {
+    "kind": "cli",
+    "protocolVersion": 1,
+    "executable": "analyzeHeadless"
+  }
+}

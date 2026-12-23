@@ -1,0 +1,9 @@
+{
+  "tool": "ghidra-headless",
+  "version": "not-installed",
+  "license": "Apache-2.0",
+  "inputHash": "d21fb5885ea0439ae5c9fe06f008ee521a27edf519fb7811a05b4870b77d6b91",
+  "outputHash": null,
+  "coverage": "unavailable",
+  "unavailableReason": "ghidra headless not available (set OMNI_GHIDRA_HOME / GHIDRA_HOME or add analyzeHeadless to PATH)"
+}

@@ -1,0 +1,10 @@
+# WS5 evidence (model router + Ghidra headless adapter)
+
+These JSON files are real CLI outputs captured from `OmniREStudio.exe` during WS5 verification on 2026-12-23. They are outputs only: no model weights, Ghidra binaries or third-party tools are included.
+
+- `model-router-real-single.json`: `--route-models` with a one-profile manifest pointing at the single bundled default GGUF in `dist/OmniREStudio_final/runtime/models/` (1,117,320,768 bytes, SHA-256 `cc324af0...`). Streaming SHA-256 verification passed and all 8 roles routed to the single profile; `independentReviewerSlot=false` because only one model is declared.
+- `model-router-two-profiles-smoke.json`: `--route-models` with a two-profile manifest referencing two tiny placeholder files created under `target/ws5-cli-run/models/` for CLI smoke testing only (they are **not** real model weights and are not committed). It shows role routing and preferred independent reviewer selection: planner/code roles -> `worker`, reviewer -> `critic`, `independentReviewerSlot=true`, both SHA-256 file checks passed.
+- `ghidra-headless-unavailable.json`: `--ghidra-headless <input> --mode inventory --json` on a host without Ghidra installed. Every `ToolRunResult` field is present; `coverage="unavailable"`, `outputHash=null`, `unavailableReason` explains how to provide Ghidra.
+- `ghidra-headless-fake-install.json`: `--ghidra-headless <input> --mode decompile --ghidra-home <fake-home> --json` using a temporary fake `support/analyzeHeadless.bat` harness (not real Ghidra) with `Ghidra/application.properties` version `11.3.2`. It exercises the success path end-to-end and returns `inputHash`/`outputHash`, `coverage="function-decompilation"`, and `license="Apache-2.0"`.
+
+Real Ghidra was not installed on the build host; the live Ghidra command is therefore **not** claimed as verified. Unit tests in `crates/studio-core/src/tool_runner.rs` cover fake-install success (including spaces in the install path), non-zero exit -> `unavailableReason`, and missing input.

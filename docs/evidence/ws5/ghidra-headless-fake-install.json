@@ -1,0 +1,9 @@
+{
+  "tool": "ghidra-headless",
+  "version": "11.3.2",
+  "license": "Apache-2.0",
+  "inputHash": "d21fb5885ea0439ae5c9fe06f008ee521a27edf519fb7811a05b4870b77d6b91",
+  "outputHash": "cf6e18c7a1e090285f81f1a98e2208d59b4fb520697f5a4a38e2b3146e9c68d6",
+  "coverage": "function-decompilation",
+  "unavailableReason": null
+}

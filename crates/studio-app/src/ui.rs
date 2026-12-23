@@ -2772,6 +2772,7 @@ impl StudioApp {
                         ("8-role orchestration (advisory, JSON mode via llama.cpp)", "DONE"),
                         ("static-dossier (8 static stages; dynamic/render blocked)", "PARTIAL"),
                         ("WS4 BehaviorSpecV2 + clean-room Rust/Python diff (benign CLI verified; general target partial)", "PARTIAL"),
+                        ("WS5 ModelProfileManifest router (1-2 user models; planner/code/reviewer) + Ghidra official adapter (fake-install verified; live Ghidra optional)", "PARTIAL"),
                         ("Static test suite execution + local knowledge base", "DONE"),
                         ("Model deployment gate (1-2 models) + sandboxed llama process", "DONE"),
                         ("Workstation assistant + Baidu-only boundary fallback (off by default)", "DONE"),

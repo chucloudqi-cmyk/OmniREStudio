@@ -16,13 +16,15 @@ use studio_core::dossier::run_static_dossier;
 use studio_core::diff_runner::run_behavior_diff;
 use studio_core::assistant::{ask_workstation_assistant, load_baidu_policy, save_study_note, WORKSTATION_GUIDE};
 use studio_core::model_deploy::{deploy_models, find_models_dir, load_deployment, scan_model_candidates};
+use studio_core::model_router::ModelRouter;
+use studio_core::tool_runner::{run_ghidra_headless, GhidraHeadlessAdapter, GhidraHeadlessMode};
 use studio_core::selfrepair::run_self_repair;
 use studio_core::sample_disk::create_sample_fat_disk;
 use studio_core::util::sha256_hex;
 use studio_core::knowledge::{kb_stats, load_kb, record_frida_behavior, record_ir, record_verified_behavior, search_kb};
 use studio_core::frida_bridge::{run_guest_frida_loop, FridaHookReport};
 use studio_core::guest_runner::run_guest_uia_test;
-use studio_core::pipeline::run_model_pipeline;
+use studio_core::pipeline::{run_model_pipeline, run_model_pipeline_with_router};
 use studio_core::render_capture::{CaptureBackend, CaptureRequest, D2dTraceBackend, D3d11TraceBackend, BACKEND_D2D_TRACE, BACKEND_D3D11_TRACE};
 use studio_core::router::CapabilityRouter;
 use studio_core::toolpack::{find_plugin_executable, validate_tool_pack, ToolCatalog};
@@ -35,7 +37,7 @@ fn arg_value(args: &[String], key: &str) -> Option<String> {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--json]\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> [--out <dir>] [--threshold <0..1>] [--json]  WS4: evidence capture -> BehaviorSpecV2 -> clean-room Rust/Python skeletons -> differential report (partial if threshold unmet or critical mismatch)\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --render-trace-d2d --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 D2D pipeline trace via local Frida (BeginDraw/Clear/FillRectangle/EndDraw, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -99,6 +101,8 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
     let catalog = ToolCatalog::builtin().unwrap_or_else(|_| ToolCatalog::default());
     let probe = probe_qemu();
     let model = LlamaCppGateway::default_local().status();
+    let ghidra = GhidraHeadlessAdapter::discover(None).ok();
+    let default_profiles_path = ModelRouter::default_manifest_path(data_dir);
     serde_json::json!({
         "product": PRODUCT, "version": VERSION, "rulesVersion": RULES_VERSION,
         "platform": std::env::consts::OS, "arch": std::env::consts::ARCH,
@@ -106,6 +110,18 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
         "offline": true, "networkPolicy": "none",
         "assistant": { "localModelOnly": true, "defaultNetwork": false, "noExternalApi": true, "noModelLogin": true, "noTelemetry": true, "boundaryFallback": load_baidu_policy(data_dir), "workstationGuideChars": WORKSTATION_GUIDE.len() },
         "modelDeployment": { "configured": load_deployment(data_dir).is_some(), "modelsDir": find_models_dir().map(|p| p.to_string_lossy().to_string()), "retainModels": "1..2", "hostProfilePersisted": false },
+        "modelRouter": {
+            "manifestFormat": "ModelProfileManifest v1", "supportedProfiles": "1..2", "purposes": ["planner", "code", "reviewer"],
+            "defaultManifestPath": default_profiles_path.to_string_lossy(), "defaultManifestPresent": default_profiles_path.is_file(),
+            "bundledModelWeights": "no multi-model bundle; runtime/models carries at most the single default GGUF",
+            "cli": "--route-models <manifest.json> [--role <role>] [--no-verify] [--json]"
+        },
+        "ghidraHeadless": {
+            "toolPackId": "org.omnire.ghidra-headless", "distributionClass": "official-adapter", "license": "Apache-2.0",
+            "available": ghidra.is_some(), "analyzeHeadless": ghidra.as_ref().map(|a| a.analyze_headless.to_string_lossy().to_string()),
+            "version": ghidra.as_ref().map(|a| a.version.clone()),
+            "cli": "--ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--json]"
+        },
         "selfRepair": { "scope": "workstation-data-dir-only", "modelAdvisoryOnly": true, "command": "--self-repair [--apply]" },
         "guestRuntime": { "runnerImplemented": true, "linuxGuestVerifiedScope": "QEMU TCG + Linux initramfs + omni-guest-agent + QMP snapshot rollback (--guest-selftest)", "linuxGuestAssets": find_linux_guest_assets().is_ok(), "qemuBinary": find_qemu_binary().map(|p| p.to_string_lossy().to_string()), "whpxAcceleration": probe.whpx_acceleration, "windowsImageReady": find_windows_guest_image().is_some(), "windowsImagePath": find_windows_guest_image().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "not found; build or set OMNI_QEMU_IMAGE".into()), "windowsCapabilityOps": ["proc_list", "module_list", "window_list", "screen_capture"] }, "telemetry": "none",
         "executionLevel": "L0 static default; L2 guest auto-allow when backend ready",
@@ -135,7 +151,7 @@ fn doctor_json(data_dir: &Path) -> serde_json::Value {
             "localModelEightRolePipeline": true,
             "qemuGuestRunner": true, "qemuGuestRunnerScope": "linux-tcg-verified + windows-whpx image boot verified via --guest-image-probe (agent, proc/module/window inventory, GDI screenshot)", "guestAgent": true, "guestSnapshotRollback": true, "linuxTcgGuestVerified": true, "windowsGuestImage": find_windows_guest_image().is_some(), "windowsGuestImageBootVerified": true, "windowsGuestCapabilityOps": true,
             "fridaAdapter": "verified (v2.0-alpha): firewall rules pre-authorized in guest image; fixed D:\\frida.cmd launch with per-run --token; 10/10 fresh-snapshot automated runs confirmed (798-825 API calls, 9 APIs, 5 confirmed categories)", "fridaServerBundled": true, "fridaManualHookVerified": true, "fridaAutomatedLoopVerified": true, "fridaAcceptance": {"confirmed": 10, "total": 10}, "fridaPartialNativeProbe": true, "guiUiaAdapter": "verified (v2.0-beta): COM UI Automation Control View tree (bounded depth 12/nodes 5000, worker timeout) + authorized pattern actions; fallback win32-window-list", "renderCaptureAdapter": "partial: guest Win32 GDI BitBlt capture (no DWM/D3D11 swapchain)",
-            "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static-dossier only (8 static stages; dynamic/render stages blocked)", "behaviorSpecV2": true, "cleanRoomGuard": "clean-room-guard/1", "differentialRunner": true, "behaviorDiffScope": "partial: verified for self-authored examples/behavior-test-app probe suite; general targets require authored specs/cases", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
+            "allEightRolesOrchestrated": true, "reconstructionPipeline": true, "reconstructionScope": "static-dossier only (8 static stages; dynamic/render stages blocked)", "behaviorSpecV2": true, "cleanRoomGuard": "clean-room-guard/1", "differentialRunner": true, "behaviorDiffScope": "partial: verified for self-authored examples/behavior-test-app probe suite; general targets require authored specs/cases", "modelProfileRouter": true, "modelRouterScope": "user-supplied 1-2 local models; planner/code/reviewer routing; optional per-profile loopback endpoints; no bundled multi-model weights", "ghidraHeadlessAdapter": "official-adapter manifest + unified ToolRunResult; requires user-installed Ghidra at runtime", "ghidraHeadlessAvailable": ghidra.is_some(), "userSuppliedToolPolicy": "IDA / Binary Ninja / BinDiff manifests require local license attestation; no binaries bundled or cracked", "testExecution": true, "knowledgeBase": true, "modelDeploymentGate": true, "selfRepair": true, "modelProcessIsolation": "process-level: env_clear + sandbox cwd + loopback only (not kernel AppContainer)", "assistant": true,
             "referenceUiAligned": "partial: 9 native views mapped to the 10 reference images"
         }
     })
@@ -373,6 +389,61 @@ fn main() {
         }
         return;
     }
+    if let Some(i) = args.iter().position(|a| a == "--route-models") {
+        let Some(manifest_arg) = args.get(i + 1) else { eprintln!("--route-models requires <manifest.json>"); std::process::exit(2); };
+        let manifest_path = PathBuf::from(manifest_arg);
+        let json = args.iter().any(|a| a == "--json");
+        let verify = !args.iter().any(|a| a == "--no-verify");
+        let role = arg_value(&args, "--role");
+        match ModelRouter::load(&manifest_path) {
+            Ok(router) => {
+                let checks = if verify { router.verify_files() } else { Vec::new() };
+                let verification_ok = checks.iter().all(|v| v.exists && v.sha256_matches);
+                let routes = match role.as_deref() {
+                    Some(r) => router.route_role(r).map(|x| vec![x]),
+                    None => router.route_plan(),
+                };
+                let routes = match routes { Ok(r) => r, Err(e) => { eprintln!("model routing failed: {}", e); std::process::exit(2); } };
+                if json {
+                    let report = serde_json::json!({
+                        "manifestPath": manifest_path.to_string_lossy(),
+                        "schemaVersion": router.manifest.schema_version,
+                        "modelCount": router.manifest.models.len(),
+                        "purposes": ["planner", "code", "reviewer"],
+                        "profiles": router.manifest.models.iter().map(|m| serde_json::json!({
+                            "id": m.id,
+                            "displayName": m.display_name.clone().unwrap_or_else(|| m.id.clone()),
+                            "path": router.resolve_profile_path(m).to_string_lossy(),
+                            "sha256": m.sha256,
+                            "quantization": m.quantization,
+                            "license": m.license,
+                            "purposes": m.purposes.iter().map(|p| p.as_str()).collect::<Vec<_>>(),
+                            "endpoint": m.endpoint,
+                        })).collect::<Vec<_>>(),
+                        "routes": routes,
+                        "verification": { "requested": verify, "ok": verification_ok, "files": checks },
+                        "policy": "user-supplied 1-2 local models declared by path/SHA-256/quantization/license/purpose; no weights bundled in repository or distribution",
+                    });
+                    println!("{}", serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".into()));
+                } else {
+                    println!("OmniRE Studio WS5 model profile router");
+                    println!("manifest: {} · models={}/2 · purposes=planner/code/reviewer", manifest_path.display(), router.manifest.models.len());
+                    for m in &router.manifest.models {
+                        println!("  profile {} · quant={} · license={} · purposes={} · path={}", m.id, m.quantization, m.license, m.purposes.iter().map(|p| p.as_str()).collect::<Vec<_>>().join(","), router.resolve_profile_path(m).display());
+                    }
+                    if verify {
+                        for c in &checks { println!("  verify {}: exists={} sha256Matches={} path={}", c.profile_id, c.exists, c.sha256_matches, c.resolved_path); }
+                    }
+                    for r in &routes {
+                        println!("  route {:<20} -> profile={} purpose={} independentReviewerSlot={} endpoint={}", r.role, r.profile_id, r.purpose.as_str(), r.independent_reviewer_slot, r.endpoint.as_deref().unwrap_or("(default local endpoint)"));
+                    }
+                }
+                if verify && !verification_ok { eprintln!("model file verification failed (use --no-verify to skip hashing)"); std::process::exit(2); }
+            }
+            Err(e) => { eprintln!("invalid model profile manifest: {}", e); std::process::exit(2); }
+        }
+        return;
+    }
     if let Some(_i) = args.iter().position(|a| a == "--deploy-models") {
         let models_dir = arg_value(&args, "--models-dir").map(PathBuf::from).or_else(find_models_dir).ok_or_else(|| "models directory not found (set OMNI_MODELS_DIR)".to_string());
         let models_dir = match models_dir { Ok(d) => d, Err(e) => { eprintln!("{}", e); std::process::exit(2); } };
@@ -452,7 +523,16 @@ fn main() {
     if let Some(i) = args.iter().position(|a| a == "--model-pipeline") {
         let Some(ir_path) = args.get(i + 1) else { eprintln!("--model-pipeline requires <analysis-ir.json>"); std::process::exit(2); };
         let json = args.iter().any(|a| a == "--json");
-        match run_model_pipeline(&data_dir, Path::new(ir_path), None, |role, status, detail| { eprintln!("[{}] role={} {}", status, role, detail); }) {
+        let router = arg_value(&args, "--model-profiles").map(|p| match ModelRouter::load(Path::new(&p)) {
+            Ok(r) => r,
+            Err(e) => { eprintln!("model profile manifest error: {}", e); std::process::exit(2); }
+        });
+        let progress = |role: &str, status: &str, detail: &str| { eprintln!("[{}] role={} {}", status, role, detail); };
+        let result = match &router {
+            Some(r) => run_model_pipeline_with_router(&data_dir, Path::new(ir_path), None, Some(r), progress),
+            None => run_model_pipeline(&data_dir, Path::new(ir_path), None, progress),
+        };
+        match result {
             Ok(outputs) => {
                 if json { println!("{}", serde_json::to_string_pretty(&outputs).unwrap_or_else(|_| "[]".into())); }
                 else {
@@ -464,6 +544,34 @@ fn main() {
                 }
             }
             Err(e) => { eprintln!("model pipeline failed: {}", e); std::process::exit(3); }
+        }
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--ghidra-headless") {
+        let Some(input_arg) = args.get(i + 1) else { eprintln!("--ghidra-headless requires <input>"); std::process::exit(2); };
+        let input = PathBuf::from(input_arg);
+        if !input.is_file() { eprintln!("--ghidra-headless input file not found: {}", input.display()); std::process::exit(2); }
+        let json = args.iter().any(|a| a == "--json");
+        let mode = match arg_value(&args, "--mode") {
+            None => GhidraHeadlessMode::Decompile,
+            Some(v) => match GhidraHeadlessMode::parse(&v) { Some(m) => m, None => { eprintln!("--mode must be inventory or decompile"); std::process::exit(2); } },
+        };
+        let out_dir = arg_value(&args, "--out").map(PathBuf::from).unwrap_or_else(|| {
+            let stem = input.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "input".into());
+            data_dir.join("ghidra-headless").join(stem)
+        });
+        let home = arg_value(&args, "--ghidra-home").map(PathBuf::from);
+        let timeout_ms = arg_value(&args, "--timeout-ms").and_then(|s| s.parse::<u64>().ok()).unwrap_or(600_000);
+        let result = run_ghidra_headless(&input, &out_dir, mode, home.as_deref(), timeout_ms);
+        if json { println!("{}", serde_json::to_string_pretty(&result).unwrap_or_else(|_| "{}".into())); }
+        else {
+            println!("OmniRE Studio WS5 Ghidra headless official adapter");
+            println!("  tool={} version={} license={}", result.tool, result.version, result.license);
+            println!("  inputHash={}", result.input_hash);
+            println!("  outputHash={}", result.output_hash.as_deref().unwrap_or("(none)"));
+            println!("  coverage={}", result.coverage);
+            if let Some(reason) = &result.unavailable_reason { println!("  unavailableReason={}", reason); }
+            println!("  outputDir={}", out_dir.display());
         }
         return;
     }

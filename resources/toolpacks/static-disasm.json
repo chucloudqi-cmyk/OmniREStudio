@@ -3,7 +3,7 @@
   "toolPackId": "org.omnire.static-disasm",
   "name": "Static Disassembly & Decompilation",
   "version": "1.0.0",
-  "description": "Ghidra / Rizin / objdump adapters with built-in structure fallback. Guest-only.",
+  "description": "Built-in lightweight static disassembler/decompiler preface for PE/ELF/Mach-O/.NET with structure fallback. Use org.omnire.ghidra-headless for official user-installed Ghidra headless decompilation.",
   "publisher": {
     "id": "omnire",
     "displayName": "OmniRE Studio",

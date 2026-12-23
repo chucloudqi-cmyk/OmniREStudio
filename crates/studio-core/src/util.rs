@@ -1,5 +1,6 @@
 use sha2::{Digest, Sha256};
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -7,6 +8,19 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     let mut h = Sha256::new();
     h.update(bytes);
     hex::encode(h.finalize())
+}
+
+/// Streaming SHA-256 for potentially large files (models, samples, tool outputs).
+pub fn sha256_file(path: &Path) -> Result<String, String> {
+    let mut f = fs::File::open(path).map_err(|e| format!("open {}: {}", path.display(), e))?;
+    let mut h = Sha256::new();
+    let mut buf = [0u8; 1_048_576];
+    loop {
+        let n = f.read(&mut buf).map_err(|e| format!("read {}: {}", path.display(), e))?;
+        if n == 0 { break; }
+        h.update(&buf[..n]);
+    }
+    Ok(hex::encode(h.finalize()))
 }
 
 pub fn now_secs() -> u64 {
