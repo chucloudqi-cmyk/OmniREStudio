@@ -1,0 +1,2514 @@
+{
+  "schemaVersion": 2,
+  "backend": "d3d11-pipeline-trace",
+  "coverage": "pipeline-partial",
+  "frames": [
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T06:38:22Z",
+      "pixelSource": "none (L2 pipeline trace only; backbuffer pixels not read back)",
+      "drawCalls": [
+        {
+          "elapsedMs": 194,
+          "event": "Draw",
+          "frameIndex": 0,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 13,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 194,
+          "event": "DrawIndexed",
+          "frameIndex": 0,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 14,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "DrawInstanced",
+          "frameIndex": 0,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 15,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "driverType": 1,
+          "elapsedMs": 187,
+          "event": "D3D11CreateDeviceAndSwapChain",
+          "featureLevel": 45056,
+          "flags": 32,
+          "frameIndex": 0,
+          "sequence": 1,
+          "swapchain": {
+            "bufferCount": 2,
+            "bufferUsage": 32,
+            "flags": 0,
+            "format": 28,
+            "height": 360,
+            "sampleCount": 1,
+            "sampleQuality": 0,
+            "swapEffect": 0,
+            "width": 640,
+            "windowed": true
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 191,
+          "event": "CreateVertexShader",
+          "frameIndex": 0,
+          "sequence": 2,
+          "shader": {
+            "bytecodeFnv1a32": "0xc32863f4",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 444,
+            "id": "vs_1",
+            "pointer": "0x26bc8792c50",
+            "stage": "vs"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 191,
+          "event": "CreatePixelShader",
+          "frameIndex": 0,
+          "sequence": 3,
+          "shader": {
+            "bytecodeFnv1a32": "0xd7373c4b",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 384,
+            "id": "ps_2",
+            "pointer": "0x26bc8792810",
+            "stage": "ps"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 192,
+          "event": "RSSetViewports",
+          "frameIndex": 0,
+          "sequence": 4,
+          "threadId": 19288,
+          "viewport": {
+            "height": 360,
+            "maxDepth": 1,
+            "minDepth": 0,
+            "topLeftX": 0,
+            "topLeftY": 0,
+            "width": 640
+          }
+        },
+        {
+          "elapsedMs": 194,
+          "event": "OMSetRenderTargets",
+          "frameIndex": 0,
+          "numViews": 1,
+          "renderTargetViews": [
+            "0x26bc8792af8"
+          ],
+          "sequence": 5,
+          "threadId": 19288
+        },
+        {
+          "color": [
+            0.1502867192029953,
+            0.119999997317791,
+            0.3499999940395355,
+            1
+          ],
+          "elapsedMs": 194,
+          "event": "ClearRenderTargetView",
+          "frameIndex": 0,
+          "renderTargetView": "0x26bc8792af8",
+          "sequence": 6,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "VSSetShader",
+          "frameIndex": 0,
+          "sequence": 7,
+          "shader": {
+            "bytecodeFnv1a32": "0xc32863f4",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 444,
+            "id": "vs_1",
+            "pointer": "0x26bc8792c50",
+            "stage": "vs"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "PSSetShader",
+          "frameIndex": 0,
+          "sequence": 8,
+          "shader": {
+            "bytecodeFnv1a32": "0xd7373c4b",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 384,
+            "id": "ps_2",
+            "pointer": "0x26bc8792810",
+            "stage": "ps"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "IASetInputLayout",
+          "frameIndex": 0,
+          "inputLayout": "0x26bcd730920",
+          "sequence": 9,
+          "threadId": 19288
+        },
+        {
+          "buffers": [
+            {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            }
+          ],
+          "elapsedMs": 194,
+          "event": "IASetVertexBuffers",
+          "frameIndex": 0,
+          "sequence": 10,
+          "startSlot": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "IASetIndexBuffer",
+          "frameIndex": 0,
+          "indexBuffer": {
+            "format": 57,
+            "offset": 0,
+            "pointer": "0x26bcd7050b8"
+          },
+          "sequence": 11,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "IASetPrimitiveTopology",
+          "frameIndex": 0,
+          "sequence": 12,
+          "threadId": 19288,
+          "topology": 4
+        },
+        {
+          "elapsedMs": 194,
+          "event": "Draw",
+          "frameIndex": 0,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 13,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 194,
+          "event": "DrawIndexed",
+          "frameIndex": 0,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 14,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 194,
+          "event": "DrawInstanced",
+          "frameIndex": 0,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 15,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        },
+        {
+          "elapsedMs": 206,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 0,
+          "hr": 0,
+          "sequence": 16,
+          "syncInterval": 1,
+          "threadId": 19288
+        }
+      ],
+      "shaders": [
+        {
+          "bytecodeFnv1a32": "0xc32863f4",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 444,
+          "id": "vs_1",
+          "pointer": "0x26bc8792c50",
+          "stage": "vs"
+        },
+        {
+          "bytecodeFnv1a32": "0xd7373c4b",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 384,
+          "id": "ps_2",
+          "pointer": "0x26bc8792810",
+          "stage": "ps"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "renderTargetView",
+          "observedBy": "ClearRenderTargetView",
+          "pointer": "0x26bc8792af8"
+        },
+        {
+          "kind": "vertexBuffer",
+          "pointer": "0x26bcd70a0b8",
+          "stride": 12
+        },
+        {
+          "formatId": 57,
+          "kind": "indexBuffer",
+          "offset": 0,
+          "pointer": "0x26bcd7050b8"
+        },
+        {
+          "kind": "inputLayout",
+          "pointer": "0x26bcd730920"
+        }
+      ],
+      "swapchain": {
+        "bufferCount": 2,
+        "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+        "formatId": 28,
+        "height": 360,
+        "present": {
+          "elapsedMs": 206,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 0,
+          "hr": 0,
+          "sequence": 16,
+          "syncInterval": 1,
+          "threadId": 19288
+        },
+        "sampleCount": 1,
+        "swapEffect": "DXGI_SWAP_EFFECT_DISCARD",
+        "width": 640,
+        "windowed": true
+      }
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T06:38:22Z",
+      "pixelSource": "none (L2 pipeline trace only; backbuffer pixels not read back)",
+      "drawCalls": [
+        {
+          "elapsedMs": 224,
+          "event": "Draw",
+          "frameIndex": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 25,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 224,
+          "event": "DrawIndexed",
+          "frameIndex": 1,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 26,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "DrawInstanced",
+          "frameIndex": 1,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 27,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 224,
+          "event": "OMSetRenderTargets",
+          "frameIndex": 1,
+          "numViews": 1,
+          "renderTargetViews": [
+            "0x26bc8792af8"
+          ],
+          "sequence": 17,
+          "threadId": 19288
+        },
+        {
+          "color": [
+            0.1530795693397522,
+            0.119999997317791,
+            0.3499999940395355,
+            1
+          ],
+          "elapsedMs": 224,
+          "event": "ClearRenderTargetView",
+          "frameIndex": 1,
+          "renderTargetView": "0x26bc8792af8",
+          "sequence": 18,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "VSSetShader",
+          "frameIndex": 1,
+          "sequence": 19,
+          "shader": {
+            "bytecodeFnv1a32": "0xc32863f4",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 444,
+            "id": "vs_1",
+            "pointer": "0x26bc8792c50",
+            "stage": "vs"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "PSSetShader",
+          "frameIndex": 1,
+          "sequence": 20,
+          "shader": {
+            "bytecodeFnv1a32": "0xd7373c4b",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 384,
+            "id": "ps_2",
+            "pointer": "0x26bc8792810",
+            "stage": "ps"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "IASetInputLayout",
+          "frameIndex": 1,
+          "inputLayout": "0x26bcd730920",
+          "sequence": 21,
+          "threadId": 19288
+        },
+        {
+          "buffers": [
+            {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            }
+          ],
+          "elapsedMs": 224,
+          "event": "IASetVertexBuffers",
+          "frameIndex": 1,
+          "sequence": 22,
+          "startSlot": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "IASetIndexBuffer",
+          "frameIndex": 1,
+          "indexBuffer": {
+            "format": 57,
+            "offset": 0,
+            "pointer": "0x26bcd7050b8"
+          },
+          "sequence": 23,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "IASetPrimitiveTopology",
+          "frameIndex": 1,
+          "sequence": 24,
+          "threadId": 19288,
+          "topology": 4
+        },
+        {
+          "elapsedMs": 224,
+          "event": "Draw",
+          "frameIndex": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 25,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 224,
+          "event": "DrawIndexed",
+          "frameIndex": 1,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 26,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 224,
+          "event": "DrawInstanced",
+          "frameIndex": 1,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 27,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        },
+        {
+          "elapsedMs": 225,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 1,
+          "hr": 0,
+          "sequence": 28,
+          "syncInterval": 1,
+          "threadId": 19288
+        }
+      ],
+      "shaders": [
+        {
+          "bytecodeFnv1a32": "0xc32863f4",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 444,
+          "id": "vs_1",
+          "pointer": "0x26bc8792c50",
+          "stage": "vs"
+        },
+        {
+          "bytecodeFnv1a32": "0xd7373c4b",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 384,
+          "id": "ps_2",
+          "pointer": "0x26bc8792810",
+          "stage": "ps"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "renderTargetView",
+          "observedBy": "ClearRenderTargetView",
+          "pointer": "0x26bc8792af8"
+        },
+        {
+          "kind": "vertexBuffer",
+          "pointer": "0x26bcd70a0b8",
+          "stride": 12
+        },
+        {
+          "formatId": 57,
+          "kind": "indexBuffer",
+          "offset": 0,
+          "pointer": "0x26bcd7050b8"
+        },
+        {
+          "kind": "inputLayout",
+          "pointer": "0x26bcd730920"
+        }
+      ],
+      "swapchain": {
+        "bufferCount": 2,
+        "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+        "formatId": 28,
+        "height": 360,
+        "present": {
+          "elapsedMs": 225,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 1,
+          "hr": 0,
+          "sequence": 28,
+          "syncInterval": 1,
+          "threadId": 19288
+        },
+        "sampleCount": 1,
+        "swapEffect": "DXGI_SWAP_EFFECT_DISCARD",
+        "width": 640,
+        "windowed": true
+      }
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T06:38:22Z",
+      "pixelSource": "none (L2 pipeline trace only; backbuffer pixels not read back)",
+      "drawCalls": [
+        {
+          "elapsedMs": 241,
+          "event": "Draw",
+          "frameIndex": 2,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 37,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 241,
+          "event": "DrawIndexed",
+          "frameIndex": 2,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 38,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "DrawInstanced",
+          "frameIndex": 2,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 39,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 241,
+          "event": "OMSetRenderTargets",
+          "frameIndex": 2,
+          "numViews": 1,
+          "renderTargetViews": [
+            "0x26bc8792af8"
+          ],
+          "sequence": 29,
+          "threadId": 19288
+        },
+        {
+          "color": [
+            0.15485398471355438,
+            0.119999997317791,
+            0.3499999940395355,
+            1
+          ],
+          "elapsedMs": 241,
+          "event": "ClearRenderTargetView",
+          "frameIndex": 2,
+          "renderTargetView": "0x26bc8792af8",
+          "sequence": 30,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "VSSetShader",
+          "frameIndex": 2,
+          "sequence": 31,
+          "shader": {
+            "bytecodeFnv1a32": "0xc32863f4",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 444,
+            "id": "vs_1",
+            "pointer": "0x26bc8792c50",
+            "stage": "vs"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "PSSetShader",
+          "frameIndex": 2,
+          "sequence": 32,
+          "shader": {
+            "bytecodeFnv1a32": "0xd7373c4b",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 384,
+            "id": "ps_2",
+            "pointer": "0x26bc8792810",
+            "stage": "ps"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "IASetInputLayout",
+          "frameIndex": 2,
+          "inputLayout": "0x26bcd730920",
+          "sequence": 33,
+          "threadId": 19288
+        },
+        {
+          "buffers": [
+            {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            }
+          ],
+          "elapsedMs": 241,
+          "event": "IASetVertexBuffers",
+          "frameIndex": 2,
+          "sequence": 34,
+          "startSlot": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "IASetIndexBuffer",
+          "frameIndex": 2,
+          "indexBuffer": {
+            "format": 57,
+            "offset": 0,
+            "pointer": "0x26bcd7050b8"
+          },
+          "sequence": 35,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "IASetPrimitiveTopology",
+          "frameIndex": 2,
+          "sequence": 36,
+          "threadId": 19288,
+          "topology": 4
+        },
+        {
+          "elapsedMs": 241,
+          "event": "Draw",
+          "frameIndex": 2,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 37,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 241,
+          "event": "DrawIndexed",
+          "frameIndex": 2,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 38,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 241,
+          "event": "DrawInstanced",
+          "frameIndex": 2,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 39,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        },
+        {
+          "elapsedMs": 242,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 2,
+          "hr": 0,
+          "sequence": 40,
+          "syncInterval": 1,
+          "threadId": 19288
+        }
+      ],
+      "shaders": [
+        {
+          "bytecodeFnv1a32": "0xc32863f4",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 444,
+          "id": "vs_1",
+          "pointer": "0x26bc8792c50",
+          "stage": "vs"
+        },
+        {
+          "bytecodeFnv1a32": "0xd7373c4b",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 384,
+          "id": "ps_2",
+          "pointer": "0x26bc8792810",
+          "stage": "ps"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "renderTargetView",
+          "observedBy": "ClearRenderTargetView",
+          "pointer": "0x26bc8792af8"
+        },
+        {
+          "kind": "vertexBuffer",
+          "pointer": "0x26bcd70a0b8",
+          "stride": 12
+        },
+        {
+          "formatId": 57,
+          "kind": "indexBuffer",
+          "offset": 0,
+          "pointer": "0x26bcd7050b8"
+        },
+        {
+          "kind": "inputLayout",
+          "pointer": "0x26bcd730920"
+        }
+      ],
+      "swapchain": {
+        "bufferCount": 2,
+        "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+        "formatId": 28,
+        "height": 360,
+        "present": {
+          "elapsedMs": 242,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 2,
+          "hr": 0,
+          "sequence": 40,
+          "syncInterval": 1,
+          "threadId": 19288
+        },
+        "sampleCount": 1,
+        "swapEffect": "DXGI_SWAP_EFFECT_DISCARD",
+        "width": 640,
+        "windowed": true
+      }
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T06:38:22Z",
+      "pixelSource": "none (L2 pipeline trace only; backbuffer pixels not read back)",
+      "drawCalls": [
+        {
+          "elapsedMs": 259,
+          "event": "Draw",
+          "frameIndex": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 49,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 259,
+          "event": "DrawIndexed",
+          "frameIndex": 3,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 50,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "DrawInstanced",
+          "frameIndex": 3,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 51,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 259,
+          "event": "OMSetRenderTargets",
+          "frameIndex": 3,
+          "numViews": 1,
+          "renderTargetViews": [
+            "0x26bc8792af8"
+          ],
+          "sequence": 41,
+          "threadId": 19288
+        },
+        {
+          "color": [
+            0.15663424134254456,
+            0.119999997317791,
+            0.3499999940395355,
+            1
+          ],
+          "elapsedMs": 259,
+          "event": "ClearRenderTargetView",
+          "frameIndex": 3,
+          "renderTargetView": "0x26bc8792af8",
+          "sequence": 42,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "VSSetShader",
+          "frameIndex": 3,
+          "sequence": 43,
+          "shader": {
+            "bytecodeFnv1a32": "0xc32863f4",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 444,
+            "id": "vs_1",
+            "pointer": "0x26bc8792c50",
+            "stage": "vs"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "PSSetShader",
+          "frameIndex": 3,
+          "sequence": 44,
+          "shader": {
+            "bytecodeFnv1a32": "0xd7373c4b",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 384,
+            "id": "ps_2",
+            "pointer": "0x26bc8792810",
+            "stage": "ps"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "IASetInputLayout",
+          "frameIndex": 3,
+          "inputLayout": "0x26bcd730920",
+          "sequence": 45,
+          "threadId": 19288
+        },
+        {
+          "buffers": [
+            {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            }
+          ],
+          "elapsedMs": 259,
+          "event": "IASetVertexBuffers",
+          "frameIndex": 3,
+          "sequence": 46,
+          "startSlot": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "IASetIndexBuffer",
+          "frameIndex": 3,
+          "indexBuffer": {
+            "format": 57,
+            "offset": 0,
+            "pointer": "0x26bcd7050b8"
+          },
+          "sequence": 47,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "IASetPrimitiveTopology",
+          "frameIndex": 3,
+          "sequence": 48,
+          "threadId": 19288,
+          "topology": 4
+        },
+        {
+          "elapsedMs": 259,
+          "event": "Draw",
+          "frameIndex": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 49,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 259,
+          "event": "DrawIndexed",
+          "frameIndex": 3,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 50,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 259,
+          "event": "DrawInstanced",
+          "frameIndex": 3,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 51,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        },
+        {
+          "elapsedMs": 259,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 3,
+          "hr": 0,
+          "sequence": 52,
+          "syncInterval": 1,
+          "threadId": 19288
+        }
+      ],
+      "shaders": [
+        {
+          "bytecodeFnv1a32": "0xc32863f4",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 444,
+          "id": "vs_1",
+          "pointer": "0x26bc8792c50",
+          "stage": "vs"
+        },
+        {
+          "bytecodeFnv1a32": "0xd7373c4b",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 384,
+          "id": "ps_2",
+          "pointer": "0x26bc8792810",
+          "stage": "ps"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "renderTargetView",
+          "observedBy": "ClearRenderTargetView",
+          "pointer": "0x26bc8792af8"
+        },
+        {
+          "kind": "vertexBuffer",
+          "pointer": "0x26bcd70a0b8",
+          "stride": 12
+        },
+        {
+          "formatId": 57,
+          "kind": "indexBuffer",
+          "offset": 0,
+          "pointer": "0x26bcd7050b8"
+        },
+        {
+          "kind": "inputLayout",
+          "pointer": "0x26bcd730920"
+        }
+      ],
+      "swapchain": {
+        "bufferCount": 2,
+        "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+        "formatId": 28,
+        "height": 360,
+        "present": {
+          "elapsedMs": 259,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 3,
+          "hr": 0,
+          "sequence": 52,
+          "syncInterval": 1,
+          "threadId": 19288
+        },
+        "sampleCount": 1,
+        "swapEffect": "DXGI_SWAP_EFFECT_DISCARD",
+        "width": 640,
+        "windowed": true
+      }
+    },
+    {
+      "imageSha256": "",
+      "width": 640,
+      "height": 360,
+      "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+      "bytes": 0,
+      "artifactPath": "",
+      "capturedAt": "2026-12-23T06:38:22Z",
+      "pixelSource": "none (L2 pipeline trace only; backbuffer pixels not read back)",
+      "drawCalls": [
+        {
+          "elapsedMs": 277,
+          "event": "Draw",
+          "frameIndex": 4,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 61,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 277,
+          "event": "DrawIndexed",
+          "frameIndex": 4,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 62,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "DrawInstanced",
+          "frameIndex": 4,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 63,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        }
+      ],
+      "pipelineEvents": [
+        {
+          "elapsedMs": 277,
+          "event": "OMSetRenderTargets",
+          "frameIndex": 4,
+          "numViews": 1,
+          "renderTargetViews": [
+            "0x26bc8792af8"
+          ],
+          "sequence": 53,
+          "threadId": 19288
+        },
+        {
+          "color": [
+            0.15840815007686615,
+            0.119999997317791,
+            0.3499999940395355,
+            1
+          ],
+          "elapsedMs": 277,
+          "event": "ClearRenderTargetView",
+          "frameIndex": 4,
+          "renderTargetView": "0x26bc8792af8",
+          "sequence": 54,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "VSSetShader",
+          "frameIndex": 4,
+          "sequence": 55,
+          "shader": {
+            "bytecodeFnv1a32": "0xc32863f4",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 444,
+            "id": "vs_1",
+            "pointer": "0x26bc8792c50",
+            "stage": "vs"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "PSSetShader",
+          "frameIndex": 4,
+          "sequence": 56,
+          "shader": {
+            "bytecodeFnv1a32": "0xd7373c4b",
+            "bytecodeMagic": "DXBC",
+            "bytecodeSize": 384,
+            "id": "ps_2",
+            "pointer": "0x26bc8792810",
+            "stage": "ps"
+          },
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "IASetInputLayout",
+          "frameIndex": 4,
+          "inputLayout": "0x26bcd730920",
+          "sequence": 57,
+          "threadId": 19288
+        },
+        {
+          "buffers": [
+            {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            }
+          ],
+          "elapsedMs": 277,
+          "event": "IASetVertexBuffers",
+          "frameIndex": 4,
+          "sequence": 58,
+          "startSlot": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "IASetIndexBuffer",
+          "frameIndex": 4,
+          "indexBuffer": {
+            "format": 57,
+            "offset": 0,
+            "pointer": "0x26bcd7050b8"
+          },
+          "sequence": 59,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "IASetPrimitiveTopology",
+          "frameIndex": 4,
+          "sequence": 60,
+          "threadId": 19288,
+          "topology": 4
+        },
+        {
+          "elapsedMs": 277,
+          "event": "Draw",
+          "frameIndex": 4,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 61,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCount": 3
+        },
+        {
+          "baseVertexLocation": 0,
+          "elapsedMs": 277,
+          "event": "DrawIndexed",
+          "frameIndex": 4,
+          "indexCount": 3,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 62,
+          "startIndexLocation": 0,
+          "threadId": 19288
+        },
+        {
+          "elapsedMs": 277,
+          "event": "DrawInstanced",
+          "frameIndex": 4,
+          "instanceCount": 1,
+          "pipeline": {
+            "indexBuffer": {
+              "format": 57,
+              "offset": 0,
+              "pointer": "0x26bcd7050b8"
+            },
+            "inputLayout": "0x26bcd730920",
+            "pixelShader": {
+              "bytecodeFnv1a32": "0xd7373c4b",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 384,
+              "id": "ps_2",
+              "pointer": "0x26bc8792810",
+              "stage": "ps"
+            },
+            "primitiveTopology": 4,
+            "renderTargetView": "0x26bc8792af8",
+            "vertexBuffer": {
+              "pointer": "0x26bcd70a0b8",
+              "stride": 12
+            },
+            "vertexShader": {
+              "bytecodeFnv1a32": "0xc32863f4",
+              "bytecodeMagic": "DXBC",
+              "bytecodeSize": 444,
+              "id": "vs_1",
+              "pointer": "0x26bc8792c50",
+              "stage": "vs"
+            },
+            "viewport": {
+              "height": 360,
+              "maxDepth": 1,
+              "minDepth": 0,
+              "topLeftX": 0,
+              "topLeftY": 0,
+              "width": 640
+            }
+          },
+          "sequence": 63,
+          "startInstanceLocation": 0,
+          "startVertexLocation": 0,
+          "threadId": 19288,
+          "vertexCountPerInstance": 3
+        },
+        {
+          "elapsedMs": 277,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 4,
+          "hr": 0,
+          "sequence": 64,
+          "syncInterval": 1,
+          "threadId": 19288
+        }
+      ],
+      "shaders": [
+        {
+          "bytecodeFnv1a32": "0xc32863f4",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 444,
+          "id": "vs_1",
+          "pointer": "0x26bc8792c50",
+          "stage": "vs"
+        },
+        {
+          "bytecodeFnv1a32": "0xd7373c4b",
+          "bytecodeMagic": "DXBC",
+          "bytecodeSize": 384,
+          "id": "ps_2",
+          "pointer": "0x26bc8792810",
+          "stage": "ps"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "renderTargetView",
+          "observedBy": "ClearRenderTargetView",
+          "pointer": "0x26bc8792af8"
+        },
+        {
+          "kind": "vertexBuffer",
+          "pointer": "0x26bcd70a0b8",
+          "stride": 12
+        },
+        {
+          "formatId": 57,
+          "kind": "indexBuffer",
+          "offset": 0,
+          "pointer": "0x26bcd7050b8"
+        },
+        {
+          "kind": "inputLayout",
+          "pointer": "0x26bcd730920"
+        }
+      ],
+      "swapchain": {
+        "bufferCount": 2,
+        "format": "DXGI_FORMAT_R8G8B8A8_UNORM",
+        "formatId": 28,
+        "height": 360,
+        "present": {
+          "elapsedMs": 277,
+          "event": "Present",
+          "flags": 0,
+          "frameIndex": 4,
+          "hr": 0,
+          "sequence": 64,
+          "syncInterval": 1,
+          "threadId": 19288
+        },
+        "sampleCount": 1,
+        "swapEffect": "DXGI_SWAP_EFFECT_DISCARD",
+        "width": 640,
+        "windowed": true
+      }
+    }
+  ],
+  "limitations": [
+    "L2 pipeline-partial: Frida hooks cover D3D11CreateDeviceAndSwapChain / D3D11CreateDevice, IDXGISwapChain::Present and ID3D11DeviceContext ClearRenderTargetView / Draw / DrawIndexed / DrawInstanced / DrawIndexedInstanced plus selected state setters; not every D3D11 method, pipeline stage, resource upload or command-list replay is traced.",
+    "Frame pixels are not captured in L2 trace mode (no backbuffer readback; imageSha256 and artifactPath are empty and bytes=0).",
+    "Draw and Present events are observed at the immediate-context COM call boundary in the target process; driver-internal draws and deferred command lists are not observed.",
+    "Shader identity is limited to DXBC bytecode length and FNV-1a 32-bit hash (no shader disassembly, reflection or source correlation).",
+    "Only the self-authored examples/render-test-app render-test-app-d3d11.exe regression target was traced on the local host; other D3D11 applications, D3D12 and D2D (L3) remain untested."
+  ],
+  "requestedBackend": "d3d11-pipeline-trace",
+  "fallbackUsed": false,
+  "fallbackReason": null,
+  "pipelineHooksUsed": true,
+  "capturedAt": "2026-12-23T06:38:22Z",
+  "trace": {
+    "captureDurationMs": 896,
+    "clearCount": 5,
+    "device": {
+      "driverType": 1,
+      "event": "D3D11CreateDeviceAndSwapChain",
+      "featureLevel": 45056,
+      "flags": 32,
+      "swapchain": {
+        "bufferCount": 2,
+        "bufferUsage": 32,
+        "flags": 0,
+        "format": 28,
+        "height": 360,
+        "sampleCount": 1,
+        "sampleQuality": 0,
+        "swapEffect": 0,
+        "width": 640,
+        "windowed": true
+      }
+    },
+    "drawCallCount": 15,
+    "eventCount": 64,
+    "eventCounts": {
+      "ClearRenderTargetView": 5,
+      "CreatePixelShader": 1,
+      "CreateVertexShader": 1,
+      "D3D11CreateDeviceAndSwapChain": 1,
+      "Draw": 5,
+      "DrawIndexed": 5,
+      "DrawInstanced": 5,
+      "IASetIndexBuffer": 5,
+      "IASetInputLayout": 5,
+      "IASetPrimitiveTopology": 5,
+      "IASetVertexBuffers": 5,
+      "OMSetRenderTargets": 5,
+      "PSSetShader": 5,
+      "Present": 5,
+      "RSSetViewports": 1,
+      "VSSetShader": 5
+    },
+    "framesObserved": 5,
+    "framesRequested": 5,
+    "fridaVersion": "17.32.1",
+    "hookedFunctions": [
+      "d3d11.dll!D3D11CreateDeviceAndSwapChain",
+      "d3d11.dll!D3D11CreateDevice",
+      "IDXGISwapChain::Present",
+      "ID3D11Device::CreateVertexShader",
+      "ID3D11Device::CreatePixelShader",
+      "ID3D11DeviceContext::ClearRenderTargetView",
+      "ID3D11DeviceContext::Draw",
+      "ID3D11DeviceContext::DrawIndexed",
+      "ID3D11DeviceContext::DrawInstanced",
+      "ID3D11DeviceContext::DrawIndexedInstanced",
+      "ID3D11DeviceContext::VSSetShader",
+      "ID3D11DeviceContext::PSSetShader",
+      "ID3D11DeviceContext::IASetPrimitiveTopology",
+      "ID3D11DeviceContext::OMSetRenderTargets",
+      "ID3D11DeviceContext::IASetVertexBuffers",
+      "ID3D11DeviceContext::IASetIndexBuffer",
+      "ID3D11DeviceContext::IASetInputLayout",
+      "ID3D11DeviceContext::RSSetViewports"
+    ],
+    "pid": 21444,
+    "presentCount": 5,
+    "shaderCount": 2,
+    "swapchainDesc": {
+      "bufferCount": 2,
+      "bufferUsage": 32,
+      "flags": 0,
+      "format": 28,
+      "height": 360,
+      "sampleCount": 1,
+      "sampleQuality": 0,
+      "swapEffect": 0,
+      "width": 640,
+      "windowed": true
+    },
+    "target": "D:\\AI WORK\\omni-studio\\dist\\OmniREStudio_final\\runtime\\render-test-app-d3d11.exe",
+    "targetSha256": "e8ab6383da80e3cc55d8ab6a610c60dcc9face48905f069739b5d060076fe41c",
+    "traceReportPath": "D:\\AI WORK\\omni-studio\\docs\\evidence\\ws2-l2\\ws2-l2-trace.json"
+  }
+}

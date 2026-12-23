@@ -2367,7 +2367,7 @@ impl StudioApp {
                 }
             } else {
                 ui.add_space(3.0);
-                ui.label(RichText::new("No render-evidence-v2.json found under data/guest-actions. L0 = GDI only; L1 = Frame only (DXGI Desktop Duplication, automatic fallback to L0); L2/L3 pipeline traces remain planned.").color(C_DIM).size(10.4));
+                ui.label(RichText::new("No render-evidence-v2.json found under data/guest-actions. L0 = GDI only; L1 = Frame only (DXGI Desktop Duplication, automatic fallback to L0); L2 D3D11 pipeline trace = pipeline-partial (host Frida, --render-trace-d3d11 --target <exe>); L3 D2D remains planned.").color(C_DIM).size(10.4));
             }
         });
         ui.add_space(8.0);

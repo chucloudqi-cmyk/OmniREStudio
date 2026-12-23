@@ -22,6 +22,7 @@ use studio_core::knowledge::{kb_stats, load_kb, record_frida_behavior, record_ir
 use studio_core::frida_bridge::{run_guest_frida_loop, FridaHookReport};
 use studio_core::guest_runner::run_guest_uia_test;
 use studio_core::pipeline::run_model_pipeline;
+use studio_core::render_capture::{CaptureBackend, CaptureRequest, D3d11TraceBackend, BACKEND_D3D11_TRACE};
 use studio_core::router::CapabilityRouter;
 use studio_core::toolpack::{find_plugin_executable, validate_tool_pack, ToolCatalog};
 use studio_core::{PRODUCT, RULES_VERSION, VERSION};
@@ -33,7 +34,7 @@ fn arg_value(args: &[String], key: &str) -> Option<String> {
 
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--json]\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static dossier + runnable verification scaffold\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>]\n  OmniREStudio --model-pipeline <analysis-ir.json> [--json]\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static dossier + runnable verification scaffold\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; capture API args; promote Detected -> Confirmed\n  OmniREStudio --render-trace-d3d11 --target <exe> [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 D3D11 pipeline trace via local Frida (Present/Clear/Draw*, pipeline-partial)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
 }
@@ -167,6 +168,51 @@ fn main() {
     let data_dir = arg_value(&args, "--data-dir").map(PathBuf::from).unwrap_or_else(default_data_dir);
     if args.iter().any(|a| a == "--help" || a == "-h") { print!("{}", usage()); return; }
     if args.iter().any(|a| a == "--version") { println!("{} {}", PRODUCT, VERSION); return; }
+    if args.iter().any(|a| a == "--render-trace-d3d11") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(target_arg) = arg_value(&args, "--target") else { eprintln!("--render-trace-d3d11 requires --target <exe>"); std::process::exit(2); };
+        let target = PathBuf::from(&target_arg);
+        if !target.is_file() { eprintln!("--target file not found: {}", target.display()); std::process::exit(2); }
+        let frames = arg_value(&args, "--frames").and_then(|s| s.parse::<u32>().ok()).unwrap_or(5).clamp(1, 120);
+        let timeout_ms = arg_value(&args, "--timeout-ms").and_then(|s| s.parse::<u64>().ok()).unwrap_or(30_000).max(20_000);
+        let frida_dir = arg_value(&args, "--frida-dir").map(PathBuf::from).or_else(|| env::var("OMNI_FRIDA_DIR").ok().map(PathBuf::from)).or_else(|| {
+            let exe = env::current_exe().ok()?;
+            let d = exe.parent()?.join("runtime").join("frida");
+            if d.join("python").is_dir() || d.join("pylibs").is_dir() { Some(d) } else { None }
+        }).or_else(|| { let d = PathBuf::from("runtime").join("frida"); if d.join("python").is_dir() || d.join("pylibs").is_dir() { Some(d) } else { None } });
+        let backend = match frida_dir { Some(d) => D3d11TraceBackend::with_frida_dir(d), None => D3d11TraceBackend::new() };
+        let default_out = data_dir.join("guest-actions").join("render-evidence-v2.json");
+        let out_path = arg_value(&args, "--out").map(PathBuf::from).unwrap_or_else(|| default_out.clone());
+        let work_dir = out_path.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| data_dir.clone());
+        if let Err(e) = fs::create_dir_all(&work_dir) { eprintln!("create output directory failed: {}", e); std::process::exit(1); }
+        let req = CaptureRequest { hwnd: None, backend_preference: Some(BACKEND_D3D11_TRACE.into()), timeout_ms, max_frames: frames };
+        match backend.capture_local(&target, &req, &work_dir) {
+            Ok(ev) => {
+                let canonical_ev = work_dir.join("render-evidence-v2.json");
+                if out_path != canonical_ev {
+                    if let Err(e) = fs::write(&out_path, serde_json::to_string_pretty(&ev).unwrap_or_default()) { eprintln!("write render evidence failed: {}", e); std::process::exit(1); }
+                }
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&ev).unwrap_or_else(|_| "{}".into()));
+                } else {
+                    let draws: usize = ev.frames.iter().map(|f| f.draw_calls.len()).sum();
+                    let events: usize = ev.frames.iter().map(|f| f.pipeline_events.len()).sum();
+                    let shaders: usize = ev.frames.first().map(|f| f.shaders.len()).unwrap_or(0);
+                    let presents = ev.trace.as_ref().and_then(|t| t.get("presentCount")).and_then(|v| v.as_u64()).unwrap_or(0);
+                    let clears = ev.trace.as_ref().and_then(|t| t.get("clearCount")).and_then(|v| v.as_u64()).unwrap_or(0);
+                    let frida = ev.trace.as_ref().and_then(|t| t.get("fridaVersion")).and_then(|v| v.as_str()).unwrap_or("?");
+                    println!("OmniRE Studio L2 D3D11 pipeline trace (Frida {})", frida);
+                    println!("  target: {} (sha256 {})", target.display(), ev.trace.as_ref().and_then(|t| t.get("targetSha256")).and_then(|v| v.as_str()).unwrap_or("?"));
+                    println!("  backend={} · coverage={} · pipelineHooksUsed={} · frames={} · events={} · draws={} · clears={} · presents={} · shaders={}", ev.backend, ev.coverage, ev.pipeline_hooks_used, ev.frames.len(), events, draws, clears, presents, shaders);
+                    println!("  artifact: {}", out_path.display());
+                    for l in ev.limitations.iter().take(3) { println!("  limitation: {}", l); }
+                }
+                if ev.coverage != studio_core::render_capture::COVERAGE_PIPELINE_PARTIAL && ev.coverage != studio_core::render_capture::COVERAGE_PIPELINE_COMPLETE { eprintln!("unexpected coverage {}", ev.coverage); std::process::exit(1); }
+            }
+            Err(e) => { eprintln!("D3D11 pipeline trace failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
     if args.iter().any(|a| a == "--doctor") { println!("{}", print_doctor(&data_dir, args.iter().any(|a| a == "--json"))); return; }
     if args.iter().any(|a| a == "--self-test") {
         match run_self_test(&data_dir) { Ok(r) => println!("{}", r), Err(e) => { eprintln!("SELF-TEST FAIL: {}", e); std::process::exit(1); } }

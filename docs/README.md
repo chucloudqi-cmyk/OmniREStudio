@@ -12,6 +12,8 @@
 - [WS6 Engineering Baseline](14-ws6-engineering-baseline.md)
 - [WS3 UI Automation Acceptance](15-ws3-uia-acceptance.md)
 - [WS2 Render Capture L1 Acceptance](16-ws2-l1-render-capture.md)
+- [WS2 L2 D3D11 Pipeline Trace Acceptance](17-ws2-l2-d3d11-pipeline-trace.md)
+- [Uninstaller Self-Deletion Regression Fix](18-uninstaller-self-delete-fix.md)
 
 Repository README: [../README.md](../README.md)
 

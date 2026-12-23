@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::guest_runner::GuestSession;
 use crate::util::{now_iso, sha256_hex};
@@ -74,6 +75,9 @@ pub struct RenderFrame {
     /// Pipeline fields are omitted for L0/L1 frame-only evidence: an empty array must never imply a pipeline trace.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub draw_calls: Vec<Value>,
+    /// Ordered L2 pipeline events (ClearRenderTargetView, Draw*, Present, state binds) for pipeline coverage.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pipeline_events: Vec<Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shaders: Vec<Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -101,6 +105,9 @@ pub struct RenderFrameEvidence {
     pub pipeline_hooks_used: bool,
     #[serde(default)]
     pub captured_at: String,
+    /// Provenance for pipeline trace evidence (Frida version, hooked APIs, target hash, event counts).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<Value>,
 }
 
 impl RenderFrameEvidence {
@@ -111,20 +118,31 @@ impl RenderFrameEvidence {
         let allowed_cov = [COVERAGE_PIXELS_ONLY, COVERAGE_FRAME_ONLY, COVERAGE_PIPELINE_PARTIAL, COVERAGE_PIPELINE_COMPLETE];
         if !allowed_cov.contains(&self.coverage.as_str()) { return Err(format!("unsupported render coverage '{}'", self.coverage)); }
         if self.frames.is_empty() { return Err("render evidence has no frames".into()); }
-        if self.coverage == COVERAGE_FRAME_ONLY && self.frames.iter().any(|f| !f.draw_calls.is_empty() || !f.shaders.is_empty() || !f.resources.is_empty() || f.swapchain.is_some()) {
-            return Err("frame-only evidence must not include pipeline arrays (drawCalls/shaders/resources/swapchain)".into());
+        let frame_only = self.coverage == COVERAGE_FRAME_ONLY || self.coverage == COVERAGE_PIXELS_ONLY;
+        if frame_only && self.frames.iter().any(|f| !f.draw_calls.is_empty() || !f.pipeline_events.is_empty() || !f.shaders.is_empty() || !f.resources.is_empty() || f.swapchain.is_some()) {
+            return Err("frame-only/pixels-only evidence must not include pipeline arrays (drawCalls/pipelineEvents/shaders/resources/swapchain)".into());
         }
-        if !self.pipeline_hooks_used && self.coverage.starts_with("pipeline-") { return Err("pipeline coverage requires pipelineHooksUsed=true".into()); }
+        if self.coverage.starts_with("pipeline-") {
+            if !self.pipeline_hooks_used { return Err("pipeline coverage requires pipelineHooksUsed=true".into()); }
+            if self.limitations.is_empty() { return Err("pipeline coverage requires at least one honest limitation".into()); }
+            if self.frames.iter().all(|f| f.draw_calls.is_empty() && f.pipeline_events.is_empty()) {
+                return Err("pipeline coverage requires captured drawCalls or pipelineEvents".into());
+            }
+        }
         Ok(())
     }
 }
 
-/// Unified capture backend trait. L0 = DWM GDI, L1 = WGC/DXGI frame; pipeline trace backends are future L2/L3.
+/// Unified capture backend trait. L0 = DWM GDI, L1 = WGC/DXGI frame, L2/L3 = pipeline traces.
 pub trait CaptureBackend {
     fn id(&self) -> &'static str;
     fn level(&self) -> u8 { backend_level(self.id()) }
     fn coverage(&self) -> &'static str;
     fn capture(&self, session: &mut GuestSession, req: &CaptureRequest, work_dir: &Path) -> Result<RenderFrameEvidence, String>;
+    /// Host-local capture for backends that instrument a local target process directly (L2+).
+    fn capture_local(&self, _target: &Path, _req: &CaptureRequest, _work_dir: &Path) -> Result<RenderFrameEvidence, String> {
+        Err(format!("backend '{}' does not support host-local capture", self.id()))
+    }
 }
 
 fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
@@ -170,7 +188,7 @@ impl CaptureBackend for DwmGdiBackend {
         let mut limitations = vec!["L0: DWM-composited desktop/window pixels from Win32 GDI BitBlt only; no draw calls, shaders, resources or swapchain pipeline trace.".to_string()];
         if req.hwnd.unwrap_or(0) != 0 { limitations.push("Window-DC BitBlt may be black for DirectX-rendered windows; desktop GDI is preferred for composited content.".into()); }
         let frame = RenderFrame { image_sha256: sha256_hex(&bytes), width, height, format: fmt, bytes: bytes.len(), artifact_path: path, captured_at: now_iso(), pixel_source: "Win32 GDI BitBlt (DWM-composited desktop/window frame)".into(), ..Default::default() };
-        let ev = RenderFrameEvidence { schema_version: 2, backend: BACKEND_GDI.into(), coverage: COVERAGE_PIXELS_ONLY.into(), frames: vec![frame], limitations, requested_backend: req.backend_preference.clone().unwrap_or_else(|| BACKEND_GDI.into()), fallback_used: false, fallback_reason: None, pipeline_hooks_used: false, captured_at: now_iso() };
+        let ev = RenderFrameEvidence { schema_version: 2, backend: BACKEND_GDI.into(), coverage: COVERAGE_PIXELS_ONLY.into(), frames: vec![frame], limitations, requested_backend: req.backend_preference.clone().unwrap_or_else(|| BACKEND_GDI.into()), fallback_used: false, fallback_reason: None, pipeline_hooks_used: false, captured_at: now_iso(), trace: None };
         ev.valid_shape()?;
         Ok(ev)
     }
@@ -188,14 +206,14 @@ impl CaptureBackend for DxgiDuplicationBackend {
         }
         let (fmt, width, height, path, bytes, source) = decode_frame_response(&v, work_dir, "l1-dxgi")?;
         let mut limitations = vec![
-            "L1: DXGI Desktop Duplication provides composited desktop frame pixels only; no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace was captured (L2/L3 not implemented).".to_string(),
+            "L1: DXGI Desktop Duplication provides composited desktop frame pixels only; no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace was captured (L2 D3D11 trace is a separate host-local pass; L3 D2D is not implemented).".to_string(),
             "L1 uses no graphics API hooks (pipelineHooksUsed=false).".to_string(),
         ];
         if let Some(arr) = v.get("limitations").and_then(|x| x.as_array()) { for s in arr.iter().filter_map(|x| x.as_str()) { let s = s.to_string(); if !limitations.contains(&s) { limitations.push(s); } } }
         if let Some(ad) = v.get("adapter").and_then(|x| x.as_str()).filter(|s| !s.is_empty()) { limitations.push(format!("DXGI adapter: {}", ad)); }
         if let Some(o) = v.get("output").and_then(|x| x.as_str()).filter(|s| !s.is_empty()) { limitations.push(format!("DXGI output: {}", o)); }
         let frame = RenderFrame { image_sha256: sha256_hex(&bytes), width, height, format: fmt, bytes: bytes.len(), artifact_path: path, captured_at: now_iso(), pixel_source: if source.is_empty() { "DXGI Desktop Duplication (D3D11 staging readback)".into() } else { source }, ..Default::default() };
-        let ev = RenderFrameEvidence { schema_version: 2, backend: BACKEND_DXGI.into(), coverage: COVERAGE_FRAME_ONLY.into(), frames: vec![frame], limitations, requested_backend: req.backend_preference.clone().unwrap_or_else(|| BACKEND_DXGI.into()), fallback_used: false, fallback_reason: None, pipeline_hooks_used: false, captured_at: now_iso() };
+        let ev = RenderFrameEvidence { schema_version: 2, backend: BACKEND_DXGI.into(), coverage: COVERAGE_FRAME_ONLY.into(), frames: vec![frame], limitations, requested_backend: req.backend_preference.clone().unwrap_or_else(|| BACKEND_DXGI.into()), fallback_used: false, fallback_reason: None, pipeline_hooks_used: false, captured_at: now_iso(), trace: None };
         ev.valid_shape()?;
         Ok(ev)
     }
@@ -219,7 +237,7 @@ where F: FnOnce() -> Result<RenderFrameEvidence, String> {
     }
 }
 
-/// Try L1 (DXGI Desktop Duplication) and fall back to L0 (DWM GDI) on failure. Future L2/L3 backends plug into the same trait.
+/// Try L1 (DXGI Desktop Duplication) and fall back to L0 (DWM GDI) on failure. L2/L3 backends plug into the same trait.
 pub fn capture_with_fallback(session: &mut GuestSession, req: &CaptureRequest, work_dir: &Path) -> Result<RenderFrameEvidence, String> {
     let pref = req.backend_preference.clone().unwrap_or_else(|| BACKEND_DXGI.to_string());
     if pref == BACKEND_GDI || pref.eq_ignore_ascii_case("gdi") || pref == "l0" {
@@ -231,12 +249,278 @@ pub fn capture_with_fallback(session: &mut GuestSession, req: &CaptureRequest, w
     select_with_fallback(l1, || DwmGdiBackend.capture(session, req, work_dir), &pref)
 }
 
+/// L2: D3D11 pipeline trace via the bundled Frida runtime against a local target process.
+/// Coverage is `pipeline-partial`: Present/ClearRenderTargetView/Draw* and selected state
+/// bindings are observed through COM vtable hooks, while pixels, full resource contents,
+/// command-list replay and all pipeline stages remain outside this pass.
+pub struct D3d11TraceBackend {
+    frida_dir: Option<PathBuf>,
+}
+
+impl D3d11TraceBackend {
+    pub fn new() -> Self { Self { frida_dir: None } }
+    pub fn with_frida_dir(dir: PathBuf) -> Self { Self { frida_dir: Some(dir) } }
+}
+
+impl Default for D3d11TraceBackend {
+    fn default() -> Self { Self::new() }
+}
+
+fn resolve_frida_dir(explicit: Option<&Path>) -> Option<PathBuf> {
+    if let Some(d) = explicit {
+        if d.is_dir() { return Some(d.to_path_buf()); }
+    }
+    if let Ok(d) = std::env::var("OMNI_FRIDA_DIR") {
+        let p = PathBuf::from(d);
+        if p.is_dir() { return Some(p); }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let p = parent.join("runtime").join("frida");
+            if p.is_dir() { return Some(p); }
+        }
+    }
+    let p = PathBuf::from("runtime").join("frida");
+    if p.is_dir() { return Some(p); }
+    None
+}
+
+fn is_draw_event(ev: &Value) -> bool {
+    matches!(ev.get("event").and_then(|v| v.as_str()), Some("Draw" | "DrawIndexed" | "DrawInstanced" | "DrawIndexedInstanced"))
+}
+
+fn dxgi_format_name(id: u32) -> &'static str {
+    match id {
+        10 => "DXGI_FORMAT_R16G16B16A16_FLOAT",
+        24 => "DXGI_FORMAT_R10G10B10A2_UNORM",
+        28 => "DXGI_FORMAT_R8G8B8A8_UNORM",
+        29 => "DXGI_FORMAT_R8G8B8A8_UNORM_SRGB",
+        87 => "DXGI_FORMAT_B8G8R8A8_UNORM",
+        _ => "DXGI_FORMAT_UNKNOWN",
+    }
+}
+
+fn dxgi_swap_effect_name(id: u32) -> &'static str {
+    match id {
+        0 => "DXGI_SWAP_EFFECT_DISCARD",
+        1 => "DXGI_SWAP_EFFECT_SEQUENTIAL",
+        3 => "DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL",
+        4 => "DXGI_SWAP_EFFECT_FLIP_DISCARD",
+        _ => "DXGI_SWAP_EFFECT_UNKNOWN",
+    }
+}
+
+fn push_unique_shader(shaders: &mut Vec<Value>, seen: &mut BTreeSet<String>, all: &[Value], candidate: &Value) {
+    let Some(id) = candidate.get("id").and_then(|v| v.as_str()) else { return; };
+    if id.is_empty() || !seen.insert(id.to_string()) { return; }
+    let full = all.iter().find(|s| s.get("id").and_then(|v| v.as_str()) == Some(id)).cloned().unwrap_or_else(|| candidate.clone());
+    shaders.push(full);
+}
+
+/// Convert a raw Frida D3D11 trace report (captured by scripts/frida/render_d3d11_trace.py)
+/// into schema-conformant RenderEvidenceV2 with honest `pipeline-partial` coverage.
+pub fn evidence_from_trace_report(report: &Value, target: &Path, artifact_dir: &Path) -> Result<RenderFrameEvidence, String> {
+    let status = report.get("status").and_then(|v| v.as_str()).unwrap_or("");
+    if status != "captured" {
+        return Err(format!("trace report status='{}' (expected captured); errors={}", status, report.get("errors").cloned().unwrap_or(Value::Null)));
+    }
+    let events = report.get("events").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    if events.is_empty() { return Err("trace report contains no pipeline events".into()); }
+    let swap = report.get("swapchainDesc");
+    let width = swap.and_then(|s| s.get("width")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let height = swap.and_then(|s| s.get("height")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let buffer_count = swap.and_then(|s| s.get("bufferCount")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let sample_count = swap.and_then(|s| s.get("sampleCount")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let format_id = swap.and_then(|s| s.get("format")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let swap_effect_id = swap.and_then(|s| s.get("swapEffect")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let windowed = swap.and_then(|s| s.get("windowed")).and_then(|v| v.as_bool()).unwrap_or(true);
+    let format = dxgi_format_name(format_id).to_string();
+    let shaders_all: Vec<Value> = report.get("shaders").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+
+    let present_frames: BTreeSet<u64> = events.iter()
+        .filter(|e| e.get("event").and_then(|v| v.as_str()) == Some("Present"))
+        .filter_map(|e| e.get("frameIndex").and_then(|v| v.as_u64()))
+        .collect();
+    let all_frames: BTreeSet<u64> = events.iter().filter_map(|e| e.get("frameIndex").and_then(|v| v.as_u64())).collect();
+    let frames_to_emit: Vec<u64> = if present_frames.is_empty() { all_frames.into_iter().collect() } else { present_frames.into_iter().collect() };
+
+    let mut frames: Vec<RenderFrame> = Vec::new();
+    for fi in frames_to_emit {
+        let fevents: Vec<Value> = events.iter()
+            .filter(|e| e.get("frameIndex").and_then(|v| v.as_u64()) == Some(fi))
+            .cloned()
+            .collect();
+        if fevents.is_empty() { continue; }
+        let draw_calls: Vec<Value> = fevents.iter().filter(|e| is_draw_event(e)).cloned().collect();
+        let mut shaders: Vec<Value> = Vec::new();
+        let mut seen_shaders: BTreeSet<String> = BTreeSet::new();
+        let mut resources: Vec<Value> = Vec::new();
+        let mut seen_resources: BTreeSet<String> = BTreeSet::new();
+        for ev in &fevents {
+            let name = ev.get("event").and_then(|v| v.as_str()).unwrap_or("");
+            if name == "CreateVertexShader" || name == "CreatePixelShader" {
+                if let Some(sh) = ev.get("shader") { push_unique_shader(&mut shaders, &mut seen_shaders, &shaders_all, sh); }
+            }
+            if name == "ClearRenderTargetView" {
+                if let Some(rtv) = ev.get("renderTargetView").and_then(|v| v.as_str()) {
+                    if seen_resources.insert(format!("rtv:{}", rtv)) {
+                        resources.push(serde_json::json!({"kind": "renderTargetView", "pointer": rtv, "observedBy": "ClearRenderTargetView"}));
+                    }
+                }
+            }
+            if let Some(p) = ev.get("pipeline") {
+                for key in ["vertexShader", "pixelShader"] {
+                    if let Some(sh) = p.get(key) { push_unique_shader(&mut shaders, &mut seen_shaders, &shaders_all, sh); }
+                }
+                if let Some(rtv) = p.get("renderTargetView").and_then(|v| v.as_str()) {
+                    if !rtv.is_empty() && rtv != "0x0" && seen_resources.insert(format!("rtv:{}", rtv)) {
+                        resources.push(serde_json::json!({"kind": "renderTargetView", "pointer": rtv, "observedBy": "Draw/draw-pipeline"}));
+                    }
+                }
+                if let Some(vb) = p.get("vertexBuffer").and_then(|v| v.as_object()) {
+                    if let Some(ptr) = vb.get("pointer").and_then(|v| v.as_str()) {
+                        if seen_resources.insert(format!("vb:{}", ptr)) {
+                            resources.push(serde_json::json!({"kind": "vertexBuffer", "pointer": ptr, "stride": vb.get("stride").cloned().unwrap_or(Value::Null)}));
+                        }
+                    }
+                }
+                if let Some(ib) = p.get("indexBuffer").and_then(|v| v.as_object()) {
+                    if let Some(ptr) = ib.get("pointer").and_then(|v| v.as_str()) {
+                        if seen_resources.insert(format!("ib:{}", ptr)) {
+                            resources.push(serde_json::json!({"kind": "indexBuffer", "pointer": ptr, "formatId": ib.get("format").cloned().unwrap_or(Value::Null), "offset": ib.get("offset").cloned().unwrap_or(Value::Null)}));
+                        }
+                    }
+                }
+                if let Some(il) = p.get("inputLayout").and_then(|v| v.as_str()) {
+                    if !il.is_empty() && il != "0x0" && seen_resources.insert(format!("il:{}", il)) {
+                        resources.push(serde_json::json!({"kind": "inputLayout", "pointer": il}));
+                    }
+                }
+            }
+        }
+        let present = fevents.iter().find(|e| e.get("event").and_then(|v| v.as_str()) == Some("Present")).cloned();
+        let swapchain = serde_json::json!({
+            "width": width, "height": height, "format": format, "formatId": format_id,
+            "bufferCount": buffer_count, "sampleCount": sample_count, "windowed": windowed,
+            "swapEffect": dxgi_swap_effect_name(swap_effect_id), "present": present
+        });
+        frames.push(RenderFrame {
+            image_sha256: String::new(), width, height, format: format.clone(), bytes: 0, artifact_path: String::new(),
+            captured_at: now_iso(),
+            pixel_source: "none (L2 pipeline trace only; backbuffer pixels not read back)".into(),
+            draw_calls, pipeline_events: fevents, shaders, resources, swapchain: Some(swapchain),
+        });
+    }
+    if frames.is_empty() { return Err("trace report produced no frames".into()); }
+
+    let mut event_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for ev in &events {
+        if let Some(name) = ev.get("event").and_then(|v| v.as_str()) {
+            *event_counts.entry(name.to_string()).or_insert(0) += 1;
+        }
+    }
+    let target_sha = report.get("targetSha256").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let trace = serde_json::json!({
+        "fridaVersion": report.get("fridaVersion").cloned().unwrap_or(Value::Null),
+        "target": target.to_string_lossy(),
+        "targetSha256": target_sha,
+        "pid": report.get("pid").cloned().unwrap_or(Value::Null),
+        "framesRequested": report.get("framesRequested").cloned().unwrap_or(Value::Null),
+        "framesObserved": report.get("framesObserved").cloned().unwrap_or(Value::Null),
+        "captureDurationMs": report.get("captureDurationMs").cloned().unwrap_or(Value::Null),
+        "hookedFunctions": report.get("hookedFunctions").cloned().unwrap_or(Value::Null),
+        "device": report.get("device").cloned().unwrap_or(Value::Null),
+        "swapchainDesc": report.get("swapchainDesc").cloned().unwrap_or(Value::Null),
+        "eventCount": events.len(),
+        "eventCounts": event_counts,
+        "drawCallCount": events.iter().filter(|e| is_draw_event(e)).count(),
+        "presentCount": events.iter().filter(|e| e.get("event").and_then(|v| v.as_str()) == Some("Present")).count(),
+        "clearCount": events.iter().filter(|e| e.get("event").and_then(|v| v.as_str()) == Some("ClearRenderTargetView")).count(),
+        "shaderCount": shaders_all.len(),
+        "traceReportPath": artifact_dir.join("ws2-l2-trace.json").to_string_lossy(),
+    });
+
+    let mut limitations = vec![
+        "L2 pipeline-partial: Frida hooks cover D3D11CreateDeviceAndSwapChain / D3D11CreateDevice, IDXGISwapChain::Present and ID3D11DeviceContext ClearRenderTargetView / Draw / DrawIndexed / DrawInstanced / DrawIndexedInstanced plus selected state setters; not every D3D11 method, pipeline stage, resource upload or command-list replay is traced.".to_string(),
+        "Frame pixels are not captured in L2 trace mode (no backbuffer readback; imageSha256 and artifactPath are empty and bytes=0).".to_string(),
+        "Draw and Present events are observed at the immediate-context COM call boundary in the target process; driver-internal draws and deferred command lists are not observed.".to_string(),
+        "Shader identity is limited to DXBC bytecode length and FNV-1a 32-bit hash (no shader disassembly, reflection or source correlation).".to_string(),
+        "Only the self-authored examples/render-test-app render-test-app-d3d11.exe regression target was traced on the local host; other D3D11 applications, D3D12 and D2D (L3) remain untested.".to_string(),
+    ];
+    if report.get("errors").and_then(|v| v.as_array()).map(|a| !a.is_empty()).unwrap_or(false) {
+        limitations.push(format!("Frida reported non-fatal tracer errors: {}", report.get("errors").cloned().unwrap_or(Value::Null)));
+    }
+
+    let ev = RenderFrameEvidence {
+        schema_version: 2,
+        backend: BACKEND_D3D11_TRACE.into(),
+        coverage: COVERAGE_PIPELINE_PARTIAL.into(),
+        frames,
+        limitations,
+        requested_backend: BACKEND_D3D11_TRACE.into(),
+        fallback_used: false,
+        fallback_reason: None,
+        pipeline_hooks_used: true,
+        captured_at: now_iso(),
+        trace: Some(trace),
+    };
+    ev.valid_shape()?;
+    Ok(ev)
+}
+
+impl CaptureBackend for D3d11TraceBackend {
+    fn id(&self) -> &'static str { BACKEND_D3D11_TRACE }
+    fn coverage(&self) -> &'static str { COVERAGE_PIPELINE_PARTIAL }
+
+    fn capture(&self, _session: &mut GuestSession, _req: &CaptureRequest, _work_dir: &Path) -> Result<RenderFrameEvidence, String> {
+        Err("L2 D3D11 pipeline trace is a host-local Frida capture; call D3d11TraceBackend::capture_local(target, req, work_dir) or OmniREStudio --render-trace-d3d11 --target <exe>".into())
+    }
+
+    fn capture_local(&self, target: &Path, req: &CaptureRequest, work_dir: &Path) -> Result<RenderFrameEvidence, String> {
+        if !target.is_file() { return Err(format!("render trace target not found: {}", target.display())); }
+        let frida_dir = resolve_frida_dir(self.frida_dir.as_deref())
+            .ok_or_else(|| "bundled Frida runtime not found (set OMNI_FRIDA_DIR / --frida-dir or place runtime/frida next to the executable)".to_string())?;
+        let bundled_py = frida_dir.join("python").join(if cfg!(windows) { "python.exe" } else { "python3" });
+        let py = if bundled_py.is_file() { bundled_py } else { PathBuf::from(if cfg!(windows) { "python.exe" } else { "python3" }) };
+        let script = frida_dir.join("render_d3d11_trace.py");
+        let js = frida_dir.join("render_d3d11_trace.js");
+        if !script.is_file() || !js.is_file() {
+            return Err(format!("Frida D3D11 tracer scripts missing under {} (deploy scripts/frida/render_d3d11_trace.py and .js there)", frida_dir.display()));
+        }
+        fs::create_dir_all(work_dir).map_err(|e| format!("create trace work dir: {}", e))?;
+        let trace_path = work_dir.join("ws2-l2-trace.json");
+        let _ = fs::remove_file(&trace_path);
+        let frames = req.max_frames.clamp(1, 120);
+        let timeout_secs = (req.timeout_ms.max(20_000) as f64 / 1000.0).ceil() as u64;
+        let mut cmd = std::process::Command::new(&py);
+        cmd.arg(&script)
+            .arg("--target").arg(target)
+            .arg("--frames").arg(frames.to_string())
+            .arg("--timeout").arg(timeout_secs.to_string())
+            .arg("--out").arg(&trace_path)
+            .arg("--js").arg(&js)
+            .current_dir(&frida_dir);
+        if frida_dir.join("pylibs").is_dir() { cmd.env("OMNI_FRIDA_PYLIBS", frida_dir.join("pylibs")); }
+        let output = cmd.output().map_err(|e| format!("spawn bundled Frida Python: {}", e))?;
+        if !output.status.success() {
+            return Err(format!("Frida D3D11 tracer exited with {:?}: {}{}", output.status.code(), String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)));
+        }
+        let report_text = fs::read_to_string(&trace_path).map_err(|e| format!("read trace report {}: {}", trace_path.display(), e))?;
+        let report: Value = serde_json::from_str(&report_text).map_err(|e| format!("parse trace report: {}", e))?;
+        let ev = evidence_from_trace_report(&report, target, work_dir)?;
+        let ev_path = work_dir.join("render-evidence-v2.json");
+        fs::write(&ev_path, serde_json::to_string_pretty(&ev).map_err(|e| e.to_string())?).map_err(|e| format!("write render evidence: {}", e))?;
+        Ok(ev)
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn frame_only_evidence() -> RenderFrameEvidence {
-        RenderFrameEvidence { schema_version: 2, backend: BACKEND_DXGI.into(), coverage: COVERAGE_FRAME_ONLY.into(), frames: vec![RenderFrame { image_sha256: "a".repeat(64), width: 1024, height: 768, format: "png".into(), bytes: 1000, artifact_path: "frame.png".into(), captured_at: "2026-01-01T00:00:00Z".into(), pixel_source: "DXGI".into(), ..Default::default() }], limitations: vec!["frame only".into()], requested_backend: BACKEND_DXGI.into(), fallback_used: false, fallback_reason: None, pipeline_hooks_used: false, captured_at: "2026-01-01T00:00:00Z".into() }
+        RenderFrameEvidence { schema_version: 2, backend: BACKEND_DXGI.into(), coverage: COVERAGE_FRAME_ONLY.into(), frames: vec![RenderFrame { image_sha256: "a".repeat(64), width: 1024, height: 768, format: "png".into(), bytes: 1000, artifact_path: "frame.png".into(), captured_at: "2026-01-01T00:00:00Z".into(), pixel_source: "DXGI".into(), ..Default::default() }], limitations: vec!["frame only".into()], requested_backend: BACKEND_DXGI.into(), fallback_used: false, fallback_reason: None, pipeline_hooks_used: false, captured_at: "2026-01-01T00:00:00Z".into(), trace: None }
     }
 
     #[test]
@@ -258,6 +542,7 @@ mod tests {
         assert!(!txt.contains("drawCalls"));
         assert!(!txt.contains("shaders"));
         assert!(!txt.contains("resources"));
+        assert!(!txt.contains("pipelineEvents"));
         assert!(!txt.contains("swapchain"));
         assert!(txt.contains("\"coverage\":\"frame-only\""));
     }
@@ -283,4 +568,80 @@ mod tests {
         let err = select_with_fallback(Err("l1 down".into()), || Err("l0 down".into()), BACKEND_DXGI).unwrap_err();
         assert!(err.contains("l1 down") && err.contains("l0 down"));
     }
+
+    #[test]
+    fn pipeline_partial_requires_hooks_limitations_and_captured_events() {
+        let mut ev = frame_only_evidence();
+        ev.backend = BACKEND_D3D11_TRACE.into();
+        ev.coverage = COVERAGE_PIPELINE_PARTIAL.into();
+        ev.limitations.clear();
+        ev.pipeline_hooks_used = true;
+        assert!(ev.valid_shape().unwrap_err().contains("limitation"));
+        ev.limitations.push("partial coverage".into());
+        assert!(ev.valid_shape().unwrap_err().contains("drawCalls or pipelineEvents"));
+        ev.frames[0].pipeline_events.push(serde_json::json!({"event": "Present"}));
+        ev.valid_shape().unwrap();
+        ev.pipeline_hooks_used = false;
+        assert!(ev.valid_shape().unwrap_err().contains("pipelineHooksUsed"));
+    }
+
+    #[test]
+    fn d3d11_trace_backend_declares_l2_partial_and_requires_target() {
+        let backend = D3d11TraceBackend::new();
+        assert_eq!(backend.id(), BACKEND_D3D11_TRACE);
+        assert_eq!(backend.level(), 2);
+        assert_eq!(backend.coverage(), COVERAGE_PIPELINE_PARTIAL);
+        let err = backend.capture_local(Path::new("definitely-not-a-real-render-target.exe"), &CaptureRequest::default(), Path::new(".")).unwrap_err();
+        assert!(err.contains("target not found"));
+    }
+
+    #[test]
+    fn trace_report_converts_to_pipeline_partial_evidence_v2() {
+        let report = serde_json::json!({
+            "schemaVersion": 1,
+            "status": "captured",
+            "fridaVersion": "17.32.1",
+            "targetSha256": "b".repeat(64),
+            "pid": 1234,
+            "framesRequested": 2,
+            "framesObserved": 2,
+            "captureDurationMs": 120,
+            "hookedFunctions": ["d3d11.dll!D3D11CreateDeviceAndSwapChain", "IDXGISwapChain::Present"],
+            "device": {"event": "D3D11CreateDeviceAndSwapChain", "driverType": 1, "featureLevel": 45056},
+            "swapchainDesc": {"width": 640, "height": 360, "format": 28, "bufferCount": 2, "sampleCount": 1, "windowed": true, "swapEffect": 0},
+            "shaders": [{"id": "vs_1", "stage": "vs", "pointer": "0x1", "bytecodeSize": 444, "bytecodeMagic": "DXBC", "bytecodeFnv1a32": "0xc32863f4"}],
+            "events": [
+                {"sequence": 1, "frameIndex": 0, "event": "ClearRenderTargetView", "renderTargetView": "0x2", "color": [0.1, 0.2, 0.3, 1.0]},
+                {"sequence": 2, "frameIndex": 0, "event": "DrawInstanced", "vertexCountPerInstance": 3, "instanceCount": 1, "pipeline": {"vertexShader": {"id": "vs_1"}, "renderTargetView": "0x2", "vertexBuffer": {"pointer": "0x3", "stride": 12}, "indexBuffer": {"pointer": "0x4", "format": 57, "offset": 0}}},
+                {"sequence": 3, "frameIndex": 0, "event": "Present", "syncInterval": 1, "flags": 0, "hr": 0},
+                {"sequence": 4, "frameIndex": 1, "event": "ClearRenderTargetView", "renderTargetView": "0x2", "color": [0.1, 0.2, 0.3, 1.0]},
+                {"sequence": 5, "frameIndex": 1, "event": "Draw", "vertexCount": 3, "startVertexLocation": 0, "pipeline": {"vertexShader": {"id": "vs_1"}}},
+                {"sequence": 6, "frameIndex": 1, "event": "Present", "syncInterval": 1, "flags": 0, "hr": 0}
+            ],
+            "errors": []
+        });
+        let ev = evidence_from_trace_report(&report, Path::new("render-test-app-d3d11.exe"), Path::new("out")).unwrap();
+        assert_eq!(ev.backend, BACKEND_D3D11_TRACE);
+        assert_eq!(ev.coverage, COVERAGE_PIPELINE_PARTIAL);
+        assert!(ev.pipeline_hooks_used);
+        assert!(!ev.fallback_used);
+        assert!(ev.fallback_reason.is_none());
+        assert!(!ev.limitations.is_empty());
+        assert_eq!(ev.frames.len(), 2);
+        assert_eq!(ev.frames[0].draw_calls.len(), 1);
+        assert_eq!(ev.frames[1].draw_calls.len(), 1);
+        assert_eq!(ev.frames[0].shaders.len(), 1);
+        assert!(ev.frames[0].pipeline_events.len() >= 3);
+        assert_eq!(ev.frames[0].swapchain.as_ref().unwrap()["width"], 640);
+        assert_eq!(ev.frames[0].width, 640);
+        assert_eq!(ev.frames[0].pixel_source, "none (L2 pipeline trace only; backbuffer pixels not read back)");
+        let txt = serde_json::to_string(&ev).unwrap();
+        assert!(txt.contains("\"pipelineEvents\""));
+        assert!(txt.contains("\"drawCalls\""));
+        assert!(txt.contains("\"coverage\":\"pipeline-partial\""));
+        assert!(txt.contains("\"pipelineHooksUsed\":true"));
+        assert!(txt.contains("\"fridaVersion\":\"17.32.1\""));
+        ev.valid_shape().unwrap();
+    }
+
 }

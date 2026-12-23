@@ -21,6 +21,7 @@ cd dist\OmniREStudio_final
 .\OmniREStudio.exe --doctor --json
 .\OmniREStudio.exe --analyze "<your-sample.exe>" --json
 .\OmniREStudio.exe --guest-selftest --json
+.\OmniREStudio.exe --render-trace-d3d11 --target runtime\render-test-app-d3d11.exe --frames 5 --json
 .\OmniREStudio.exe --guest-sample-loop notepad --json
 ```
 
@@ -33,11 +34,12 @@ cd dist\OmniREStudio_final
 - **Knowledge base**: 68 built-in reverse-engineering seeds across 30 categories; real guest reports can be stored as `verified-behavior` entries with `--knowledge --record-sample`.
 - **UI Automation tree (verified, WS3)**: COM `IUIAutomation` / `CUIAutomation8` worker inside the guest exposes `uia_dump_tree` (Control View, max depth 12, max 5000 nodes, 8 s worker timeout, `truncated` + warnings) and `uia_invoke` (authorized test targets only). Regression against the self-authored Win32 app in `examples/uia-test-app/` is `full_uia`; failures fall back to `win32-window-list`.
 - **Render capture L1 (verified, WS2)**: unified `CaptureBackend` trait (`crates/studio-core/src/render_capture.rs`) with L0 `dwm-desktop-gdi` (pixels only) and L1 `dxgi-duplication` (DXGI Desktop Duplication + D3D11 staging readback, frame only). Live guest capture returned `backend=dxgi-duplication`, `coverage=frame-only`, 1024×768 PNG, `fallbackUsed=false`, with no fake draw-call arrays. L1 failure falls back honestly to L0 with `fallbackReason` and limitations. Self-authored test targets: `examples/render-test-app/` (`render-test-app-d3d11`, `render-test-app-d2d`).
+- **Render capture L2 D3D11 pipeline trace (verified, WS2, `pipeline-partial`)**: `D3d11TraceBackend` (`capture_local`) runs the bundled Frida 17.32.1 runtime against a local target and hooks `IDXGISwapChain::Present`, `ID3D11DeviceContext::ClearRenderTargetView` / `Draw*` and pipeline state setters via COM vtables. Against the self-authored `render-test-app-d3d11.exe` it captured 5 frames / 64 events (5 Present, 5 ClearRenderTargetView, 15 Draw*, 2 DXBC shaders) as schema-valid `render-evidence.v2`. Limitations: no backbuffer pixel readback, partial method coverage, FNV-1a shader hashes only, self-authored D3D11 target only.
 - **Frida API-hook loop (verified)**: bundled frida-server and host client. The local guest image ships pre-authorized firewall rules; runtime launch uses a fixed path and per-run token auth. **10/10 fresh-snapshot automated acceptance runs confirmed**, capturing 798-825 API calls across 9 APIs with arguments/returns and mapping 5 observed categories from `Detected` to `Confirmed`.
 
 ## What is partial or not implemented
 
-- **`render-capture` L2/L3 pipeline traces are not implemented**: D3D11/D2D DrawCall, Shader, Resource and Swapchain hooks (pipeline-partial / pipeline-complete) remain future work; current capture is L0 GDI (`pixels-only`) or L1 DXGI Desktop Duplication (`frame-only`). `gui-uia` is a Control View UIA tree (not Raw/Content views; no event subscription; authorized pattern actions only).
+- **`render-capture` L2 is `pipeline-partial`, L3 is not implemented**: D3D11 Present/Clear/Draw* events are captured via Frida without pixel readback or complete pipeline coverage; `pipeline-complete` and L3 D2D trace remain future work. `gui-uia` is a Control View UIA tree (not Raw/Content views; no event subscription; authorized pattern actions only).
 - The 8-stage reconstruction feature produces a **static dossier and verification scaffold**, not a behavioral reimplementation.
 - Frida hooks cover a fixed Windows API allowlist, and the transport still uses SLIRP `restrict=on` + loopback hostfwd (a virtio-serial/COM transport is planned).
 - Samples are never executed on the host; commercial tools (IDA, Binary Ninja, BinDiff) are not bundled; the local distribution ships one 1.5B model and no multi-model bundle.
@@ -79,7 +81,7 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for QEMU 11.2.0, llama.cpp 
 
 ## v2.0 roadmap
 
-See [docs/12-v2-roadmap.md](docs/12-v2-roadmap.md) for the planned fixes for Frida automation, D3D11/D2D pipeline capture, real UI Automation, behavioral reconstruction and release trust engineering.
+See [docs/12-v2-roadmap.md](docs/12-v2-roadmap.md) for Frida automation, WS2 render capture (L1 + L2 `pipeline-partial`), real UI Automation, behavioral reconstruction and release trust engineering.
 
 ## Launch playbook
 

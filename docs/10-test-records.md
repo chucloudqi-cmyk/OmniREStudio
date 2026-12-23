@@ -2,7 +2,11 @@
 
 | Test | Result |
 |---|---|
-| `cargo test --release --workspace` | 35 passed / 0 failed |
+| `cargo test --workspace` | 49 passed / 0 failed (studio-core 39, studio-guest 4, studio-installer 4, diff-verify 1, static-disasm 1) |
+| `cargo clippy --workspace --all-targets -- -D warnings` | 0 warnings |
+| `cargo audit` (v0.23.0) | exit 0; 0 vulnerabilities; 3 allowed unmaintained warnings without fixed upgrades (chrono, paste, ttf-parser) |
+| `cargo deny check` (v0.22.3) | advisories ok, bans ok, licenses ok, sources ok |
+| CycloneDX SBOM (`cargo-cyclonedx` 0.5.10) | exit 0; 7 workspace SBOM JSONs generated (5 crates + 2 examples) |
 | Static analysis (`--analyze`) | exit 0; 8 claims, 5 evidence, 4 unknowns |
 | Built-in knowledge seeds | 68 entries / 30 categories |
 | Knowledge `--record-sample` | entries 69, runtime 1, verified-behavior 1 |
@@ -10,15 +14,20 @@
 | Slim Windows guest probe | 6/6; 96 processes, 37 windows, GDI capture OK |
 | Windows sample loop | captured; process/window inventory and desktop GDI frame |
 | Frida manual diagnostic | 796 API calls, 9 distinct APIs with arguments/returns; categories mapped Detected -> Confirmed |
+| Frida automated loop | 10/10 fresh-snapshot acceptance runs confirmed; 798-825 API calls, 9 distinct APIs and 5 confirmed categories per run; final rebuilt executable direct run exit 0 |
 | UI Automation guest regression (`--guest-uia-test`) | full_uia: 12 nodes, truncated=false, button 0/2 + checkbox 0/3; unauthorized invoke refused; authorized invoke -> `status: invoked`; toggle -> `status: toggled` |
 | UI Automation fallback (invalid hwnd 0xdeadbeef) | fallback_win32_window_list via win32-enum-windows-fallback; raw window list artifact recorded |
 | UIA truncation bounds (host regression) | maxDepth=1 -> 7 nodes, truncated=true; maxNodes=2 -> 2 nodes, truncated=true |
 | Render capture L1 (guest `dxgi-duplication`) | frame_captured: backend=dxgi-duplication, coverage=frame-only, 1024×768 PNG 331,075 bytes; fallbackUsed=false; pipelineHooksUsed=false |
+| Render capture L2 D3D11 trace (Frida 17.32.1, `render-test-app-d3d11.exe`) | exit 0; backend=d3d11-pipeline-trace, coverage=pipeline-partial, pipelineHooksUsed=true, fallbackUsed=false; 5 frames; 64 events (5 Present, 5 ClearRenderTargetView, 15 Draw*, 2 DXBC shaders); 18 hooked APIs; evidence valid against `schemas/render-evidence.v2.schema.json` (jsonschema Draft202012Validator, 0 errors) |
+| Render capture L2 evidence + additive schema compatibility | existing L1 frame-only evidence also validates against updated render-evidence.v2 schema |
 | Render capture fallback policy (unit) | L1 error -> L0 dwm-desktop-gdi pixels-only with fallbackUsed=true + fallbackReason + limitation; both-fail error surfaced |
-| Frame-only evidence schema guard (unit) | serialized frame omits drawCalls/shaders/resources/swapchain; valid_shape rejects pipeline arrays in frame-only coverage |
-| Render test apps | `render-test-app-d3d11.exe --frames 20` exit 0; `render-test-app-d2d.exe --frames 20` exit 0 |
-| Frida automated loop | 10/10 fresh-snapshot acceptance runs confirmed; 798-825 API calls, 9 distinct APIs and 5 confirmed categories per run; final rebuilt executable direct run exit 0 |
-| Installer/uninstaller | final 11.25 GB package: 3,592 files / 11,770,684,873 bytes; outside writes 0; uninstall removed directory |
+| Frame-only evidence schema guard (unit) | serialized frame omits drawCalls/pipelineEvents/shaders/resources/swapchain; valid_shape rejects pipeline arrays in frame-only coverage |
+| Pipeline coverage guards (unit) | pipeline-partial requires pipelineHooksUsed=true, non-empty limitations and captured drawCalls/pipelineEvents |
+| Trace report conversion (unit) | Frida trace report -> RenderFrameEvidence v2 with per-frame draws/shaders/resources/swapchain/pipelineEvents/trace provenance |
+| Render test apps | `render-test-app-d3d11.exe --frames 5` exit 0 (Clear + Draw + DrawIndexed + DrawInstanced + Present); `render-test-app-d2d.exe --frames 20` exit 0 |
+| Uninstaller self-delete fix (isolated fake installs) | no-space and `OmniRE Studio O'Brien` paths: exit 0; directory gone at first check (0.0 ms extra wait); no leftovers |
+| Installer/uninstaller full package retest | final package: 3,621 files / 11,735,393,954 bytes reported; installer exit 0 in 8.21 s; outside-target changes 0; installed hashes match dist; uninstaller exit 0 in 1.62 s with uninstallDirRemoved=true, dirRemovedAtFirstCheck=true, leftovers none |
+| Huorong AV false-positive check | ADV:Trojan/SelfRemove.BA detections matched only temporary C:\Temp selftest probe binaries (5,060,7xx bytes), not the product uninstaller; no quarantine entries added by product tests; probes removed |
 
 The private Windows GUI test sample used during development is not included in this repository.
-

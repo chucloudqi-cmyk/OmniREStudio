@@ -47,6 +47,9 @@
           "drawCalls": {
             "type": "array"
           },
+          "pipelineEvents": {
+            "type": "array"
+          },
           "shaders": {
             "type": "array"
           },
@@ -100,6 +103,42 @@
     },
     "capturedAt": {
       "type": "string"
+    },
+    "trace": {
+      "type": "object",
+      "description": "Pipeline trace provenance (Frida version, target hash, hooked APIs, event counts)."
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "coverage": {
+            "enum": [
+              "pipeline-partial",
+              "pipeline-complete"
+            ]
+          }
+        },
+        "required": [
+          "coverage"
+        ]
+      },
+      "then": {
+        "required": [
+          "pipelineHooksUsed",
+          "limitations"
+        ],
+        "properties": {
+          "pipelineHooksUsed": {
+            "const": true
+          },
+          "limitations": {
+            "type": "array",
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
 }
