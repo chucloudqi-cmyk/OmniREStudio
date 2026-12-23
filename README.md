@@ -1,4 +1,5 @@
 [![CI](https://github.com/chucloudqi-cmyk/OmniREStudio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chucloudqi-cmyk/OmniREStudio/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/chucloudqi-cmyk/OmniREStudio/badge)](https://scorecard.dev/viewer/?uri=github.com/chucloudqi-cmyk/OmniREStudio) [![Release v2.0.0](https://img.shields.io/badge/release-v2.0.0-blue.svg)](https://github.com/chucloudqi-cmyk/OmniREStudio/releases/tag/v2.0.0) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/chucloudqi-cmyk/OmniREStudio/blob/main/licenses/OmniRE-Studio-MIT.txt) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18623/badge)](https://www.bestpractices.dev/projects/18623)
+<!-- Supply-chain badges: CI · OpenSSF Scorecard (api.scorecard.dev) · Release v2.0.0 · License MIT · OpenSSF Best Practices -->
 
 # I got tired of risking my host PC for Windows app reversing, so I built an offline QEMU reverse-engineering workstation in Rust
 

@@ -49,3 +49,8 @@ This document records the free supply-chain trust improvements added around the 
 - **Packaging / Signed-Releases** — Scorecard reports Packaging -1 and Signed-Releases -1 (`no releases found` at scan time; source-only v2.0.0 release has no uploaded signed assets). SLSA provenance is uploaded as a workflow artifact rather than a release asset; adding a signed release asset/provenance bundle would change the source-only release policy.
 - **Reproducible builds** — `cargo build` is not certified reproducible; feature unification can change `OmniREStudio.exe` bytes/size between build commands (documented in `docs/releases/v2.0.0.md`).
 - **Branch protection `enforce_admins`** — currently false so the maintainer can push directly; a PR-based workflow with a second reviewer would be needed for a stronger score.
+
+## Badge URL verification
+
+- README badge uses the standard OpenSSF Scorecard endpoint: `https://api.scorecard.dev/projects/github.com/chucloudqi-cmyk/OmniREStudio/badge` (not the legacy `api.securityscorecards.dev`), linking to `https://scorecard.dev/viewer/?uri=github.com/chucloudqi-cmyk/OmniREStudio`.
+- Verified 2026-12-23: the badge endpoint redirects (302) to `img.shields.io/ossf-scorecard/github.com/chucloudqi-cmyk/OmniREStudio` and returns HTTP 200 SVG with title `openssf scorecard: 6.1`.
