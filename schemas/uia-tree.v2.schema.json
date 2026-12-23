@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UiaTreeReportV2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "rootHwnd",
+    "nodes",
+    "truncated"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "rootHwnd": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "controlType",
+          "name"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "controlType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "automationId": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "boundingRect": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "offscreen": {
+            "type": "boolean"
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

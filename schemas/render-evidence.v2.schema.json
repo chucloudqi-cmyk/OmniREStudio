@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RenderEvidenceV2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "backend",
+    "coverage",
+    "frames"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "backend": {
+      "enum": [
+        "dwm-desktop-gdi",
+        "wgc-frame",
+        "dxgi-duplication",
+        "d3d11-pipeline-trace",
+        "d2d-pipeline-trace",
+        "renderdoc-trace"
+      ]
+    },
+    "coverage": {
+      "enum": [
+        "pixels-only",
+        "frame-only",
+        "pipeline-partial",
+        "pipeline-complete"
+      ]
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "imageSha256": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "drawCalls": {
+            "type": "array"
+          },
+          "shaders": {
+            "type": "array"
+          },
+          "resources": {
+            "type": "array"
+          },
+          "swapchain": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

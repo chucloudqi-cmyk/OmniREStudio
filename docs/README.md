@@ -7,6 +7,7 @@
 - [Test Records](10-test-records.md)
 - [Health and Release Audit](11-health-audit.md)
 - [GitHub Launch Playbook](github-launch-kit.md)
+- [v2.0 Roadmap and Engineering Plan](12-v2-roadmap.md)
 
 Repository README: [../README.md](../README.md)
 

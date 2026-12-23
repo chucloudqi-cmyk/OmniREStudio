@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BehaviorSpecV2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "sampleSha256",
+    "states",
+    "transitions",
+    "ioContract",
+    "evidenceRefs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "sampleSha256": {
+      "type": "string"
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "ioContract": {
+      "type": "object"
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "differential": {
+      "type": "object",
+      "properties": {
+        "cases": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "threshold": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

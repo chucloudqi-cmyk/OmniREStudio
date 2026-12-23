@@ -75,6 +75,10 @@ See [docs/09-security-boundaries.md](docs/09-security-boundaries.md).
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for QEMU 11.2.0, llama.cpp b13603, Qwen GGUF, Frida, Python and Windows image licensing. The repository excludes local-use Windows guest images, model weights, runtime binaries, build caches and third-party samples.
 
+## v2.0 roadmap
+
+See [docs/12-v2-roadmap.md](docs/12-v2-roadmap.md) for the planned fixes for Frida automation, D3D11/D2D pipeline capture, real UI Automation, behavioral reconstruction and release trust engineering.
+
 ## Launch playbook
 
 See [docs/github-launch-kit.md](docs/github-launch-kit.md) for community-specific hooks and the one-community-per-day iteration plan.

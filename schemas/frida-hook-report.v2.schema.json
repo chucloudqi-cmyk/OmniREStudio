@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FridaHookReportV2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "status",
+    "sampleSha256",
+    "apiCount",
+    "calls",
+    "captureCompleteness"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "status": {
+      "enum": [
+        "confirmed",
+        "no_hooks",
+        "error"
+      ]
+    },
+    "sampleSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "transport": {
+      "enum": [
+        "hostfwd",
+        "virtio-serial",
+        "com-bridge"
+      ]
+    },
+    "tokenProtected": {
+      "type": "boolean"
+    },
+    "apiCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "api",
+          "module",
+          "args"
+        ],
+        "properties": {
+          "api": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "args": {
+            "type": "array"
+          },
+          "ret": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "threadId": {
+            "type": "integer"
+          },
+          "ts": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "captureCompleteness": {
+      "type": "object",
+      "required": [
+        "allowlistSize",
+        "hookedCount",
+        "unreadableArgs",
+        "droppedCalls"
+      ],
+      "properties": {
+        "allowlistSize": {
+          "type": "integer"
+        },
+        "hookedCount": {
+          "type": "integer"
+        },
+        "unreadableArgs": {
+          "type": "integer"
+        },
+        "droppedCalls": {
+          "type": "integer"
+        }
+      }
+    },
+    "confirmations": {
+      "type": "array"
+    }
+  }
+}

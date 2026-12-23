@@ -1,0 +1,50 @@
+# v2.0 Roadmap and Engineering Plan
+
+v0.1.0 is an honest engineering prototype. v2.0 turns each partial capability into a tested, bounded and auditable module. A capability stays marked `PARTIAL` until its exit criteria pass.
+
+## 1. Frida automation (P0)
+**Problem:** unattended Windows Firewall/UAC acceptance in fresh snapshots is unreliable; only the manual diagnostic (796 API calls, 9 distinct APIs with arguments/returns) is verified.
+
+**Implementation:**
+- Bake firewall rules and a token-protected frida-server launch path into the guest image build (see `scripts/guest/preconfigure-frida-firewall.ps1`); never rely on QMP keyboard automation for UAC.
+- Long term: replace SLIRP host-forward with a virtio-serial or COM framed transport in `guest_transport.rs` so normal guests keep `-nic none`.
+- Replace the embedded Python client with a small Rust `frida-core` bridge to cut size and timeout variables.
+- Add `captureCompleteness` to reports and never create a KB entry unless calls were captured.
+
+**Exit gate:** 10 fresh-snapshot automated runs, at least 9 successful; each produces hook arguments/returns, `frida-hook-report.json`, confirmations and a KB entry.
+
+## 2. Render capture (P0/P1)
+- L0: DWM desktop GDI (current, keep as explicit fallback).
+- L1: Windows Graphics Capture / DXGI Desktop Duplication for reliable desktop frames.
+- L2: D3D11 trace (Present / Draw* / Clear* / shader and resource bindings) via Frida vtable hooks or ETW.
+- L3: D2D trace via `d2d1.dll` render-target hooks; never infer D2D from D3D data.
+- Optional: RenderDoc frame export integration.
+
+**Exit gate:** custom D3D11 and D2D test apps produce real draw calls, shaders, resources and swapchain data; incomplete traces are labelled `partial`.
+
+## 3. Real UI Automation (P1)
+- Guest COM worker using `IUIAutomation` / `CUIAutomation8` with walkers and bounded worker-thread timeout.
+- Node fields: control type, name, automation id, class, bounds, enabled/offscreen, supported patterns.
+- Agent ops `uia_dump_tree` and bounded authorized actions; fallback remains `win32-window-list`.
+
+**Exit gate:** Notepad, classic Win32 and a WPF test app produce real UIA trees and pattern data without hangs.
+
+## 4. Behavioral reconstruction (P1)
+- Rename the existing static dossier explicitly as `static-dossier`.
+- Add behavior-spec generation from guest evidence (call sequences, arguments, window events, IO).
+- Generate a clean-room reimplementation scaffold plus differential verification harness and coverage report.
+- Never claim behavioral reimplementation until differential cases pass; never paste decompiled bodies into generated code.
+
+**Exit gate:** benign test application -> behavior spec -> reimplementation -> differential report with pass/fail coverage.
+
+## 5. Models and commercial tools (P1)
+- Support 1-2 user-supplied model profiles with manifest, hash, license and role routing; no model weights in the repository.
+- First-class Ghidra headless adapter (open source). IDA/Binary Ninja/BinDiff remain user-supplied only, with offline license attestation.
+
+## 6. Trust engineering (P0 for public release)
+- CI: `cargo fmt --check`, clippy cleanup, `cargo test --workspace`, `cargo build --release -p studio-app`.
+- Add `cargo audit` / `cargo deny`, CycloneDX SBOM, dependency pinning and reproducible builds.
+- Authenticode signing for exe/installer/uninstaller; Sigstore/minisign checksum signatures.
+- Third-party isolation/penetration audit, SECURITY.md disclosure flow, CVE response policy.
+- Do not claim 100% coverage or authoritative certification; publish audit evidence only when actually obtained.
+
