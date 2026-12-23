@@ -17,6 +17,7 @@
 - [WS2 L3 D2D Pipeline Trace Acceptance](19-ws2-l3-d2d-pipeline-trace.md)
 - [WS4 Behavior Spec V2 + Clean-Room Differential Runner](20-ws4-behavior-spec-differential.md)
 - [WS5 Model Router + Ghidra Headless Official Adapter](21-ws5-model-router-and-tools.md)
+- [Release notes v2.0.0-rc](releases/v2.0.0-rc.md)
 
 Repository README: [../README.md](../README.md)
 
