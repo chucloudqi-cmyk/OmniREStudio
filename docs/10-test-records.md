@@ -27,7 +27,7 @@
 | Trace report conversion (unit) | Frida trace report -> RenderFrameEvidence v2 with per-frame draws/shaders/resources/swapchain/pipelineEvents/trace provenance |
 | Render test apps | `render-test-app-d3d11.exe --frames 5` exit 0 (Clear + Draw + DrawIndexed + DrawInstanced + Present); `render-test-app-d2d.exe --frames 20` exit 0 |
 | Uninstaller self-delete fix (isolated fake installs) | no-space and `OmniRE Studio O'Brien` paths: exit 0; directory gone at first check (0.0 ms extra wait); no leftovers |
-| Installer/uninstaller full package retest | final package: 3,621 files / 11,735,393,954 bytes reported; installer exit 0 in 8.21 s; outside-target changes 0; installed hashes match dist; uninstaller exit 0 in 1.62 s with uninstallDirRemoved=true, dirRemovedAtFirstCheck=true, leftovers none |
+| Installer/uninstaller full package retest | final package: 3,626 files / 11,735,610,465 bytes reported; installer exit 0 in 6.99 s; outside-target changes 0; installed hashes match dist; uninstaller exit 0 in 1.54 s with uninstallDirRemoved=true, dirRemovedAtFirstCheck=true, leftovers none |
 | Huorong AV false-positive check | ADV:Trojan/SelfRemove.BA detections matched only temporary C:\Temp selftest probe binaries (5,060,7xx bytes), not the product uninstaller; no quarantine entries added by product tests; probes removed |
 
 The private Windows GUI test sample used during development is not included in this repository.

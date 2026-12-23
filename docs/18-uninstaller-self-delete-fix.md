@@ -31,9 +31,9 @@ The previous package acceptance recorded `verified.installerUninstaller.uninstal
 Each fake install contained a 1 MiB model stub, nested runtime/data directory trees and ~50 log files; the directory disappeared before the test's first `Test-Path` after process exit.
 
 ### Final packaged installer/uninstaller retest (`dist/OmniREStudio_final`)
-- Installer: exit 0, 8.21 s, 3,621 files / 11,735,393,954 bytes reported (3,621 files / 11,734,139,774 bytes on disk), selected model `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`, no danger signals, zero changes outside the target directory.
+- Installer: exit 0, 6.99 s, 3,626 files / 11,735,610,465 bytes reported (3,626 files / 11,734,356,285 bytes on disk), selected model `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`, no danger signals, zero changes outside the target directory.
 - Hash checks matched dist: `OmniREStudio.exe` sha256 `694a9238625b199b0c2da7eff80e15d183e5660d36cb2ade626d711d66b7c378`; `runtime/guest/windows/windows10-pro.qcow2` sha256 `80cff06b7e7e58d3d52106e75e26665c79e4cdcc9cf24c4b9996ca14271bc927`; both render-test-app binaries matched.
-- Uninstaller: exit 0, 1.62 s, **`uninstallDirRemoved=true`**, `dirRemovedAtFirstCheck=true`, leftover list empty, 0.0 ms additional wait (first check after exit), parent directory no longer lists the install directory, zero changes in `%TEMP%` or the target parent.
+- Uninstaller: exit 0, 1.54 s, **`uninstallDirRemoved=true`**, `dirRemovedAtFirstCheck=true`, leftover list empty, 0.0 ms additional wait (first check after exit), parent directory no longer lists the install directory, zero changes in `%TEMP%` or the target parent.
 - Final `uninstall.exe`: 1,254,751 bytes, sha256 `206046f301690776f2cb6846450b84892cd19655b5db681a7ba04d587223e3d2`.
 
 ## Huorong (火绒) alert check
