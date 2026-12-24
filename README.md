@@ -50,6 +50,7 @@ These spawn the target on your host. Use only for self-authored or fully trusted
 | **WS3 UI Automation** | Bounded Control View tree + authorized pattern actions | Verified — Control View only | [UIA acceptance](docs/15-ws3-uia-acceptance.md) |
 | **WS4 behavior diff** | BehaviorSpec v2, clean-room guard, differential runner | Bounded — self-authored CLI | [Behavior record](docs/20-ws4-behavior-spec-differential.md) |
 | **WS5 models & Ghidra** | Local model routing, Ghidra headless adapter, tool manifests | Verified — inventory + decompile | [Ghidra evidence](docs/evidence/m3-workbench/ghidra-real-install-decompile.json) · [Inventory](docs/evidence/m3-workbench/ghidra-real-install-smoke.json) |
+| **Desktop UI** | Bilingual zh/en shell, live Settings, drag-drop import | Verified — local GUI | [Settings + i18n](docs/27-settings-and-i18n.md) |
 | **Engineering gates** | CI, audit/deny, SBOM, installer, Scorecard, SLSA | Verified — local + CI | [Supply chain](docs/23-supply-chain-baseline.md) · [Release gates](docs/evidence/v3.0.0-release-gates.json) |
 
 ## Known limits

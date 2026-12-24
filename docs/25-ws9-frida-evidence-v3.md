@@ -55,7 +55,7 @@ Totals: **claimsEvaluated = 5**, **claimsUpgraded = 3**, **claimsCreated = 1**, 
 ## Validation and artifacts
 
 - Schema validation: `jsonschema` 4.26.0 `Draft202012Validator` — **0 errors**; Rust `ApiSequenceEvidenceV3::validate()` and unit tests also pass.
-- `cargo test -p studio-core api_sequence`: **4 passed / 0 failed**; `cargo test --workspace`: **170 passed / 0 failed**; `cargo clippy --workspace --all-targets -- -D warnings`: **0 warnings**.
+- `cargo test -p studio-core api_sequence`: **4 passed / 0 failed**; `cargo test --workspace`: **174 passed / 0 failed**; `cargo clippy --workspace --all-targets -- -D warnings`: **0 warnings**.
 - Artifacts (all pure JSON; no executables, images or model weights):
 
 - `docs/evidence/ws9-frida/frida-hook-report.json` — 17,736 B, SHA-256 `cc1d15b4346c1994969cafc21c0e31da20df8a5d71207373df9a5233218231a3`

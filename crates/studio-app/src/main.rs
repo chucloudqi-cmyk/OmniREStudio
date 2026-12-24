@@ -1,4 +1,7 @@
 #![recursion_limit = "512"]
+mod file_dialog;
+mod i18n;
+mod settings;
 mod ui;
 
 use std::env;

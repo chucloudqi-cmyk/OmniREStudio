@@ -22,6 +22,10 @@ use studio_core::selfrepair::{run_self_repair, SelfRepairReport};
 use studio_core::toolpack::{find_plugin_executable, validate_tool_pack, ToolCatalog};
 use studio_core::{PRODUCT, VERSION};
 
+use crate::file_dialog::pick_local_file;
+use crate::i18n::{tr, Lang};
+use crate::settings::{mirror_report_to_pref_dir, probe_guest_provisioning, CheckState, GuestProvisioningStatus, GuestTransportPref, ThemeDensity, UiPreferences};
+
 #[path = "ui_surface.rs"]
 mod ui_surface;
 use ui_surface::*;
@@ -165,7 +169,7 @@ fn maybe_autostart_llama(data_dir: &Path) -> Option<Child> {
 pub const PIPELINE_ROLE_IDS: [&str; 8] = ["planner", "static-analyst", "dynamic-analyst", "gui-render-mapper", "reviewer", "spec-writer", "testgen", "retriever"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum View { Dashboard, Workbench, Behavior, Pipeline, Render, Evidence, ToolPacks, Runtime, Docs }
+pub enum View { Dashboard, Workbench, Behavior, Pipeline, Render, Evidence, ToolPacks, Runtime, Docs, Settings }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DashTab { Claims, Entities, Preview }
@@ -198,6 +202,9 @@ enum PipelineEvent {
 
 struct StudioApp {
     data_dir: PathBuf,
+    prefs: UiPreferences,
+    lang: Lang,
+    guest_status: GuestProvisioningStatus,
     catalog: ToolCatalog,
     profile: SandboxProfile,
     model: LlamaCppGateway,
@@ -280,9 +287,38 @@ fn read_runtime_doc(rel: &str, fallback: &str) -> String {
     fallback.to_string()
 }
 
-fn install_fonts_and_style(ctx: &egui::Context) {
+fn density_style_spacing(style: &mut egui::Style, density: ThemeDensity) {
+    match density {
+        ThemeDensity::Comfortable => {
+            style.spacing.item_spacing = egui::vec2(8.0, 7.0);
+            style.spacing.button_padding = egui::vec2(10.0, 6.0);
+        }
+        ThemeDensity::Compact => {
+            style.spacing.item_spacing = egui::vec2(5.0, 4.0);
+            style.spacing.button_padding = egui::vec2(7.0, 4.0);
+        }
+    }
+}
+
+fn apply_density(ctx: &egui::Context, density: ThemeDensity) {
+    let mut style = (*ctx.style()).clone();
+    density_style_spacing(&mut style, density);
+    ctx.set_style(style);
+}
+
+fn install_fonts_and_style(ctx: &egui::Context, density: ThemeDensity) {
     let mut fonts = egui::FontDefinitions::default();
-    for candidate in ["C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/msyh.ttc"] {
+    // egui built-in fonts have no CJK glyphs: load a system CJK font as fallback so Chinese labels never render as tofu.
+    for candidate in [
+        "C:/Windows/Fonts/msyh.ttc",
+        "C:/Windows/Fonts/msyhbd.ttc",
+        "C:/Windows/Fonts/simhei.ttf",
+        "C:/Windows/Fonts/simsun.ttc",
+        "C:/Windows/Fonts/msjh.ttc",
+        "/System/Library/Fonts/PingFang.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    ] {
         if let Ok(bytes) = fs::read(candidate) {
             fonts.font_data.insert("cjk".to_owned(), egui::FontData::from_owned(bytes));
             if let Some(f) = fonts.families.get_mut(&egui::FontFamily::Proportional) { f.push("cjk".to_owned()); }
@@ -322,19 +358,23 @@ fn install_fonts_and_style(ctx: &egui::Context) {
         (egui::TextStyle::Small, egui::FontId::proportional(11.5)),
         (egui::TextStyle::Monospace, egui::FontId::monospace(12.5)),
     ].into_iter().collect();
-    style.spacing.item_spacing = egui::vec2(8.0, 7.0);
-    style.spacing.button_padding = egui::vec2(10.0, 6.0);
+    density_style_spacing(&mut style, density);
     ctx.set_style(style);
 }
 
 impl StudioApp {
     pub fn new(cc: &eframe::CreationContext<'_>, data_dir: PathBuf, plan: UiViewportPlan) -> Self {
-        install_fonts_and_style(&cc.egui_ctx);
-        cc.egui_ctx.set_zoom_factor(plan.zoom);
         let _ = fs::create_dir_all(&data_dir);
+        let prefs = UiPreferences::load(&data_dir);
+        prefs.apply_to_env();
+        let _ = prefs.save(&data_dir);
+        let lang = prefs.language;
+        install_fonts_and_style(&cc.egui_ctx, prefs.density);
+        cc.egui_ctx.set_zoom_factor(plan.zoom);
         let catalog = ToolCatalog::builtin().unwrap_or_else(|_| ToolCatalog::default());
         let profile = SandboxProfile::offline_default();
         let vm_probe = probe_qemu();
+        let guest_status = probe_guest_provisioning(&data_dir);
         let models_dir = find_models_dir();
         let deployment_candidates = models_dir.as_deref().map(scan_model_candidates).unwrap_or_default();
         if load_deployment(&data_dir).is_none() && env::var("OMNI_STUDIO_AUTO_DEPLOY").ok().as_deref() == Some("1") {
@@ -370,12 +410,12 @@ impl StudioApp {
         let smoke_ms = env::var("OMNI_STUDIO_SMOKE_MS").ok().and_then(|v| v.parse::<u64>().ok());
         let path_input = env::var("OMNI_STUDIO_SAMPLE").unwrap_or_default();
         let start_view = match env::var("OMNI_STUDIO_START_VIEW").ok().as_deref() {
-            Some("workbench") => View::Workbench, Some("behavior") => View::Behavior, Some("pipeline") => View::Pipeline, Some("render") => View::Render, Some("evidence") => View::Evidence, Some("toolpacks") => View::ToolPacks, Some("runtime") => View::Runtime, Some("docs") => View::Docs, _ => View::Dashboard,
+            Some("workbench") => View::Workbench, Some("behavior") => View::Behavior, Some("pipeline") => View::Pipeline, Some("render") => View::Render, Some("evidence") => View::Evidence, Some("toolpacks") => View::ToolPacks, Some("runtime") => View::Runtime, Some("docs") => View::Docs, Some("settings") => View::Settings, _ => View::Dashboard,
         };
         let mut app = Self {
-            data_dir, catalog, profile, model, model_status, vm_probe, roles, role_states, history, current,
+            data_dir, prefs, lang, guest_status, catalog, profile, model, model_status, vm_probe, roles, role_states, history, current,
             view: start_view, path_input,
-            status: "Ready · evidence-first local workstation · static pipeline ready · dynamic guest fail-closed".into(),
+            status: tr(lang, "status.ready_line").to_string(),
             selected_entity: None, selected_evidence: None, selected_claim: None,
             dash_tab: DashTab::Claims, wb_center_tab: WbCenterTab::Preview, wb_right_tab: WbRightTab::Graph, wb_hover_region: None, wb_selected_region: None, wb_scroll_to_region: false,
             docs_tab: DocsTab::Overview, plugin_paths, pipeline_rx: None, pipeline_active: false,
@@ -465,9 +505,10 @@ impl StudioApp {
         self.chat_rx = Some(rx);
         let data_dir = self.data_dir.clone();
         let endpoint = self.model.endpoint.clone();
+        let allow_web = !self.prefs.no_web;
         std::thread::spawn(move || {
             let gw = LlamaCppGateway::new(endpoint);
-            let res = ask_workstation_assistant(&data_dir, &gw, &prompt, true);
+            let res = ask_workstation_assistant(&data_dir, &gw, &prompt, allow_web);
             let _ = tx.send(res);
         });
     }
@@ -596,12 +637,12 @@ impl StudioApp {
         card_frame().show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
-                section_caption(ui, "GUEST DYNAMIC SAMPLE · REAL GUEST-OBSERVED DATA");
+                section_caption(ui, tr(self.lang, "dash.guest_sample"));
                 badge(ui, if status == "captured" { "CAPTURED" } else { "PARTIAL" }, if status == "captured" { C_GREEN } else { C_AMBER });
                 badge(ui, "WINDOWS GUEST · WHPX", C_CYAN);
                 badge(ui, "Win32 GDI", C_PURPLE);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ghost_button(ui, "Open Render Graph →") { open_render = true; }
+                    if ghost_button(ui, tr(self.lang, "dash.open_render")) { open_render = true; }
                 });
             });
             ui.add_space(4.0);
@@ -640,7 +681,7 @@ impl StudioApp {
         card_frame().show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
-                section_caption(ui, "CAPTURE FRAME · REAL GUEST-OBSERVED · Win32 GDI BitBlt");
+                section_caption(ui, tr(self.lang, "dash.capture_frame"));
                 badge(ui, if rep.get("status").and_then(|v| v.as_str()) == Some("captured") { "REAL GUEST CAPTURE" } else { "PARTIAL" }, C_GREEN);
                 badge(ui, &format!("{} {}×{}", capture.get("format").and_then(|v| v.as_str()).unwrap_or("?"), capture.get("width").and_then(|v| v.as_u64()).unwrap_or(0), capture.get("height").and_then(|v| v.as_u64()).unwrap_or(0)), C_CYAN);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new("guest pixels · not DWM/D3D11 swapchain · no host capture").color(C_DIM).size(10.2)); });
@@ -708,6 +749,13 @@ impl StudioApp {
                         if let Ok(txt) = fs::read_to_string(&summary.ir_path) { if let Ok(ir) = serde_json::from_str::<AnalysisIR>(&txt) { let _ = studio_core::knowledge::record_ir(&self.data_dir, &ir); } }
                         self.status = format!("Static analysis complete: {} · {} claims · {} evidence · {} unknowns", summary.analysis_id, summary.claims, summary.evidence, summary.unknowns);
                         self.append_log(format!("Validate → claims={} evidence={} unknowns={}", summary.claims, summary.evidence, summary.unknowns));
+                        if !self.prefs.report_dir.trim().is_empty() {
+                            match mirror_report_to_pref_dir(&self.prefs, &self.data_dir, &summary.analysis_id, Path::new(&summary.report_path), Path::new(&summary.ir_path)) {
+                                Ok(Some(out)) => self.append_log(format!("Report + IR copied to {}", out.display())),
+                                Ok(None) => {}
+                                Err(e) => self.append_log(format!("Report mirror failed: {}", e)),
+                            }
+                        }
                         self.append_log(format!("Done → {} (dynamic_executed=false)", summary.report_path));
                         self.view = View::Dashboard;
                     }
@@ -722,11 +770,85 @@ impl StudioApp {
         self.last_probe = Instant::now();
         self.model_status = self.model.status();
         self.vm_probe = probe_qemu();
+        self.guest_status = probe_guest_provisioning(&self.data_dir);
         for p in &self.catalog.packs {
             if p.distribution_class == studio_core::toolpack::DistributionClass::BundledOpenSource {
                 self.plugin_paths.insert(p.tool_pack_id.clone(), find_plugin_executable(p, &[]));
             }
         }
+    }
+
+    fn save_prefs(&mut self) {
+        let _ = self.prefs.save(&self.data_dir);
+    }
+
+    fn set_language(&mut self, ctx: &egui::Context, lang: Lang) {
+        if self.lang != lang {
+            self.lang = lang;
+            self.prefs.language = lang;
+            self.prefs.apply_to_env();
+            self.save_prefs();
+            self.status = tr(lang, "settings.saved").to_string();
+            ctx.request_repaint();
+        }
+    }
+
+    fn import_local_file(&mut self) {
+        let title = tr(self.lang, "dash.browse_title");
+        if let Some(path) = pick_local_file(title) {
+            self.path_input = path.display().to_string();
+            self.view = View::Dashboard;
+            self.append_log(format!("Local file selected: {}", path.display()));
+            let p = self.path_input.clone();
+            self.analyze_path(&p);
+        }
+    }
+
+    fn import_dropped_files(&mut self, files: &[egui::DroppedFile]) {
+        let mut paths: Vec<PathBuf> = Vec::new();
+        for f in files {
+            if let Some(p) = &f.path {
+                if p.exists() {
+                    paths.push(p.clone());
+                    continue;
+                }
+            }
+            if let Some(bytes) = &f.bytes {
+                let name = if f.name.trim().is_empty() { "dropped.bin" } else { f.name.as_str() };
+                let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' }).collect();
+                let dir = self.data_dir.join("imports");
+                if fs::create_dir_all(&dir).is_ok() {
+                    let dst = dir.join(&safe);
+                    if fs::write(&dst, bytes.as_ref()).is_ok() {
+                        paths.push(dst);
+                    }
+                }
+            }
+        }
+        if paths.is_empty() {
+            self.status = tr(self.lang, "drop.invalid").to_string();
+            self.append_log("Dropped item had no readable local path or bytes");
+            return;
+        }
+        let chosen = paths[0].clone();
+        if paths.len() > 1 {
+            let others: Vec<String> = paths.iter().skip(1).take(3).map(|p| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect();
+            self.append_log(format!("{} items dropped; analyzing first: {} (also dropped: {})", paths.len(), chosen.display(), others.join(", ")));
+        }
+        self.path_input = chosen.display().to_string();
+        self.view = View::Dashboard;
+        self.append_log(format!("Dropped local target accepted: {}", chosen.display()));
+        let p = self.path_input.clone();
+        self.analyze_path(&p);
+    }
+
+    fn apply_settings_and_probe(&mut self) {
+        self.prefs.language = self.lang;
+        self.prefs.apply_to_env();
+        self.save_prefs();
+        // Path edits apply to the environment immediately; the live QEMU/WHPX probe runs on
+        // the periodic refresh or when the user clicks Refresh status (no blocking per keystroke).
+        self.guest_status = probe_guest_provisioning(&self.data_dir);
     }
 
     fn start_model_pipeline(&mut self) {
@@ -1079,6 +1201,10 @@ impl eframe::App for StudioApp {
             });
             return;
         }
+        let dropped = ctx.input(|i| i.raw.dropped_files.clone());
+        if !dropped.is_empty() {
+            self.import_dropped_files(&dropped);
+        }
         self.poll_pipeline();
         self.poll_repair();
         self.poll_chat();
@@ -1100,7 +1226,7 @@ impl eframe::App for StudioApp {
                         ui.label(RichText::new(PRODUCT).color(C_TEXT).size(18.4).strong());
                         badge(ui, &format!("v{}", VERSION), C_BLUE);
                     });
-                    ui.label(RichText::new("LOCAL REVERSE-ENGINEERING WORKSTATION · EVIDENCE FIRST").color(C_MUTED).size(10.0).strong());
+                    ui.label(RichText::new(tr(self.lang, "top.subtitle")).color(C_MUTED).size(10.0).strong());
                 });
                 ui.add_space(8.0);
                 ui.separator();
@@ -1109,22 +1235,22 @@ impl eframe::App for StudioApp {
                     Some(ir) => (ir.claims.len(), ir.evidence.len(), ir.unknowns.len(), ir.capability_states.counts.get("Detected").copied().unwrap_or(0), ir.capability_states.counts.get("Confirmed").copied().unwrap_or(0)),
                     None => (0, 0, 0, 0, 0),
                 };
-                kpi(ui, "ANALYSES", &format!("{}", self.history.len()), "", C_CYAN);
+                kpi(ui, tr(self.lang, "top.kpi.analyses"), &format!("{}", self.history.len()), "", C_CYAN);
                 ui.add_space(10.0);
-                kpi(ui, "CLAIMS", &format!("{}", claims), "", C_TEXT);
+                kpi(ui, tr(self.lang, "top.kpi.claims"), &format!("{}", claims), "", C_TEXT);
                 ui.add_space(10.0);
-                kpi(ui, "EVIDENCE", &format!("{}", evidence), "", C_PURPLE);
+                kpi(ui, tr(self.lang, "top.kpi.evidence"), &format!("{}", evidence), "", C_PURPLE);
                 ui.add_space(10.0);
-                kpi(ui, "DETECTED / CONFIRMED", &format!("{} / {}", detected, confirmed), "", C_BLUE);
+                kpi(ui, tr(self.lang, "top.kpi.detected"), &format!("{} / {}", detected, confirmed), "", C_BLUE);
                 ui.add_space(10.0);
-                kpi(ui, "UNKNOWNS", &format!("{}", unknowns), "", if unknowns > 0 { C_AMBER } else { C_GREEN });
+                kpi(ui, tr(self.lang, "top.kpi.unknowns"), &format!("{}", unknowns), "", if unknowns > 0 { C_AMBER } else { C_GREEN });
                 ui.add_space(8.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let online = self.model_status.reachable;
-                    badge(ui, if online { "● MODEL ONLINE" } else { "● MODEL OFFLINE" }, if online { C_GREEN } else { C_AMBER });
-                    badge(ui, if self.vm_probe.ready { "QEMU READY" } else { "VM FAIL-CLOSED" }, if self.vm_probe.ready { C_GREEN } else { C_AMBER });
-                    if ghost_button(ui, "Docs") { self.view = View::Docs; }
-                    if primary_button(ui, "+ Analyze") { if self.path_input.trim().is_empty() { self.view = View::Dashboard; } else { let p = self.path_input.clone(); self.analyze_path(&p); } }
+                    badge(ui, if online { tr(self.lang, "top.model_online") } else { tr(self.lang, "top.model_offline") }, if online { C_GREEN } else { C_AMBER });
+                    badge(ui, if self.vm_probe.ready { tr(self.lang, "top.qemu_ready") } else { tr(self.lang, "top.vm_fail_closed") }, if self.vm_probe.ready { C_GREEN } else { C_AMBER });
+                    if ghost_button(ui, tr(self.lang, "top.docs")) { self.view = View::Docs; }
+                    if primary_button(ui, tr(self.lang, "top.analyze")) { if self.path_input.trim().is_empty() { self.view = View::Dashboard; } else { let p = self.path_input.clone(); self.analyze_path(&p); } }
                 });
             });
         });
@@ -1134,27 +1260,28 @@ impl eframe::App for StudioApp {
                 dot(ui, C_GREEN);
                 ui.label(RichText::new(&self.status).color(C_MUTED).size(11.7));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} · {} · QEMU {} · WHPX {}", if self.profile.network == "none" { "OFFLINE" } else { "ONLINE" }, self.profile.profile_id, if self.vm_probe.qemu_available { "bundled" } else { "missing" }, if self.vm_probe.ready { "ready" } else { "unavailable" })).color(C_DIM).size(11.1));
+                    ui.label(RichText::new(format!("{} · {} · {} {} · {} {}", if self.profile.network == "none" { tr(self.lang, "status.offline") } else { tr(self.lang, "status.online") }, self.profile.profile_id, tr(self.lang, "status.qemu"), if self.vm_probe.qemu_available { tr(self.lang, "status.bundled") } else { tr(self.lang, "status.missing") }, tr(self.lang, "status.whpx"), if self.vm_probe.ready { tr(self.lang, "status.ready") } else { tr(self.lang, "status.unavailable") })).color(C_DIM).size(11.1));
                 });
             });
         });
 
         egui::SidePanel::left("left_nav").resizable(false).exact_width(216.0).frame(egui::Frame::none().fill(C_SIDE).inner_margin(egui::Margin::symmetric(9.0, 10.0))).show(ctx, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
-                section_caption(ui, "WORKSPACE");
-                if nav_item(ui, self.view == View::Dashboard, "Dashboard", "", C_CYAN) { self.view = View::Dashboard; }
-                if nav_item(ui, self.view == View::Workbench, "Workbench", "", C_BLUE) { self.view = View::Workbench; }
-                if nav_item(ui, self.view == View::Behavior, "Behavior Graph", "", C_TEAL) { self.view = View::Behavior; }
-                if nav_item(ui, self.view == View::Pipeline, "Agent Pipeline", "8 roles", C_GREEN) { self.view = View::Pipeline; }
+                section_caption(ui, tr(self.lang, "nav.workspace"));
+                if nav_item(ui, self.view == View::Dashboard, tr(self.lang, "nav.dashboard"), "", C_CYAN) { self.view = View::Dashboard; }
+                if nav_item(ui, self.view == View::Workbench, tr(self.lang, "nav.workbench"), "", C_BLUE) { self.view = View::Workbench; }
+                if nav_item(ui, self.view == View::Behavior, tr(self.lang, "nav.behavior"), "", C_TEAL) { self.view = View::Behavior; }
+                if nav_item(ui, self.view == View::Pipeline, tr(self.lang, "nav.pipeline"), tr(self.lang, "nav.pipeline_hint"), C_GREEN) { self.view = View::Pipeline; }
                 ui.add_space(8.0);
-                section_caption(ui, "ANALYSIS");
-                if nav_item(ui, self.view == View::Render, "Render Graph", "", C_PURPLE) { self.view = View::Render; }
-                if nav_item(ui, self.view == View::Evidence, "Evidence / ER", "", C_AMBER) { self.view = View::Evidence; }
-                if nav_item(ui, self.view == View::ToolPacks, "Tool Packs", &format!("{}", self.catalog.packs.len()), C_BLUE) { self.view = View::ToolPacks; }
+                section_caption(ui, tr(self.lang, "nav.analysis"));
+                if nav_item(ui, self.view == View::Render, tr(self.lang, "nav.render"), "", C_PURPLE) { self.view = View::Render; }
+                if nav_item(ui, self.view == View::Evidence, tr(self.lang, "nav.evidence"), "", C_AMBER) { self.view = View::Evidence; }
+                if nav_item(ui, self.view == View::ToolPacks, tr(self.lang, "nav.toolpacks"), &format!("{}", self.catalog.packs.len()), C_BLUE) { self.view = View::ToolPacks; }
                 ui.add_space(8.0);
-                section_caption(ui, "SYSTEM");
-                if nav_item(ui, self.view == View::Runtime, "Runtime / Broker", "", C_RED) { self.view = View::Runtime; }
-                if nav_item(ui, self.view == View::Docs, "Docs & Reports", "", C_MUTED) { self.view = View::Docs; }
+                section_caption(ui, tr(self.lang, "nav.system"));
+                if nav_item(ui, self.view == View::Runtime, tr(self.lang, "nav.runtime"), "", C_RED) { self.view = View::Runtime; }
+                if nav_item(ui, self.view == View::Docs, tr(self.lang, "nav.docs"), "", C_MUTED) { self.view = View::Docs; }
+                if nav_item(ui, self.view == View::Settings, tr(self.lang, "nav.settings"), "", C_AMBER) { self.view = View::Settings; }
 
                 ui.add_space(14.0);
                 ui.separator();
@@ -1162,20 +1289,20 @@ impl eframe::App for StudioApp {
                 let frame = flat_card();
                 frame.show(ui, |ui| {
                     ui.set_min_width(160.0);
-                    ui.horizontal(|ui| { dot(ui, C_GREEN); ui.label(RichText::new("OFFLINE GUARANTEE").color(C_GREEN).size(11.1).strong()); });
+                    ui.horizontal(|ui| { dot(ui, C_GREEN); ui.label(RichText::new(tr(self.lang, "sidebar.offline_guarantee")).color(C_GREEN).size(11.1).strong()); });
                     ui.add_space(2.0);
-                    ui.label(RichText::new(format!("Network: {}", self.profile.network)).color(C_MUTED).size(11.1));
-                    ui.label(RichText::new(format!("Host mounts: {}", self.profile.host_mounts)).color(C_MUTED).size(11.1));
-                    ui.label(RichText::new(format!("Model: {}", if self.model_status.reachable { "local online" } else { "offline" })).color(if self.model_status.reachable { C_GREEN } else { C_AMBER }).size(11.1));
-                    ui.label(RichText::new(format!("Guest image: {}", if self.vm_probe.guest_image_ready { "ready" } else { "not built" })).color(if self.vm_probe.guest_image_ready { C_GREEN } else { C_AMBER }).size(11.1));
-                    ui.label(RichText::new("Dynamic: fail-closed").color(C_AMBER).size(11.1));
+                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.network"), self.profile.network)).color(C_MUTED).size(11.1));
+                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.host_mounts"), self.profile.host_mounts)).color(C_MUTED).size(11.1));
+                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.model"), if self.model_status.reachable { tr(self.lang, "sidebar.model_local") } else { tr(self.lang, "sidebar.model_offline") })).color(if self.model_status.reachable { C_GREEN } else { C_AMBER }).size(11.1));
+                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.guest_image"), if self.vm_probe.guest_image_ready { tr(self.lang, "sidebar.guest_ready") } else { tr(self.lang, "sidebar.guest_not_built") })).color(if self.vm_probe.guest_image_ready { C_GREEN } else { C_AMBER }).size(11.1));
+                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.dynamic"), tr(self.lang, "sidebar.dynamic_fail_closed"))).color(C_AMBER).size(11.1));
                 });
                 if let Some(ir) = &current {
                     ui.add_space(8.0);
                     let frame = flat_card();
                     frame.show(ui, |ui| {
                         ui.set_min_width(160.0);
-                        section_caption(ui, "CURRENT SAMPLE");
+                        section_caption(ui, tr(self.lang, "sidebar.current_sample"));
                         ui.label(RichText::new(ir.sample.format.to_uppercase()).color(C_CYAN).size(13.4).strong());
                         ui.label(RichText::new(Path::new(&ir.sample.target).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()).color(C_TEXT).size(11.7));
                         ui.label(RichText::new(&ir.analysis_id).color(C_DIM).size(10.0));
@@ -1196,9 +1323,20 @@ impl eframe::App for StudioApp {
                     View::ToolPacks => self.page_toolpacks(ui),
                     View::Runtime => self.page_runtime(ui),
                     View::Docs => self.page_docs(ui, current.as_ref()),
+                    View::Settings => self.page_settings(ui),
                 }
             });
         });
+
+        // Full-window drop target feedback while files are dragged over the app.
+        if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
+            let screen = ctx.screen_rect();
+            let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("drop_overlay")));
+            painter.rect_filled(screen, 0.0, Color32::from_rgba_unmultiplied(6, 10, 17, 228));
+            painter.rect_stroke(screen.shrink(22.0), egui::Rounding::same(12.0), Stroke::new(2.0_f32, C_CYAN));
+            painter.text(screen.center(), Align2::CENTER_CENTER, tr(self.lang, "drop.title"), FontId::proportional(26.0), C_TEXT);
+            painter.text(screen.center() + Vec2::new(0.0, 36.0), Align2::CENTER_CENTER, tr(self.lang, "drop.subtitle"), FontId::proportional(13.0), C_MUTED);
+        }
     }
 }
 
@@ -1252,30 +1390,92 @@ fn summary_line(ui: &mut egui::Ui, color: Color32, label: &str, value: &str) {
     });
 }
 
+fn choice_button(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
+    let fill = if selected { Color32::from_rgb(23, 58, 98) } else { C_CARD2 };
+    let stroke = if selected { Stroke::new(1.0_f32, C_CYAN) } else { Stroke::new(1.0_f32, C_BORDER) };
+    ui.add(egui::Button::new(RichText::new(label).color(if selected { C_TEXT } else { C_MUTED }).size(12.2)).fill(fill).stroke(stroke)).clicked()
+}
+
+fn settings_section_title(ui: &mut egui::Ui, title: &str, desc: &str) {
+    ui.label(RichText::new(title).color(C_TEXT).size(15.4).strong());
+    ui.add(egui::Label::new(RichText::new(desc).color(C_MUTED).size(11.4)).wrap());
+    ui.add_space(4.0);
+}
+
+fn settings_hint(ui: &mut egui::Ui, text: &str) {
+    ui.add(egui::Label::new(RichText::new(text).color(C_DIM).size(10.6)).wrap());
+}
+
+fn settings_path_row(ui: &mut egui::Ui, label: &str, hint: &str, value: &mut String, badge_text: &str, badge_color: Color32, placeholder: &str) -> bool {
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(label).color(C_TEXT).size(12.3).strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            badge(ui, badge_text, badge_color);
+        });
+    });
+    let mut changed = false;
+    let resp = ui.add(egui::TextEdit::singleline(value).desired_width(ui.available_width()).hint_text(placeholder));
+    if resp.changed() { changed = true; }
+    settings_hint(ui, hint);
+    changed
+}
+
+fn check_state_badge(state: CheckState, lang: Lang) -> (&'static str, Color32) {
+    match state {
+        CheckState::Ok => (tr(lang, "settings.status.ok"), C_GREEN),
+        CheckState::Warn => (tr(lang, "settings.status.unavailable"), C_AMBER),
+        CheckState::Missing => (tr(lang, "settings.status.not_found"), C_RED),
+        CheckState::Unknown => (tr(lang, "settings.status.unknown"), C_DIM),
+    }
+}
+
+fn settings_status_row(ui: &mut egui::Ui, label: &str, badge_text: &str, badge_color: Color32, detail: &str, basis: &str) {
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        dot(ui, badge_color);
+        ui.label(RichText::new(label).color(C_TEXT).size(12.2).strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            badge(ui, badge_text, badge_color);
+        });
+    });
+    if !detail.is_empty() {
+        ui.add(egui::Label::new(RichText::new(detail).color(C_MUTED).size(10.8).monospace()).wrap());
+    }
+    ui.label(RichText::new(basis).color(C_DIM).size(10.2));
+}
+
 impl StudioApp {
     fn page_dashboard(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+        let lang = self.lang;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("MISSION CONTROL").color(C_CYAN).size(11.1).strong());
-                ui.label(RichText::new("Security workbench overview").color(C_TEXT).size(19.4).strong());
+                ui.label(RichText::new(tr(lang, "dash.caption")).color(C_CYAN).size(11.1).strong());
+                ui.label(RichText::new(tr(lang, "dash.title")).color(C_TEXT).size(19.4).strong());
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                badge(ui, "OFFLINE · NETWORK NONE", C_GREEN);
-                badge(ui, "NO HOST EXECUTION", C_PURPLE);
-                badge(ui, "EVIDENCE FIRST", C_BLUE);
+                badge(ui, tr(lang, "dash.badge.offline"), C_GREEN);
+                badge(ui, tr(lang, "dash.badge.no_host"), C_PURPLE);
+                badge(ui, tr(lang, "dash.badge.evidence"), C_BLUE);
             });
         });
         ui.add_space(2.0);
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Analyze sample").color(C_MUTED).size(12.3).strong());
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.path_input).hint_text("D:/AI WORK/DemoApp/private-sample.exe  or  JS/TS project directory").desired_width(540.0));
+                ui.label(RichText::new(tr(lang, "dash.analyze_label")).color(C_MUTED).size(12.3).strong());
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.path_input).hint_text(tr(lang, "dash.path_hint")).desired_width(390.0));
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { let p = self.path_input.clone(); self.analyze_path(&p); }
-                if primary_button(ui, "Run Static Analysis") { let p = self.path_input.clone(); self.analyze_path(&p); }
-                if self.current.is_some() && ghost_button(ui, "Reload IR") { if let Some(cur) = self.current_ir() { let p = self.data_dir.join("sessions").join(&cur.analysis_id).join("analysis-ir.json"); let _ = self.load_ir_file(&p); } }
+                if ghost_button(ui, tr(lang, "dash.browse_local")) { self.import_local_file(); }
+                if primary_button(ui, tr(lang, "dash.run_static")) { let p = self.path_input.clone(); self.analyze_path(&p); }
+                if self.current.is_some() && ghost_button(ui, tr(lang, "dash.reload_ir")) { if let Some(cur) = self.current_ir() { let p = self.data_dir.join("sessions").join(&cur.analysis_id).join("analysis-ir.json"); let _ = self.load_ir_file(&p); } }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} sessions · {} tool packs", self.history.len(), self.catalog.packs.len())).color(C_DIM).size(11.1));
+                    ui.label(RichText::new(format!("{} {} · {} {}", self.history.len(), tr(lang, "dash.sessions"), self.catalog.packs.len(), tr(lang, "dash.toolpacks"))).color(C_DIM).size(11.1));
                 });
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                badge(ui, tr(lang, "drop.badge"), C_CYAN);
+                ui.label(RichText::new(tr(lang, "drop.hint")).color(C_DIM).size(10.8));
             });
         });
         ui.add_space(8.0);
@@ -1289,8 +1489,8 @@ impl StudioApp {
                 ui.vertical_centered(|ui| {
                     draw_logo(ui, 54.0);
                     ui.add_space(6.0);
-                    ui.label(RichText::new("No sample analyzed yet").color(C_TEXT).size(19.4).strong());
-                    ui.label(RichText::new("Enter a file or directory path above and run the read-only static pipeline. Dynamic actions remain fail-closed until an isolated guest is ready.").color(C_MUTED).size(12.9));
+                    ui.label(RichText::new(tr(lang, "dash.no_sample")).color(C_TEXT).size(19.4).strong());
+                    ui.label(RichText::new(tr(lang, "dash.no_sample_desc")).color(C_MUTED).size(12.9));
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         ui.add_space((ui.available_width() - 560.0).max(0.0) / 2.0);
@@ -1332,7 +1532,7 @@ impl StudioApp {
                     ui.label(RichText::new(if coverage >= 60.0 { "Good" } else if coverage >= 30.0 { "Partial" } else { "Early" }).color(score_color).size(10.8).strong());
                 });
                 ui.allocate_ui_with_layout(Vec2::new(166.0, 118.0), egui::Layout::top_down(egui::Align::Min), |ui| {
-                    section_caption(ui, "FINDINGS SUMMARY");
+                    section_caption(ui, tr(lang, "dash.findings"));
                     summary_line(ui, C_BLUE, "Detected clues", &format!("{}", detected));
                     summary_line(ui, C_GREEN, "Confirmed", &format!("{}", confirmed));
                     summary_line(ui, C_RED, "Contradicted", &format!("{}", contradicted));
@@ -1340,7 +1540,7 @@ impl StudioApp {
                     summary_line(ui, C_AMBER, "Unknowns", &format!("{}", ir.unknowns.len()));
                 });
                 ui.allocate_ui_with_layout(Vec2::new(176.0, 118.0), egui::Layout::top_down(egui::Align::Min), |ui| {
-                    section_caption(ui, "SAMPLE OVERVIEW");
+                    section_caption(ui, tr(lang, "dash.sample_overview"));
                     summary_line(ui, C_MUTED, "Libraries", &format!("{}", entity_kind_count(ir, "library")));
                     summary_line(ui, C_MUTED, "Imports", &format!("{}", entity_kind_count(ir, "import")));
                     summary_line(ui, C_MUTED, "Sections", &format!("{}", entity_kind_count(ir, "section")));
@@ -1393,7 +1593,7 @@ impl StudioApp {
                 }
                 ui.add_space(4.0);
                 if self.pipeline_active { badge(ui, "MODEL PIPELINE RUNNING", C_CYAN); }
-                else if primary_button(ui, "Run Local Model Pipeline") { self.start_model_pipeline(); }
+                else if primary_button(ui, tr(lang, "dash.run_pipeline")) { self.start_model_pipeline(); }
             });
             let frame = card_frame();
             frame.show(&mut cols[1], |ui| {
@@ -1434,15 +1634,16 @@ impl StudioApp {
     }
 
     fn dashboard_left(&mut self, ui: &mut egui::Ui, ir: &AnalysisIR) {
+        let lang = self.lang;
         let frame = card_frame();
         frame.show(ui, |ui| {
             ui.set_min_width(300.0);
             ui.horizontal(|ui| {
-                section_caption(ui, "SOURCE & EVIDENCE");
+                section_caption(ui, tr(lang, "dash.source_evidence"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if tab_button(ui, "Preview", self.dash_tab == DashTab::Preview) { self.dash_tab = DashTab::Preview; }
-                    if tab_button(ui, "Entities", self.dash_tab == DashTab::Entities) { self.dash_tab = DashTab::Entities; }
-                    if tab_button(ui, "Claims", self.dash_tab == DashTab::Claims) { self.dash_tab = DashTab::Claims; }
+                    if tab_button(ui, tr(lang, "dash.tab.preview"), self.dash_tab == DashTab::Preview) { self.dash_tab = DashTab::Preview; }
+                    if tab_button(ui, tr(lang, "dash.tab.entities"), self.dash_tab == DashTab::Entities) { self.dash_tab = DashTab::Entities; }
+                    if tab_button(ui, tr(lang, "dash.tab.claims"), self.dash_tab == DashTab::Claims) { self.dash_tab = DashTab::Claims; }
                 });
             });
             ui.separator();
@@ -1476,20 +1677,21 @@ impl StudioApp {
                 badge(ui, &ir.sample.format.to_uppercase(), C_CYAN);
                 badge(ui, &format!("{} entities", ir.entities.len()), C_MUTED);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ghost_button(ui, "Open Workbench →") { self.view = View::Workbench; }
+                    if ghost_button(ui, tr(lang, "dash.open_workbench")) { self.view = View::Workbench; }
                 });
             });
         });
     }
 
     fn dashboard_claims(&mut self, ui: &mut egui::Ui, ir: &AnalysisIR) {
+        let lang = self.lang;
         let frame = card_frame();
         frame.show(ui, |ui| {
             ui.set_min_width(280.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Findings & Claims").color(C_TEXT).size(14.6).strong());
                 badge(ui, &format!("All ({})", ir.claims.len()), C_BLUE);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { if ghost_button(ui, "Evidence →") { self.view = View::Evidence; } });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { if ghost_button(ui, tr(lang, "dash.evidence_arrow")) { self.view = View::Evidence; } });
             });
             ui.add_space(2.0);
             egui::ScrollArea::vertical().id_salt("dash_claims_scroll").max_height(360.0).show(ui, |ui| {
@@ -1528,6 +1730,7 @@ impl StudioApp {
     }
 
     fn dashboard_right(&mut self, ui: &mut egui::Ui, ir: &AnalysisIR, _detected: usize, _confirmed: usize, _unverified: usize) {
+        let lang = self.lang;
         let count_kw = |kws: &[&str]| -> usize { ir.claims.iter().filter(|c| { let cat = c.category.to_ascii_lowercase(); kws.iter().any(|k| cat.contains(k)) }).count() };
         let axes = [
             ("Network", (count_kw(&["network", "url", "endpoint", "http"]) as f32 / 3.0).min(1.0)),
@@ -1550,7 +1753,7 @@ impl StudioApp {
         let frame = card_frame();
         frame.show(ui, |ui| {
             ui.set_min_width(240.0);
-            section_caption(ui, "RUNTIME & LOCAL MODEL");
+            section_caption(ui, tr(lang, "dash.runtime_model"));
             summary_line(ui, C_GREEN, "Offline policy", "network=none");
             summary_line(ui, if self.vm_probe.qemu_available { C_GREEN } else { C_AMBER }, "QEMU embedded", if self.vm_probe.qemu_available { "found" } else { "missing" });
             summary_line(ui, if self.vm_probe.whpx_acceleration.starts_with("available") { C_GREEN } else { C_AMBER }, "WHPX acceleration", &truncate_chars(&self.vm_probe.whpx_acceleration, 28));
@@ -1560,8 +1763,8 @@ impl StudioApp {
             ui.add_space(5.0);
             ui.horizontal(|ui| {
                 if self.pipeline_active { badge(ui, "PIPELINE RUNNING…", C_CYAN); }
-                else if primary_button(ui, "Run 8-Role Pipeline") { self.start_model_pipeline(); }
-                if ghost_button(ui, "Runtime →") { self.view = View::Runtime; }
+                else if primary_button(ui, tr(lang, "dash.run_8role")) { self.start_model_pipeline(); }
+                if ghost_button(ui, tr(lang, "dash.runtime_arrow")) { self.view = View::Runtime; }
             });
         });
     }
@@ -1632,14 +1835,15 @@ fn paint_entity_graph(painter: &egui::Painter, rect: Rect, ir: &AnalysisIR, sele
 
 impl StudioApp {
     fn page_workbench(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+        let lang = self.lang;
         let Some(ir) = ir else {
-            page_title(ui, "ANALYSIS WORKBENCH", "No sample loaded", "Run a static analysis from Dashboard first.");
+            page_title(ui, tr(lang, "wb.caption"), tr(lang, "wb.no_sample"), tr(lang, "wb.no_sample_desc"));
             return;
         };
         let file_name = Path::new(&ir.sample.target).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sample".into());
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("MULTI-PANE ANALYSIS WORKBENCH").color(C_CYAN).size(11.1).strong());
+                ui.label(RichText::new(tr(lang, "wb.caption")).color(C_CYAN).size(11.1).strong());
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(&file_name).color(C_TEXT).size(20.5).strong());
                     badge(ui, &ir.sample.format.to_uppercase(), C_CYAN);
@@ -1648,9 +1852,9 @@ impl StudioApp {
                 });
             });
             ui.allocate_ui_with_layout(Vec2::new(560.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ghost_button(ui, "Behavior Graph →") { self.view = View::Behavior; }
-                if ghost_button(ui, "Dashboard") { self.view = View::Dashboard; }
-                if ghost_button(ui, "UI Inspector · simulated") { self.wb_center_tab = WbCenterTab::Mapped; self.wb_right_tab = WbRightTab::UiSurface; self.wb_scroll_to_region = true; }
+                if ghost_button(ui, tr(lang, "wb.behavior_arrow")) { self.view = View::Behavior; }
+                if ghost_button(ui, tr(lang, "nav.dashboard")) { self.view = View::Dashboard; }
+                if ghost_button(ui, tr(lang, "wb.ui_inspector")) { self.wb_center_tab = WbCenterTab::Mapped; self.wb_right_tab = WbRightTab::UiSurface; self.wb_scroll_to_region = true; }
             });
         });
         ui.add_space(4.0);
@@ -1664,7 +1868,7 @@ impl StudioApp {
             ui.allocate_ui_with_layout(Vec2::new(left_w, 620.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                 card_frame().show(ui, |ui| {
                     ui.set_min_width(left_w - 24.0);
-                    ui.horizontal(|ui| { section_caption(ui, "ENTITIES / TREE"); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, &format!("{}", ir.entities.len()), C_BLUE); }); });
+                    ui.horizontal(|ui| { section_caption(ui, tr(lang, "wb.entities_tree")); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, &format!("{}", ir.entities.len()), C_BLUE); }); });
                     ui.separator();
                     egui::ScrollArea::vertical().id_salt("wb_tree").max_height(492.0).show(ui, |ui| {
                         let mut last_kind = "";
@@ -1685,12 +1889,12 @@ impl StudioApp {
                     let is_binary = matches!(ir.sample.format.as_str(), "pe" | "elf" | "macho" | "binary" | "native");
                     if is_binary && self.wb_center_tab == WbCenterTab::Preview { self.wb_center_tab = WbCenterTab::Hex; }
                     ui.horizontal_wrapped(|ui| {
-                        section_caption(ui, "CODE / DATA VIEWER");
-                        if tab_button(ui, "UI Code", self.wb_center_tab == WbCenterTab::Mapped) { self.wb_center_tab = WbCenterTab::Mapped; self.wb_right_tab = WbRightTab::UiSurface; self.wb_scroll_to_region = true; }
-                        if tab_button(ui, "Disassembly", self.wb_center_tab == WbCenterTab::Disassembly) { self.wb_center_tab = WbCenterTab::Disassembly; }
-                        if tab_button(ui, "Strings", self.wb_center_tab == WbCenterTab::Strings) { self.wb_center_tab = WbCenterTab::Strings; }
-                        if tab_button(ui, "Hex", self.wb_center_tab == WbCenterTab::Hex) { self.wb_center_tab = WbCenterTab::Hex; }
-                        if !is_binary && tab_button(ui, "Preview", self.wb_center_tab == WbCenterTab::Preview) { self.wb_center_tab = WbCenterTab::Preview; }
+                        section_caption(ui, tr(lang, "wb.code_viewer"));
+                        if tab_button(ui, tr(lang, "wb.tab.ui_code"), self.wb_center_tab == WbCenterTab::Mapped) { self.wb_center_tab = WbCenterTab::Mapped; self.wb_right_tab = WbRightTab::UiSurface; self.wb_scroll_to_region = true; }
+                        if tab_button(ui, tr(lang, "wb.tab.disassembly"), self.wb_center_tab == WbCenterTab::Disassembly) { self.wb_center_tab = WbCenterTab::Disassembly; }
+                        if tab_button(ui, tr(lang, "wb.tab.strings"), self.wb_center_tab == WbCenterTab::Strings) { self.wb_center_tab = WbCenterTab::Strings; }
+                        if tab_button(ui, tr(lang, "wb.tab.hex"), self.wb_center_tab == WbCenterTab::Hex) { self.wb_center_tab = WbCenterTab::Hex; }
+                        if !is_binary && tab_button(ui, tr(lang, "dash.tab.preview"), self.wb_center_tab == WbCenterTab::Preview) { self.wb_center_tab = WbCenterTab::Preview; }
                     });
                     ui.separator();
                     let target = ir.sample.primary_candidate.clone().unwrap_or_else(|| ir.sample.target.clone());
@@ -1756,7 +1960,7 @@ impl StudioApp {
                                     badge(ui, if exe_ok { "static-disasm.exe READY" } else { "ADAPTER MISSING" }, if exe_ok { C_GREEN } else { C_AMBER });
                                     badge(ui, "iced-x86", C_PURPLE);
                                     badge(ui, "entry window only", C_MUTED);
-                                    if exe_ok && !self.pipeline_active && primary_button(ui, "Disassemble entry (read-only static)") { self.run_static_disasm(); }
+                                    if exe_ok && !self.pipeline_active && primary_button(ui, tr(lang, "wb.disassemble")) { self.run_static_disasm(); }
                                 });
                                 ui.label(RichText::new("Runs the bundled static adapter on host over bytes only; the target is never executed. Full function recovery is a later milestone.").color(C_DIM).size(10.8));
                                 ui.add_space(4.0);
@@ -1795,13 +1999,13 @@ impl StudioApp {
                 card_frame().show(ui, |ui| {
                     ui.set_min_width(right_w - 24.0);
                     ui.horizontal(|ui| {
-                        section_caption(ui, "INSPECTOR");
+                        section_caption(ui, tr(lang, "wb.inspector"));
                         if self.wb_right_tab == WbRightTab::UiSurface { badge(ui, "SIMULATED", C_AMBER); }
                     });
                     ui.horizontal_wrapped(|ui| {
-                        if tab_button(ui, "Graph", self.wb_right_tab == WbRightTab::Graph) { self.wb_right_tab = WbRightTab::Graph; }
-                        if tab_button(ui, "Imports", self.wb_right_tab == WbRightTab::Imports) { self.wb_right_tab = WbRightTab::Imports; }
-                        if tab_button(ui, "Evidence", self.wb_right_tab == WbRightTab::Evidence) { self.wb_right_tab = WbRightTab::Evidence; }
+                        if tab_button(ui, tr(lang, "wb.tab.graph"), self.wb_right_tab == WbRightTab::Graph) { self.wb_right_tab = WbRightTab::Graph; }
+                        if tab_button(ui, tr(lang, "wb.tab.imports"), self.wb_right_tab == WbRightTab::Imports) { self.wb_right_tab = WbRightTab::Imports; }
+                        if tab_button(ui, tr(lang, "wb.tab.evidence"), self.wb_right_tab == WbRightTab::Evidence) { self.wb_right_tab = WbRightTab::Evidence; }
                         if tab_button(ui, "UI Surface", self.wb_right_tab == WbRightTab::UiSurface) { self.wb_right_tab = WbRightTab::UiSurface; self.wb_center_tab = WbCenterTab::Mapped; self.wb_scroll_to_region = true; }
                     });
                     ui.separator();
@@ -1848,7 +2052,7 @@ impl StudioApp {
                             let title = if dock { "DemoApp".to_string() } else { truncate_chars(&file_name, 22) };
                             egui::ScrollArea::vertical().id_salt("wb_ui_surface").max_height(560.0).show(ui, |ui| {
                                 ui.horizontal_wrapped(|ui| {
-                                    section_caption(ui, "SIMULATED UI · INSPECTOR");
+                                    section_caption(ui, tr(lang, "wb.simulated_ui"));
                                     badge(ui, "STATIC-DERIVED", C_AMBER);
                                     badge(ui, "NOT RUNTIME", C_RED);
                                 });
@@ -1923,10 +2127,10 @@ impl StudioApp {
         let frame = flat_card();
         frame.show(ui, |ui| {
             ui.horizontal(|ui| {
-                section_caption(ui, "OUTPUT");
+                section_caption(ui, tr(lang, "wb.output"));
                 ui.label(RichText::new(self.output_log.last().cloned().unwrap_or_else(|| "Ready.".into())).color(C_MUTED).size(10.8).monospace());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ghost_button(ui, "Open Pipeline") { self.view = View::Pipeline; }
+                    if ghost_button(ui, tr(lang, "wb.open_pipeline")) { self.view = View::Pipeline; }
                     badge(ui, "STATIC ONLY", C_CYAN);
                 });
             });
@@ -1965,15 +2169,16 @@ fn pipeline_stage(ui: &mut egui::Ui, num: usize, title: &str, desc: &str, status
 
 impl StudioApp {
     fn page_behavior(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
-        let Some(ir) = ir else { page_title(ui, "CAUSAL MAP", "Behavior Graph", "No sample loaded. Run a static analysis first."); return; };
+        let lang = self.lang;
+        let Some(ir) = ir else { page_title(ui, tr(lang, "behavior.caption"), tr(lang, "behavior.title"), tr(lang, "behavior.no_sample")); return; };
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                page_title(ui, "CARTOGRAPHER", "Behavior Graph", "Every file, library, import and clue is a node. Click a node to inspect its neighbors. Edges are static relations, not runtime causality.");
+                page_title(ui, tr(lang, "behavior.caption"), tr(lang, "behavior.title"), tr(lang, "behavior.desc"));
             });
             ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 badge(ui, "STATIC RELATIONS", C_CYAN);
                 badge(ui, "CLICK TO INSPECT", C_BLUE);
-                if ghost_button(ui, "Workbench →") { self.view = View::Workbench; }
+                if ghost_button(ui, tr(lang, "dash.open_workbench")) { self.view = View::Workbench; }
             });
         });
         ui.add_space(2.0);
@@ -2052,7 +2257,7 @@ impl StudioApp {
                                 if rels.is_empty() { ui.label(RichText::new("Leaf node — no relations yet.").color(C_DIM).size(10.8)); }
                             });
                             ui.separator();
-                            ui.horizontal(|ui| { if ghost_button(ui, "Open Workbench") { self.view = View::Workbench; } });
+                            ui.horizontal(|ui| { if ghost_button(ui, tr(lang, "behavior.open_workbench")) { self.view = View::Workbench; } });
                         }
                     } else {
                         ui.label(RichText::new("NOTHING SELECTED").color(C_TEXT).size(13.4).strong());
@@ -2076,22 +2281,23 @@ impl StudioApp {
                     }
                     ui.add_space(4.0);
                     if self.pipeline_active { badge(ui, "MODEL PIPELINE RUNNING", C_CYAN); }
-                    else if primary_button(ui, "Run Local Role Pipeline") { self.start_model_pipeline(); }
+                    else if primary_button(ui, tr(lang, "pipeline.run_local")) { self.start_model_pipeline(); }
                 });
             });
         });
     }
 
     fn page_pipeline(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+        let lang = self.lang;
         let roles = self.role_states.clone();
         let role_by = |id: &str| roles.iter().find(|r| r.id == id).cloned();
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                page_title(ui, "AUTONOMOUS RE PLATFORM", "Agent Pipeline", "Plan → Static Analysis → Review → Spec Draft. Every model output is stored as ModelInferred advisory evidence; dynamic confirmation stays separate.");
+                page_title(ui, tr(lang, "pipeline.caption"), tr(lang, "pipeline.title"), tr(lang, "pipeline.desc"));
             });
             ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if self.pipeline_active { badge(ui, "PIPELINE RUNNING…", C_CYAN); }
-                else if primary_button(ui, "Run 8-Role Local Pipeline") { self.start_model_pipeline(); }
+                else if primary_button(ui, tr(lang, "pipeline.run_8role")) { self.start_model_pipeline(); }
                 badge(ui, if self.model_status.reachable { "LOCAL MODEL ONLINE" } else { "MODEL OFFLINE" }, if self.model_status.reachable { C_GREEN } else { C_AMBER });
             });
         });
@@ -2099,7 +2305,7 @@ impl StudioApp {
         // Agent state machine strip (reference 05: explicit phases)
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
-                section_caption(ui, "AGENT STATE MACHINE");
+                section_caption(ui, tr(lang, "pipeline.state_machine"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new("explicit phases · guarded transitions · no silent host fallback").color(C_DIM).size(10.6)); });
             });
             ui.add_space(3.0);
@@ -2199,17 +2405,17 @@ impl StudioApp {
         let ir_path_opt = ir.map(|i| self.data_dir.join("sessions").join(&i.analysis_id).join("analysis-ir.json"));
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
-                section_caption(ui, "OUTPUT");
+                section_caption(ui, tr(lang, "wb.output"));
                 let selected_role = self.pipeline_selected_role.clone().and_then(|id| role_by(&id));
                 if let Some(r) = &selected_role { badge(ui, &r.title, C_CYAN); if let Some(v) = r.valid_json { badge(ui, if v { "VALID JSON" } else { "UNSTRUCTURED TEXT" }, if v { C_GREEN } else { C_AMBER }); } }
                 if let Some(p) = &ir_path_opt {
-                    if ghost_button(ui, "Run Static Tests") {
+                    if ghost_button(ui, tr(lang, "pipeline.static_tests")) {
                         match run_static_test_suite(&self.data_dir, p) {
                             Ok(rep) => { let msg = format!("Static test suite: {}/{} passed, failed={}, skipped={}", rep.passed, rep.results.len(), rep.failed, rep.skipped); self.append_log(msg.clone()); self.status = msg.clone(); let _ = self.load_ir_file(p); }
                             Err(e) => { let msg = format!("Static test suite failed: {}", e); self.append_log(msg.clone()); self.status = msg; }
                         }
                     }
-                    if ghost_button(ui, "Build Dossier") {
+                    if ghost_button(ui, tr(lang, "pipeline.build_dossier")) {
                         match run_static_dossier(&self.data_dir, p, None) {
                             Ok(rep) => { let msg = format!("Static dossier (static-dossier) [{}]: {}", rep.overall, rep.output_dir); self.append_log(msg.clone()); self.status = msg.clone(); let _ = self.load_ir_file(p); }
                             Err(e) => { let msg = format!("Reconstruction failed: {}", e); self.append_log(msg.clone()); self.status = msg; }
@@ -2244,7 +2450,7 @@ impl StudioApp {
         ui.add_space(8.0);
         card_frame().show(ui, |ui| {
             ui.horizontal(|ui| {
-                section_caption(ui, "WORKSTATION ASSISTANT");
+                section_caption(ui, tr(lang, "pipeline.assistant"));
                 badge(ui, "LOCAL MODEL", C_GREEN);
                 badge(ui, "OFFLINE BY DEFAULT · BAIDU ONLY ON KNOWLEDGE BOUNDARY", C_AMBER);
                 if self.chat_active { badge(ui, "THINKING…", C_CYAN); }
@@ -2301,23 +2507,24 @@ fn paint_er_box(painter: &egui::Painter, rect: Rect, title: &str, header: Color3
 
 impl StudioApp {
     fn page_render(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+        let lang = self.lang;
         let render_ev = fs::read_to_string(self.data_dir.join("guest-actions").join("render-evidence-v2.json")).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
         let render_cov = render_ev.as_ref().and_then(|v| v.get("coverage")).and_then(|v| v.as_str()).unwrap_or("").to_string();
         let render_cov_label = if render_cov.is_empty() { "NO FRAME CAPTURED" } else { studio_core::render_capture::coverage_label(&render_cov) };
         let render_cov_color = match render_cov.as_str() { "pixels-only" => C_AMBER, "frame-only" => C_CYAN, "pipeline-partial" => C_PURPLE, "pipeline-complete" => C_GREEN, _ => C_DIM };
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                page_title(ui, "RENDER GRAPH", "From pixels to code", "Trace a rendered frame back through DrawCalls, pipeline state, shaders and resources to the code that produced it. Capture requires the isolated Windows guest + render-capture adapter.");
+                page_title(ui, tr(lang, "render.caption"), tr(lang, "render.title"), tr(lang, "render.desc"));
             });
             ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 badge(ui, if self.vm_probe.ready { "GUEST READY" } else { "GUEST BLOCKED" }, if self.vm_probe.ready { C_GREEN } else { C_AMBER });
                 badge(ui, render_cov_label, render_cov_color);
-                if ghost_button(ui, "Broker Runtime →") { self.view = View::Runtime; }
+                if ghost_button(ui, tr(lang, "render.broker_arrow")) { self.view = View::Runtime; }
             });
         });
         ui.add_space(2.0);
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| { section_caption(ui, "CAPTURE PIPELINE · PLANNED ARCHITECTURE"); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new("application frame capture ≠ DWM composition capture").color(C_DIM).size(10.6)); }); });
+            ui.horizontal(|ui| { section_caption(ui, tr(lang, "render.pipeline")); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new("application frame capture ≠ DWM composition capture").color(C_DIM).size(10.6)); }); });
             ui.add_space(3.0);
             ui.horizontal_wrapped(|ui| {
                 stage_card(ui, "01", "UI / Scene", "Windows, control trees, scene graph", C_CYAN, "PLAN");
@@ -2337,7 +2544,7 @@ impl StudioApp {
         card_frame().show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
-                section_caption(ui, "RENDER EVIDENCE · ACTUAL COVERAGE");
+                section_caption(ui, tr(lang, "render.evidence"));
                 badge(ui, render_cov_label, render_cov_color);
                 if let Some(ev) = &render_ev {
                     let backend = ev.get("backend").and_then(|v| v.as_str()).unwrap_or("?");
@@ -2420,7 +2627,7 @@ impl StudioApp {
                     ui.label(RichText::new("ISO source detected").color(C_MUTED).size(10.8).strong());
                     ui.label(RichText::new(truncate_chars(self.vm_probe.iso_source.as_deref().unwrap_or("not found"), 46)).color(C_DIM).size(10.4).monospace());
                     ui.add_space(5.0);
-                    if primary_button(ui, "Run Broker Fail-Closed Test") { self.test_broker_failclosed(); }
+                    if primary_button(ui, tr(lang, "runtime.test_broker")) { self.test_broker_failclosed(); }
                 });
                 ui.add_space(8.0);
                 card_frame().show(ui, |ui| {
@@ -2453,13 +2660,14 @@ impl StudioApp {
     }
 
     fn page_evidence(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
-        let Some(ir) = ir else { page_title(ui, "EVIDENCE / ER", "Evidence Graph", "No sample loaded. Run a static analysis first."); return; };
+        let lang = self.lang;
+        let Some(ir) = ir else { page_title(ui, tr(lang, "nav.evidence"), tr(lang, "evidence.title"), tr(lang, "evidence.no_sample")); return; };
         ui.horizontal(|ui| {
-            ui.vertical(|ui| { page_title(ui, "EVIDENCE-FIRST IR", "Evidence & ER View", "Sample, claims, evidence, entities and unknowns are linked by stable IDs. Trust domains stay separate: host-observed ≠ guest-observed ≠ model-inferred."); });
+            ui.vertical(|ui| { page_title(ui, tr(lang, "evidence.caption"), tr(lang, "evidence.title"), tr(lang, "evidence.desc")); });
             ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 badge(ui, "STABLE IDs", C_CYAN);
                 badge(ui, &format!("{} evidence", ir.evidence.len()), C_PURPLE);
-                if ghost_button(ui, "Analysis Lab →") { self.view = View::Workbench; }
+                if ghost_button(ui, tr(lang, "evidence.analysis_lab")) { self.view = View::Workbench; }
             });
         });
         ui.add_space(2.0);
@@ -2581,9 +2789,10 @@ fn arch_box(ui: &mut egui::Ui, title: &str, sub: &str, color: Color32, min_w: f3
 
 impl StudioApp {
     fn page_toolpacks(&mut self, ui: &mut egui::Ui) {
+        let lang = self.lang;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                page_title(ui, "PLUGIN ARCHITECTURE", "Tool Packs & Isolated Adapters", "Five official manifests ship with the workstation. Each adapter runs as an isolated process; host receives only ActionEnvelope/ResultEnvelope via the Execution Broker. Commercial tools are never bundled.");
+                page_title(ui, tr(lang, "toolpacks.caption"), tr(lang, "toolpacks.title"), tr(lang, "toolpacks.desc"));
             });
             ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let ready = self.plugin_paths.values().filter(|v| v.is_some()).count();
@@ -2595,7 +2804,7 @@ impl StudioApp {
         ui.add_space(2.0);
         // Reference 06: plugin manager IPC isolation diagram
         card_frame().show(ui, |ui| {
-            section_caption(ui, "PLUGIN SYSTEM ARCHITECTURE");
+            section_caption(ui, tr(lang, "toolpacks.system"));
             ui.add_space(3.0);
             ui.vertical_centered(|ui| { arch_box(ui, "OMNI STUDIO HOST · PLUGIN MANAGER / EXECUTION BROKER", "policy · registry · ActionEnvelope / ResultEnvelope · audit · zero host mounts", C_BLUE, 430.0); });
             ui.vertical_centered(|ui| { ui.label(RichText::new("↓  IPC (structured envelopes only; guest-internal auto-allow, host boundary zero-trust)  ↓").color(C_DIM).size(10.6)); });
@@ -2656,15 +2865,16 @@ impl StudioApp {
     }
 
     fn page_runtime(&mut self, ui: &mut egui::Ui) {
+        let lang = self.lang;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                page_title(ui, "EXECUTION BROKER", "Runtime, VM & Local Model", "Control plane orchestrates; guest execution plane isolates targets; broker fails closed when the guest path is unavailable. No target ever runs on the host.");
+                page_title(ui, tr(lang, "runtime.caption"), tr(lang, "runtime.title"), tr(lang, "runtime.desc"));
             });
             ui.allocate_ui_with_layout(Vec2::new(680.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ghost_button(ui, "Refresh Probe") { self.refresh_runtime(); self.status = "Runtime probes refreshed.".into(); }
-                if primary_button(ui, "Test Broker Fail-Closed") { self.test_broker_failclosed(); }
+                if ghost_button(ui, tr(lang, "runtime.refresh")) { self.refresh_runtime(); self.status = tr(lang, "runtime.refreshed").to_string(); }
+                if primary_button(ui, tr(lang, "runtime.test_broker")) { self.test_broker_failclosed(); }
                 if self.repair_active { badge(ui, "SELF-REPAIR RUNNING…", C_CYAN); }
-                else if ghost_button(ui, "Diagnose & Self-Repair") { self.start_self_repair(); }
+                else if ghost_button(ui, tr(lang, "runtime.self_repair")) { self.start_self_repair(); }
                 if self.chat_active { badge(ui, "ASSISTANT BUSY", C_CYAN); }
             });
         });
@@ -2672,7 +2882,7 @@ impl StudioApp {
         ui.add_space(2.0);
         // Reference 08: layered Execution Broker architecture
         card_frame().show(ui, |ui| {
-            section_caption(ui, "EXECUTION BROKER ARCHITECTURE · LIVE STATUS");
+            section_caption(ui, tr(lang, "runtime.architecture"));
             ui.add_space(4.0);
             ui.vertical_centered(|ui| { arch_box(ui, "AI AGENT CONTROL PLANE", &format!("Planner · Static Analyst · Reviewer · Spec Writer · {} local roles", self.roles.len()), C_PURPLE, 520.0); });
             ui.vertical_centered(|ui| { ui.label(RichText::new("↓  structured ActionEnvelope only · no shell strings · schema validated").color(C_DIM).size(10.6)); });
@@ -2716,7 +2926,7 @@ impl StudioApp {
             ui.allocate_ui_with_layout(Vec2::new(left_w, 760.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                 card_frame().show(ui, |ui| {
                     ui.set_min_width(left_w - 24.0);
-                    ui.label(RichText::new("Runtime Probe").color(C_TEXT).size(14.0).strong());
+                    ui.label(RichText::new(tr(lang, "runtime.probe")).color(C_TEXT).size(14.0).strong());
                     summary_line(ui, if self.vm_probe.qemu_available { C_GREEN } else { C_RED }, "QEMU available", if self.vm_probe.qemu_available { "yes" } else { "no" });
                     summary_line(ui, C_MUTED, "QEMU path", &truncate_chars(self.vm_probe.qemu_path.as_deref().unwrap_or("not found"), 46));
                     summary_line(ui, C_AMBER, "WHPX acceleration", &truncate_chars(&self.vm_probe.whpx_acceleration, 40));
@@ -2755,7 +2965,7 @@ impl StudioApp {
             ui.allocate_ui_with_layout(Vec2::new(right_w, 760.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                 card_frame().show(ui, |ui| {
                     ui.set_min_width(right_w - 24.0);
-                    ui.label(RichText::new("Implementation Status").color(C_TEXT).size(14.0).strong());
+                    ui.label(RichText::new(tr(lang, "runtime.status")).color(C_TEXT).size(14.0).strong());
                     let win_guest_state: &str = if self.vm_probe.guest_image_ready { if self.vm_probe.whpx_acceleration.starts_with("available") || self.vm_probe.whpx_acceleration == "whpx" { "DONE" } else { "PARTIAL" } } else { "PENDING" };
                     for (name, state) in [
                         ("Analysis IR + Evidence CAS + Analysis ID", "DONE"),
@@ -2799,7 +3009,7 @@ impl StudioApp {
                 card_frame().show(ui, |ui| {
                     ui.set_min_width(right_w - 24.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Local Knowledge Base").color(C_TEXT).size(13.4).strong());
+                        ui.label(RichText::new(tr(lang, "runtime.kb")).color(C_TEXT).size(13.4).strong());
                         let lbl = format!("{} entries", st["entries"]);
                         badge(ui, &lbl, C_PURPLE);
                     });
@@ -2813,10 +3023,230 @@ impl StudioApp {
         });
     }
 
-    fn page_docs(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+    fn page_settings(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let lang = self.lang;
+        let mut lang_clicked: Option<Lang> = None;
+        let mut density_clicked: Option<ThemeDensity> = None;
+        let mut transport_clicked: Option<GuestTransportPref> = None;
+        let mut changed = false;
+        let mut refresh_clicked = false;
+
+        let data_dir = self.data_dir.clone();
+        let vm_whpx = self.vm_probe.whpx_acceleration.clone();
+        let vm_whpx_ok = vm_whpx.starts_with("available") || vm_whpx.starts_with("whpx");
+        let vm_qemu_available = self.vm_probe.qemu_available;
+        let vm_qemu_path = self.vm_probe.qemu_path.clone().unwrap_or_default();
+        let vm_guest_ready = self.vm_probe.guest_image_ready;
+        let vm_guest_source = self.vm_probe.guest_image_source.clone().unwrap_or_default();
+        let guest_status = self.guest_status.clone();
+        let profile_network = self.profile.network.clone();
+        let profile_mounts = self.profile.host_mounts.clone();
+
+        page_title(ui, tr(lang, "settings.caption"), tr(lang, "settings.title"), tr(lang, "settings.desc"));
         ui.horizontal(|ui| {
-            ui.vertical(|ui| { page_title(ui, "DOCUMENTATION", "Docs & Reports", "White-paper docs on the left, dark code/report viewer on the right — mirroring the reference documentation style."); });
-            ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, "OFFLINE DOCS", C_GREEN); badge(ui, "BUILD-INFO", C_BLUE); });
+            badge(ui, tr(lang, "settings.badge.config"), C_BLUE);
+            badge(ui, tr(lang, "settings.badge.readonly"), C_CYAN);
+            ui.label(RichText::new(UiPreferences::config_path(&data_dir).display().to_string()).color(C_DIM).size(10.4).monospace());
+        });
+        ui.add_space(6.0);
+
+        // 1) General
+        card_frame().show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            settings_section_title(ui, tr(lang, "settings.general.title"), tr(lang, "settings.general.desc"));
+            ui.label(RichText::new(tr(lang, "settings.language.label")).color(C_TEXT).size(12.3).strong());
+            ui.horizontal(|ui| {
+                if choice_button(ui, Lang::Zh.display_name(), self.prefs.language == Lang::Zh) { lang_clicked = Some(Lang::Zh); }
+                if choice_button(ui, Lang::En.display_name(), self.prefs.language == Lang::En) { lang_clicked = Some(Lang::En); }
+                badge(ui, tr(lang, "settings.badge.config"), C_BLUE);
+            });
+            settings_hint(ui, tr(lang, "settings.language.hint"));
+            ui.separator();
+            ui.label(RichText::new(tr(lang, "settings.density.label")).color(C_TEXT).size(12.3).strong());
+            ui.horizontal(|ui| {
+                if choice_button(ui, ThemeDensity::Comfortable.label(lang), self.prefs.density == ThemeDensity::Comfortable) { density_clicked = Some(ThemeDensity::Comfortable); }
+                if choice_button(ui, ThemeDensity::Compact.label(lang), self.prefs.density == ThemeDensity::Compact) { density_clicked = Some(ThemeDensity::Compact); }
+            });
+            settings_hint(ui, tr(lang, "settings.density.hint"));
+            ui.separator();
+            let report_effective = self.prefs.effective_report_dir(&data_dir);
+            let (report_badge, report_color) = if self.prefs.report_dir.trim().is_empty() {
+                (tr(lang, "settings.status.configured").to_string(), C_MUTED)
+            } else if report_effective.is_dir() {
+                (tr(lang, "settings.status.exists").to_string(), C_GREEN)
+            } else {
+                (tr(lang, "settings.status.not_found").to_string(), C_AMBER)
+            };
+            let placeholder = data_dir.join("reports").display().to_string();
+            if settings_path_row(ui, tr(lang, "settings.report_dir.label"), tr(lang, "settings.report_dir.hint"), &mut self.prefs.report_dir, &report_badge, report_color, &placeholder) {
+                changed = true;
+            }
+            ui.label(RichText::new(format!("{}: {}", tr(lang, "settings.effective"), report_effective.display())).color(C_DIM).size(10.4).monospace());
+        });
+        ui.add_space(8.0);
+
+        // 2) Guest & QEMU
+        card_frame().show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            settings_section_title(ui, tr(lang, "settings.guest.title"), tr(lang, "settings.guest.desc"));
+            let qemu_configured = self.prefs.qemu_path.trim().to_string();
+            let qemu_effective = if !qemu_configured.is_empty() { qemu_configured.clone() } else { vm_qemu_path.clone() };
+            let (qemu_badge, qemu_color) = if !qemu_configured.is_empty() {
+                if Path::new(&qemu_configured).is_file() { (tr(lang, "settings.status.exists").to_string(), C_GREEN) }
+                else { (tr(lang, "settings.status.not_found").to_string(), C_RED) }
+            } else if vm_qemu_available {
+                (tr(lang, "status.ready").to_string(), C_GREEN)
+            } else {
+                (tr(lang, "settings.status.not_found").to_string(), C_AMBER)
+            };
+            if settings_path_row(ui, tr(lang, "settings.qemu.label"), tr(lang, "settings.qemu.hint"), &mut self.prefs.qemu_path, &qemu_badge, qemu_color, "auto-detect (OMNI_QEMU_PATH)") {
+                changed = true;
+            }
+            ui.label(RichText::new(format!("{}: {}", tr(lang, "settings.effective"), if qemu_effective.is_empty() { "-" } else { qemu_effective.as_str() })).color(C_DIM).size(10.4).monospace());
+
+            let image_configured = self.prefs.guest_image_path.trim().to_string();
+            let image_effective = if !image_configured.is_empty() { image_configured.clone() } else { vm_guest_source.clone() };
+            let (image_badge, image_color) = if !image_configured.is_empty() {
+                if Path::new(&image_configured).is_file() { (tr(lang, "settings.status.exists").to_string(), C_GREEN) }
+                else { (tr(lang, "settings.status.not_found").to_string(), C_RED) }
+            } else if vm_guest_ready {
+                (tr(lang, "status.ready").to_string(), C_GREEN)
+            } else {
+                (tr(lang, "settings.status.not_found").to_string(), C_AMBER)
+            };
+            if settings_path_row(ui, tr(lang, "settings.image.label"), tr(lang, "settings.image.hint"), &mut self.prefs.guest_image_path, &image_badge, image_color, "auto-detect (OMNI_QEMU_IMAGE)") {
+                changed = true;
+            }
+            ui.label(RichText::new(format!("{}: {}", tr(lang, "settings.effective"), if image_effective.is_empty() { "-" } else { image_effective.as_str() })).color(C_DIM).size(10.4).monospace());
+            ui.separator();
+
+            ui.label(RichText::new(tr(lang, "settings.transport.label")).color(C_TEXT).size(12.3).strong());
+            ui.horizontal(|ui| {
+                if choice_button(ui, GuestTransportPref::VirtioSerial.label(lang), self.prefs.guest_transport == GuestTransportPref::VirtioSerial) { transport_clicked = Some(GuestTransportPref::VirtioSerial); }
+                if choice_button(ui, GuestTransportPref::Com2.label(lang), self.prefs.guest_transport == GuestTransportPref::Com2) { transport_clicked = Some(GuestTransportPref::Com2); }
+                badge(ui, self.prefs.guest_transport.code(), C_CYAN);
+            });
+            settings_hint(ui, tr(lang, "settings.transport.hint"));
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(tr(lang, "settings.probe.title")).color(C_TEXT).size(12.6).strong());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ghost_button(ui, tr(lang, "settings.probe.refresh")) { refresh_clicked = true; }
+                });
+            });
+            let (whpx_badge, whpx_color) = if vm_whpx_ok { (tr(lang, "settings.status.ok"), C_GREEN) } else { (tr(lang, "settings.status.unavailable"), C_AMBER) };
+            settings_status_row(ui, tr(lang, "settings.probe.whpx"), whpx_badge, whpx_color, &vm_whpx, tr(lang, "settings.probe.live"));
+
+            let (vio_badge, vio_color) = check_state_badge(guest_status.vioserial.state, lang);
+            let vio_detail = if guest_status.vioserial.detail.is_empty() { tr(lang, "settings.probe.unknown") } else { guest_status.vioserial.detail.as_str() };
+            settings_status_row(ui, tr(lang, "settings.probe.vioserial"), vio_badge, vio_color, vio_detail, tr(lang, "settings.probe.guest_evidence"));
+
+            let (task_badge, task_color) = check_state_badge(guest_status.scheduled_task.state, lang);
+            let task_detail = if guest_status.scheduled_task.detail.is_empty() { tr(lang, "settings.probe.unknown") } else { guest_status.scheduled_task.detail.as_str() };
+            settings_status_row(ui, tr(lang, "settings.probe.task"), task_badge, task_color, task_detail, tr(lang, "settings.probe.guest_evidence"));
+
+            if let Some(ep) = &guest_status.evidence_path {
+                ui.label(RichText::new(format!("{}: {}", tr(lang, "settings.probe.evidence_source"), truncate_chars(ep, 86))).color(C_DIM).size(10.2).monospace());
+            }
+            if let Some(sha) = &guest_status.image_sha256 {
+                ui.label(RichText::new(format!("guest image SHA-256: {}{}", truncate_chars(sha, 20), guest_status.generated_at.as_ref().map(|t| format!(" · evidence@{}", t)).unwrap_or_default())).color(C_DIM).size(10.2).monospace());
+            }
+        });
+        ui.add_space(8.0);
+
+        // 3) Models & Tools
+        card_frame().show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            settings_section_title(ui, tr(lang, "settings.models.title"), tr(lang, "settings.models.desc"));
+            let profiles_effective = self.prefs.effective_model_profiles_path(&data_dir);
+            let (profiles_badge, profiles_color) = if profiles_effective.is_file() { (tr(lang, "settings.status.exists").to_string(), C_GREEN) } else { (tr(lang, "settings.status.not_found").to_string(), C_AMBER) };
+            if settings_path_row(ui, tr(lang, "settings.model_profiles.label"), tr(lang, "settings.model_profiles.hint"), &mut self.prefs.model_profiles_path, &profiles_badge, profiles_color, &profiles_effective.display().to_string()) {
+                changed = true;
+            }
+            ui.label(RichText::new(format!("{}: {}", tr(lang, "settings.effective"), profiles_effective.display())).color(C_DIM).size(10.4).monospace());
+
+            let ghidra_effective = self.prefs.ghidra_home.trim().to_string();
+            let (ghidra_badge, ghidra_color) = if ghidra_effective.is_empty() {
+                (tr(lang, "settings.status.unknown").to_string(), C_AMBER)
+            } else if Path::new(&ghidra_effective).exists() {
+                (tr(lang, "settings.status.exists").to_string(), C_GREEN)
+            } else {
+                (tr(lang, "settings.status.not_found").to_string(), C_RED)
+            };
+            if settings_path_row(ui, tr(lang, "settings.ghidra.label"), tr(lang, "settings.ghidra.hint"), &mut self.prefs.ghidra_home, &ghidra_badge, ghidra_color, "auto-detect (OMNI_GHIDRA_HOME / GHIDRA_HOME)") {
+                changed = true;
+            }
+            ui.separator();
+            let resp = ui.add(egui::Checkbox::new(&mut self.prefs.no_web, RichText::new(tr(lang, "settings.no_web.label")).color(C_TEXT).size(12.4).strong()));
+            if resp.changed() { changed = true; }
+            settings_hint(ui, tr(lang, "settings.no_web.hint"));
+        });
+        ui.add_space(8.0);
+
+        // 4) Safety boundaries
+        egui::Frame::none()
+            .fill(Color32::from_rgb(28, 21, 13))
+            .stroke(Stroke::new(1.0_f32, Color32::from_rgb(120, 76, 30)))
+            .rounding(egui::Rounding::same(8.0))
+            .inner_margin(egui::Margin::same(13.0))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                settings_section_title(ui, tr(lang, "settings.safety.title"), "");
+                ui.horizontal_wrapped(|ui| {
+                    badge(ui, tr(lang, "settings.safety.badge.guest_default"), C_GREEN);
+                    badge(ui, tr(lang, "settings.safety.badge.host_disabled"), C_RED);
+                    badge(ui, "NETWORK=NONE", C_GREEN);
+                    badge(ui, "HOST MOUNTS=NONE", C_GREEN);
+                });
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr(lang, "settings.safety.guest_title")).color(C_GREEN).size(13.8).strong());
+                ui.add(egui::Label::new(RichText::new(tr(lang, "settings.safety.guest_desc")).color(C_TEXT).size(11.5)).wrap());
+                ui.add_space(6.0);
+                ui.label(RichText::new(tr(lang, "settings.safety.legacy_title")).color(C_AMBER).size(13.8).strong());
+                ui.add(egui::Label::new(RichText::new(tr(lang, "settings.safety.legacy_desc")).color(C_MUTED).size(11.5)).wrap());
+                ui.add_space(6.0);
+                egui::Frame::none().fill(Color32::from_rgb(16, 24, 38)).stroke(Stroke::new(1.0_f32, C_BORDER)).rounding(egui::Rounding::same(6.0)).inner_margin(egui::Margin::same(9.0)).show(ui, |ui| {
+                    summary_line(ui, C_GREEN, tr(lang, "settings.safety.fact.network"), &profile_network);
+                    summary_line(ui, C_GREEN, tr(lang, "settings.safety.fact.mounts"), &profile_mounts);
+                    summary_line(ui, C_AMBER, tr(lang, "settings.safety.fact.hostlocal"), tr(lang, "settings.safety.fact.hostlocal_value"));
+                });
+            });
+
+        if let Some(l) = lang_clicked {
+            self.set_language(&ctx, l);
+        }
+        if let Some(d) = density_clicked {
+            if self.prefs.density != d {
+                self.prefs.density = d;
+                self.save_prefs();
+                apply_density(&ctx, d);
+                self.status = tr(self.lang, "settings.saved").to_string();
+                ctx.request_repaint();
+            }
+        }
+        if let Some(t) = transport_clicked {
+            if self.prefs.guest_transport != t {
+                self.prefs.guest_transport = t;
+                changed = true;
+            }
+        }
+        if changed {
+            self.apply_settings_and_probe();
+            self.status = tr(self.lang, "settings.saved").to_string();
+        }
+        if refresh_clicked {
+            self.refresh_runtime();
+            self.status = tr(self.lang, "runtime.refreshed").to_string();
+        }
+    }
+
+    fn page_docs(&mut self, ui: &mut egui::Ui, ir: Option<&AnalysisIR>) {
+        let lang = self.lang;
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| { page_title(ui, tr(lang, "docs.caption"), tr(lang, "docs.title"), tr(lang, "docs.desc")); });
+            ui.allocate_ui_with_layout(Vec2::new(420.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, tr(lang, "docs.offline"), C_GREEN); badge(ui, &tr(lang, "docs.tab.build").to_uppercase(), C_BLUE); });
         });
         ui.add_space(2.0);
         let total_w = ui.available_width();
@@ -2828,7 +3258,7 @@ impl StudioApp {
                     ui.set_min_width(left_w - 36.0);
                     ui.horizontal(|ui| {
                         let dark = Color32::from_rgb(30, 45, 68);
-                        for (label, tab) in [("Overview", DocsTab::Overview), ("Status", DocsTab::Status)] {
+                        for (label, tab) in [(tr(lang, "docs.tab.overview"), DocsTab::Overview), (tr(lang, "docs.tab.status"), DocsTab::Status)] {
                             let sel = self.docs_tab == tab || (tab == DocsTab::Status && matches!(self.docs_tab, DocsTab::Report | DocsTab::IrJson | DocsTab::BuildInfo));
                             if ui.add(egui::Button::new(RichText::new(label).color(if sel { Color32::from_rgb(16, 44, 80) } else { dark }).size(12.3).strong()).fill(if sel { Color32::from_rgb(219, 234, 254) } else { Color32::TRANSPARENT }).stroke(Stroke::NONE)).clicked() { self.docs_tab = tab; }
                         }
@@ -2884,10 +3314,10 @@ SECURITY & COMPLIANCE
                 egui::Frame::none().fill(Color32::from_rgb(8, 14, 25)).stroke(Stroke::new(1.0_f32, Color32::from_rgb(28, 43, 66))).rounding(egui::Rounding::same(9.0)).inner_margin(egui::Margin::same(12.0)).show(ui, |ui| {
                     ui.set_min_width(right_w - 24.0);
                     ui.horizontal(|ui| {
-                        for (label, tab) in [("Report", DocsTab::Report), ("IR JSON", DocsTab::IrJson), ("Build Info", DocsTab::BuildInfo)] {
+                        for (label, tab) in [(tr(lang, "docs.tab.report"), DocsTab::Report), (tr(lang, "docs.tab.ir"), DocsTab::IrJson), (tr(lang, "docs.tab.build"), DocsTab::BuildInfo)] {
                             if tab_button(ui, label, self.docs_tab == tab) { self.docs_tab = tab; }
                         }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, "DARK CODE VIEW", C_BLUE); });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, tr(lang, "docs.dark_view"), C_BLUE); });
                     });
                     ui.separator();
                     let (title, content) = match self.docs_tab {
@@ -2907,7 +3337,7 @@ SECURITY & COMPLIANCE
 Run a static analysis to generate report.md".into()))
                         }
                     };
-                    ui.horizontal(|ui| { dot(ui, C_GREEN); ui.label(RichText::new(format!("{}  ·  read-only view", title)).color(C_MUTED).size(10.8).monospace()); });
+                    ui.horizontal(|ui| { dot(ui, C_GREEN); ui.label(RichText::new(format!("{}  ·  {}", title, tr(lang, "docs.readonly"))).color(C_MUTED).size(10.8).monospace()); });
                     ui.add_space(3.0);
                     egui::ScrollArea::vertical().id_salt("code_view").max_height(566.0).show(ui, |ui| {
                         for (i, line) in content.lines().take(220).enumerate() {

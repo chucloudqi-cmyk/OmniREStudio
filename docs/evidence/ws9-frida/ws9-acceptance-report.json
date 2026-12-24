@@ -339,7 +339,7 @@
     },
     "workspaceTests": {
       "command": "cargo test --workspace",
-      "passed": 170,
+      "passed": 174,
       "failed": 0
     },
     "clippy": {
