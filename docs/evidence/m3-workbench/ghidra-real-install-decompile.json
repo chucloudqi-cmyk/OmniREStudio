@@ -1,0 +1,135 @@
+{
+  "schema": "ghidra-real-install-decompile-smoke/v1",
+  "status": "confirmed",
+  "generatedAt": "2026-12-24T02:32:28Z",
+  "purpose": "Acceptance smoke of the official Ghidra headless adapter in real decompile mode against a locally installed Ghidra 12.2 + JDK 25, driven by the release OmniREStudio CLI.",
+  "product": {
+    "name": "OmniRE Studio",
+    "version": "3.0.0"
+  },
+  "environment": {
+    "ghidraHome": "C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2",
+    "ghidraVersionReported": "12.2",
+    "javaHome": "C:\\Users\\RedMi\\AppData\\Local\\Programs\\jdk-25",
+    "hostPlatform": "Windows 10 x86_64",
+    "note": "Ghidra distribution and JDK are referenced by path only; neither is copied into the repository."
+  },
+  "target": {
+    "path": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+    "sizeBytes": 1214747,
+    "sha256": "713ac72e58306a27f5a901a115aa84a9eb1687decdd560a6c4c4d4fffda57d63",
+    "selfAuthored": true,
+    "inputHashMatchesToolResult": true
+  },
+  "invocation": {
+    "argv": [
+      "OmniREStudio.exe",
+      "--ghidra-headless",
+      "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "--out",
+      "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\ghidra-decompile",
+      "--mode",
+      "decompile",
+      "--ghidra-home",
+      "C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2",
+      "--timeout-ms",
+      "600000",
+      "--json"
+    ],
+    "mode": "decompile",
+    "exitCode": 0,
+    "startedAtUtc": "2026-12-24T02:30:47Z",
+    "finishedAtUtc": "2026-12-24T02:32:28Z",
+    "durationMs": 101004.5
+  },
+  "toolRunResult": {
+    "tool": "ghidra-headless",
+    "version": "12.2",
+    "license": "Apache-2.0",
+    "inputHash": "713ac72e58306a27f5a901a115aa84a9eb1687decdd560a6c4c4d4fffda57d63",
+    "outputHash": "86af8722a9eb1600ce695b2ff54f0b7a56409244af55ac0d7980793692de88b7",
+    "coverage": "function-decompilation",
+    "unavailableReason": null
+  },
+  "export": {
+    "path": "D:\\AI WORK\\omni-studio\\target\\m3-workbench-smoke\\ghidra-decompile\\ghidra-decompile.json",
+    "sizeBytes": 5694779,
+    "sha256": "86af8722a9eb1600ce695b2ff54f0b7a56409244af55ac0d7980793692de88b7",
+    "schemaVersion": 1,
+    "program": "uia-test-app.exe",
+    "language": "x86:LE:64:default",
+    "mode": "decompile",
+    "functionCount": 2473,
+    "functionsArrayLength": 2473,
+    "decompiledFunctionCount": 2456,
+    "decompiledCoverageRatio": 0.9931,
+    "decompiledTextChars": {
+      "total": 5150601,
+      "min": 49,
+      "median": 875,
+      "max": 133495
+    },
+    "outputHashMatchesToolResult": true,
+    "sampleFunctions": [
+      {
+        "entry": "140001000",
+        "name": "FUN_140001000",
+        "size": 1,
+        "hasDecompiledText": true,
+        "decompiledPreview": "\r\nvoid FUN_140001000(void)\r\n\r\n{\r\n  return;\r\n}\r\n\r\n"
+      },
+      {
+        "entry": "140001010",
+        "name": "pre_c_init",
+        "size": 269,
+        "hasDecompiledText": true,
+        "decompiledPreview": "\r\nundefined8 pre_c_init(void)\r\n\r\n{\r\n  int *piVar1;\r\n  undefined4 *puVar2;\r\n  \r\n  managedapp = 0;\r\n  *(undefined4 *)_refptr___mingw_initltsdrot_force = 1;\r\n  *(undefined4 *)_refptr___mingw_initltsdyn_force = 1;\r\n  *(undefined4 *)_refptr___mi"
+      },
+      {
+        "entry": "140001130",
+        "name": "pre_cpp_init",
+        "size": 73,
+        "hasDecompiledText": true,
+        "decompiledPreview": "\r\n/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */\r\n\r\nvoid pre_cpp_init(void)\r\n\r\n{\r\n  _startinfo = *(undefined4 *)_refptr__newmode;\r\n  __getmainargs(&argc,&argv,&envp,*(undefined4 *)_refptr__dowildcard,&s"
+      },
+      {
+        "entry": "140001180",
+        "name": "__tmainCRTStartup",
+        "size": 553,
+        "hasDecompiledText": true,
+        "decompiledPreview": "\r\nint __tmainCRTStartup(undefined4 *param_1,undefined *param_2,ulonglong param_3,ulonglong param_4)\r\n\r\n{\r\n  undefined8 *puVar1;\r\n  int iVar2;\r\n  longlong lVar3;\r\n  bool bVar4;\r\n  undefined *puVar5;\r\n  undefined *puVar6;\r\n  int iVar7;\r\n  lon"
+      }
+    ]
+  },
+  "ghidraLog": {
+    "stdoutLogBytes": 45664,
+    "stdoutLines": 467,
+    "stderrLogBytes": 0,
+    "warningLines": 276,
+    "warningSamples": [
+      "WARN  Invalid or missing function at 1800a0bb4 (ExportDataDirectory)",
+      "WARN  Invalid or missing function at 180022fe8 (ExportDataDirectory)",
+      "WARN  Invalid or missing function at 18004e7c0 (ExportDataDirectory)",
+      "WARN  Ignoring leading '_' chars on no-return name '___raise_securityfailure' specified in file: C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2\\Ghidra\\Features\\Base\\data\\PEFunctionsThatDoNotReturn (NoReturnFunctionAnalyzer)",
+      "WARN  Ignoring leading '_' chars on no-return name '___report_rangecheckfailure' specified in file: C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2\\Ghidra\\Features\\Base\\data\\PEFunctionsThatDoNotReturn (NoReturnFunctionAnalyzer)"
+    ],
+    "note": "Ghidra auto-analysis/decompiler warnings do not block export; counts are diagnostic only."
+  },
+  "cleanup": {
+    "javaProcessesRemaining": 0
+  },
+  "notCommitted": [
+    "Ghidra installation",
+    "JDK",
+    "target executable",
+    "Ghidra project database",
+    "raw decompiler output",
+    "analyzeHeadless logs"
+  ],
+  "limitations": [
+    "Single self-authored probe (uia-test-app.exe) in decompile mode; not a benchmark across large or third-party binaries.",
+    "Ghidra decompiler output is pseudocode, not original source; functions where the decompiler did not complete have no decompiled field (decompiledFunctionCount reports actual coverage).",
+    "Output JSON retains per-function decompiled text on the local machine only; repository evidence keeps counts, hashes and short previews, not the full Ghidra export.",
+    "Launcher exit code and duration are from this synchronous local CLI run; Ghidra/JDK binaries are not redistributed."
+  ]
+}

@@ -62,3 +62,15 @@ This document records the free supply-chain trust improvements added around the 
 
 - README badge uses the standard OpenSSF Scorecard endpoint: `https://api.scorecard.dev/projects/github.com/chucloudqi-cmyk/OmniREStudio/badge` (not the legacy `api.securityscorecards.dev`), linking to `https://scorecard.dev/viewer/?uri=github.com/chucloudqi-cmyk/OmniREStudio`.
 - Verified 2026-12-23: the badge endpoint redirects (302) to `img.shields.io/ossf-scorecard/github.com/chucloudqi-cmyk/OmniREStudio` and returns HTTP 200 SVG with title `openssf scorecard: 6.1`.
+
+## v3.1 mainline upstream recheck (2026-12-24)
+
+- **Scope:** post-v3.0.0 `main` working tree (WS9 API sequence evidence + VirtIO-serial runtime path); `Cargo.toml` version remains `3.0.0` and no dependency versions changed since the v3.0.0 lockfile.
+- **crates.io API recheck (2026-12-24):**
+  - `paste` — `max_version` / `newest_version` / `max_stable_version` = **1.0.15** (published 2024-05-07); no newer release or fixed upgrade.
+  - `ttf-parser` — **0.25.1** (published 2024-11-29); no newer release or fixed upgrade.
+  - `chrono` — latest upstream is **0.4.46** (2026-12-10); `cargo tree -i chrono` reports no matching package because `fatfs` is used with `default-features = false` (no `chrono` feature).
+  - `fatfs` — **0.3.6** (published 2023-01-17); remains pinned without the `chrono` feature.
+- **Observed gates (2026-12-24, v3.1 worktree):** `cargo audit` (v0.23.0, RustSec DB 1,689 advisories) exit 0 — **343 crate dependencies, 0 vulnerabilities, 2 allowed unmaintained warnings** (`paste 1.0.15` RUSTSEC-2024-0436; `ttf-parser 0.25.1` RUSTSEC-2026-0192; both "No fixed upgrade is available"); `cargo deny check` (v0.22.3) exit 0 — `advisories ok, bans ok, licenses ok, sources ok` (non-fatal host-graph unmatched ignore/license warnings only).
+- **Dependency chains:** `cargo tree --target all -i paste` → `paste 1.0.15` → `metal 0.29.0` → `wgpu-hal 22.0.0` (macOS-only build graph); `cargo tree -i ttf-parser` → `ttf-parser 0.25.1` → `owned_ttf_parser 0.25.3` → `ab_glyph 0.2.33` → `epaint 0.29.1` → `egui 0.29.1` (host UI bundled-font rasterizer; no user-supplied fonts loaded).
+- **Decision:** retain the two explicit `deny.toml` ignores and recheck again before any v3.1 tag, after an egui/epaint/wgpu upgrade, or when either upstream publishes a fixed/maintained release. Neither warning is a known code-execution vulnerability; both are unmaintained-crate advisories with no fixed upgrade.
