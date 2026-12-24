@@ -1,0 +1,835 @@
+{
+  "schemaVersion": 3,
+  "kind": "api-sequence-evidence",
+  "status": "confirmed",
+  "coverage": "api-sequence-window",
+  "target": {
+    "fileName": "uia-test-app.exe",
+    "sha256": "713ac72e58306a27f5a901a115aa84a9eb1687decdd560a6c4c4d4fffda57d63"
+  },
+  "provenance": {
+    "captureSource": "guest-frida",
+    "transport": "hostfwd",
+    "tokenProtected": true,
+    "freshSnapshot": true,
+    "fridaClientVersion": "17.32.1",
+    "fridaServer": "bundled frida-server.exe (17.32.1, per-run token auth)",
+    "guestOs": "windows",
+    "guestArch": "x86_64",
+    "accelerator": "whpx",
+    "launchedPid": 5592,
+    "captureWindowSeconds": 5,
+    "capturedAt": "2026-12-24T02:41:34Z"
+  },
+  "completeness": {
+    "allowlistSize": 15,
+    "allowlistSizeBasis": "bundled-probe-allowlist-v1",
+    "hookedCount": 12,
+    "hookedApis": [
+      "kernel32.dll!CreateFileW",
+      "kernel32.dll!CreateFileA",
+      "kernel32.dll!LoadLibraryW",
+      "kernel32.dll!LoadLibraryExW",
+      "kernel32.dll!GetProcAddress",
+      "kernel32.dll!CreateProcessW",
+      "advapi32.dll!RegOpenKeyExW",
+      "advapi32.dll!RegQueryValueExW",
+      "advapi32.dll!RegCreateKeyExW",
+      "user32.dll!MessageBoxW",
+      "user32.dll!CreateWindowExW",
+      "shell32.dll!ShellExecuteExW"
+    ],
+    "observedDistinctApis": 6,
+    "totalCallsObserved": 41,
+    "callsIncludedInSequence": 41,
+    "droppedCalls": 0,
+    "unreadableArgs": 2,
+    "sequenceTruncated": false,
+    "sequenceOrdering": "onLeave-completion-order"
+  },
+  "sequence": [
+    {
+      "seq": 0,
+      "api": "GetProcAddress",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "<unreadable>"
+      ],
+      "ret": "0x7ffd6167eed0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088551
+    },
+    {
+      "seq": 1,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "C:\\Windows\\system32\\uxtheme.dll",
+        "8"
+      ],
+      "ret": "0x7ffd5ef20000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088566
+    },
+    {
+      "seq": 2,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "AppsUseLightTheme"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088566
+    },
+    {
+      "seq": 3,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "STATIC",
+        "Name:"
+      ],
+      "ret": "0x3003c",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088566
+    },
+    {
+      "seq": 4,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "EDIT",
+        "hello-uia"
+      ],
+      "ret": "0x30028",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088566
+    },
+    {
+      "seq": 5,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "BUTTON",
+        "Invoke Me"
+      ],
+      "ret": "0x40050",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088566
+    },
+    {
+      "seq": 6,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "BUTTON",
+        "Enable Option"
+      ],
+      "ret": "0x2019a",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088566
+    },
+    {
+      "seq": 7,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "STATIC",
+        "status: ready"
+      ],
+      "ret": "0x200b2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 8,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "kernel32.dll",
+        "0"
+      ],
+      "ret": "0x7ffd621b0000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 9,
+      "api": "CreateFileW",
+      "module": "kernel32.dll",
+      "category": "file-system",
+      "args": [
+        "C:\\Windows\\Globalization\\Sorting\\sortdefault.nls",
+        "80000000",
+        "1"
+      ],
+      "ret": "0x2ac",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 10,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\CTF\\Compatibility\\uia-test-app.exe",
+        "0"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 11,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "<unreadable>",
+        "OleMainThreadWndName"
+      ],
+      "ret": "0x20182",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 12,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\CTF\\Compatibility\\uia-test-app.exe",
+        "0"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 13,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "CicMarshalWndClass",
+        "CicMarshalWnd"
+      ],
+      "ret": "0x30056",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 14,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "LaunchUserOOBE"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 15,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "rpcrt4.dll",
+        "0"
+      ],
+      "ret": "0x7ffd625a0000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 16,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "Software\\Policies\\Microsoft\\Windows NT\\Rpc",
+        "0"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 17,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "IdleTimerWindow"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 18,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\CTF\\Compatibility\\AppCompatClassName",
+        "0"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088582
+    },
+    {
+      "seq": 19,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\CTF\\",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 20,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "EnableAnchorContext"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 21,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "ext-ms-win-rtcore-ntuser-window-ext-l1-1-0.dll",
+        "0"
+      ],
+      "ret": "0x7ffd61ef0000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 22,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "UserAdapterWindowClass",
+        null
+      ],
+      "ret": "0xa01ce",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 23,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "ext-ms-win-rtcore-ntuser-integration-l1-1-0.dll",
+        "0"
+      ],
+      "ret": "0x7ffd61ef0000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 24,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "api-ms-win-core-com-l1-1-0.dll",
+        "0"
+      ],
+      "ret": "0x7ffd631a0000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 25,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 26,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "IsVailContainer"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 27,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "Software\\Microsoft\\Input",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 28,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "ResyncResetTime"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 29,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "MaxResyncAttempts"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 30,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "MSCTFIME UI",
+        "MSCTFIME UI"
+      ],
+      "ret": "0x201d4",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 31,
+      "api": "LoadLibraryExW",
+      "module": "kernel32.dll",
+      "category": "dynamic-load",
+      "args": [
+        "C:\\Windows\\System32\\MSCTF.dll",
+        "8"
+      ],
+      "ret": "0x7ffd626c0000",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 32,
+      "api": "CreateWindowExW",
+      "module": "user32.dll",
+      "category": "gui",
+      "args": [
+        "OmniUiaTestWindow",
+        "OmniRE UIA Test App"
+      ],
+      "ret": "0x5004a",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088614
+    },
+    {
+      "seq": 33,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\FontLink\\SystemLink",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088645
+    },
+    {
+      "seq": 34,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\LanguagePack\\DataStore_V1.0",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    },
+    {
+      "seq": 35,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "Disable"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    },
+    {
+      "seq": 36,
+      "api": "RegQueryValueExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "DataFilePath"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    },
+    {
+      "seq": 37,
+      "api": "CreateFileW",
+      "module": "kernel32.dll",
+      "category": "file-system",
+      "args": [
+        "C:\\Windows\\Fonts\\staticcache.dat",
+        "80000000",
+        "5"
+      ],
+      "ret": "0x390",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    },
+    {
+      "seq": 38,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\LanguagePack\\SurrogateFallback",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    },
+    {
+      "seq": 39,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0xffffffff80000002",
+        "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\LanguagePack\\SurrogateFallback",
+        "0"
+      ],
+      "ret": "0x0",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    },
+    {
+      "seq": 40,
+      "api": "RegOpenKeyExW",
+      "module": "advapi32.dll",
+      "category": "registry",
+      "args": [
+        "0x394",
+        "System",
+        "0"
+      ],
+      "ret": "0x2",
+      "threadId": 5596,
+      "guestWallClockMs": 1798080088661
+    }
+  ],
+  "summary": {
+    "distinctApis": [
+      "CreateFileW",
+      "CreateWindowExW",
+      "GetProcAddress",
+      "LoadLibraryExW",
+      "RegOpenKeyExW",
+      "RegQueryValueExW"
+    ],
+    "distinctApiCount": 6,
+    "totalCalls": 41,
+    "categories": [
+      {
+        "category": "dynamic-load",
+        "callCount": 8,
+        "apis": [
+          "GetProcAddress",
+          "LoadLibraryExW"
+        ],
+        "callSeqs": [
+          0,
+          1,
+          8,
+          15,
+          21,
+          23,
+          24,
+          31
+        ]
+      },
+      {
+        "category": "file-system",
+        "callCount": 2,
+        "apis": [
+          "CreateFileW"
+        ],
+        "callSeqs": [
+          9,
+          37
+        ]
+      },
+      {
+        "category": "gui",
+        "callCount": 10,
+        "apis": [
+          "CreateWindowExW"
+        ],
+        "callSeqs": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          11,
+          13,
+          22,
+          30,
+          32
+        ]
+      },
+      {
+        "category": "registry",
+        "callCount": 21,
+        "apis": [
+          "RegOpenKeyExW",
+          "RegQueryValueExW"
+        ],
+        "callSeqs": [
+          2,
+          10,
+          12,
+          14,
+          16,
+          17,
+          18,
+          19,
+          20,
+          25,
+          26,
+          27,
+          28,
+          29,
+          33,
+          34,
+          35,
+          36,
+          38,
+          39,
+          40
+        ]
+      }
+    ]
+  },
+  "staticIr": {
+    "analysisId": "an_20261224014153_92e41db373226d33",
+    "irCanonicalSha256": "4ab2c6c486dc39c72c7016585f46e486ee791a7186474b96f37a8286ec0ba203",
+    "targetSha256": "713ac72e58306a27f5a901a115aa84a9eb1687decdd560a6c4c4d4fffda57d63",
+    "targetSha256Matches": true,
+    "claimsEvaluated": 5,
+    "claimsUpgraded": 3,
+    "claimsCreated": 1,
+    "claimsNotObserved": 2,
+    "linkedAt": "2026-12-24T02:41:34Z"
+  },
+  "claimLinks": [
+    {
+      "claimId": "cl_6d0dde8fd2e55464",
+      "category": "dynamic-load",
+      "claimStatement": "Static import clue [dynamic-load]: GetProcAddress",
+      "linkKind": "static-claim-upgraded",
+      "fromState": "Detected",
+      "toState": "Confirmed",
+      "dynamicObservation": "Confirmed",
+      "priorEvidenceIds": [
+        "ev_67f9333f8da4e576"
+      ],
+      "observedApis": [
+        "GetProcAddress",
+        "LoadLibraryExW"
+      ],
+      "callSeqs": [
+        0,
+        1,
+        8,
+        15,
+        21,
+        23,
+        24,
+        31
+      ],
+      "callCount": 8,
+      "irEvidenceId": "ev_4f4fc49e6cabf61b",
+      "reason": "Dynamic Frida API sequence evidence v3 observed category 'dynamic-load' via [GetProcAddress, LoadLibraryExW] in 8 call(s) at seq [0, 1, 8, 15, 21, 23, 24, 31]; upgrades static 'Detected' category 'dynamic-load' to 'Confirmed'. Confirmation applies to observed allowlisted runtime API calls/category, not every static import clue or intent."
+    },
+    {
+      "claimId": "cl_d4e6d72178b64b10",
+      "category": "file-system",
+      "claimStatement": "Static import clue [file-system]: CopyFileExW, CreateDirectoryW, CreateFileMappingA, CreateFileW, DeleteFileW, FindFirstFileExW, MoveFileExW, ReadFile",
+      "linkKind": "static-claim-upgraded",
+      "fromState": "Detected",
+      "toState": "Confirmed",
+      "dynamicObservation": "Confirmed",
+      "priorEvidenceIds": [
+        "ev_67f9333f8da4e576"
+      ],
+      "observedApis": [
+        "CreateFileW"
+      ],
+      "callSeqs": [
+        9,
+        37
+      ],
+      "callCount": 2,
+      "irEvidenceId": "ev_4f4fc49e6cabf61b",
+      "reason": "Dynamic Frida API sequence evidence v3 observed category 'file-system' via [CreateFileW] in 2 call(s) at seq [9, 37]; upgrades static 'Detected' category 'file-system' to 'Confirmed'. Confirmation applies to observed allowlisted runtime API calls/category, not every static import clue or intent."
+    },
+    {
+      "claimId": "cl_38e106a3e6c7c6e8",
+      "category": "gui",
+      "claimStatement": "Static import clue [gui]: CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, LoadCursorW, PostQuitMessage, RegisterClassExW, SetWindowTextW",
+      "linkKind": "static-claim-upgraded",
+      "fromState": "Detected",
+      "toState": "Confirmed",
+      "dynamicObservation": "Confirmed",
+      "priorEvidenceIds": [
+        "ev_67f9333f8da4e576"
+      ],
+      "observedApis": [
+        "CreateWindowExW"
+      ],
+      "callSeqs": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        11,
+        13,
+        22,
+        30,
+        32
+      ],
+      "callCount": 10,
+      "irEvidenceId": "ev_4f4fc49e6cabf61b",
+      "reason": "Dynamic Frida API sequence evidence v3 observed category 'gui' via [CreateWindowExW] in 10 call(s) at seq [3, 4, 5, 6, 7, 11, 13, 22, 30, 32]; upgrades static 'Detected' category 'gui' to 'Confirmed'. Confirmation applies to observed allowlisted runtime API calls/category, not every static import clue or intent."
+    },
+    {
+      "claimId": "cl_71eec476ca48b0b4",
+      "category": "registry",
+      "claimStatement": "Dynamic API sequence observed [registry]: RegOpenKeyExW, RegQueryValueExW",
+      "linkKind": "dynamic-claim-created",
+      "fromState": "None",
+      "toState": "Confirmed",
+      "dynamicObservation": "Confirmed",
+      "priorEvidenceIds": [],
+      "observedApis": [
+        "RegOpenKeyExW",
+        "RegQueryValueExW"
+      ],
+      "callSeqs": [
+        2,
+        10,
+        12,
+        14,
+        16,
+        17,
+        18,
+        19,
+        20,
+        25,
+        26,
+        27,
+        28,
+        29,
+        33,
+        34,
+        35,
+        36,
+        38,
+        39,
+        40
+      ],
+      "callCount": 21,
+      "irEvidenceId": "ev_4f4fc49e6cabf61b",
+      "reason": "No equivalent static claim existed; created from Frida API sequence evidence v3 (21 call(s), seq [2, 10, 12, 14, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40]). Confirmed for observed allowlisted runtime calls only."
+    }
+  ],
+  "unobservedStaticClaimIds": [
+    "cl_e853bca358a74f40",
+    "cl_d500e7e97fbea0b0"
+  ],
+  "dynamicOnlyCategories": [
+    "registry"
+  ],
+  "irEvidenceId": "ev_4f4fc49e6cabf61b",
+  "limitations": [
+    "Frida hooks cover a fixed Windows API allowlist (kernel32/advapi32/user32/shell32/steam_api64); not every API or internal function is intercepted.",
+    "Confirmed claims link runtime-observed API categories with arguments to static Detected categories; they do not prove intent or every static import clue.",
+    "Guest transport uses QEMU user-mode SLIRP with restrict=on and a single loopback hostfwd to guest frida-server TCP 27042; normal guest modes remain -nic none.",
+    "Frida server requires a per-run --token; the client talks only over loopback hostfwd into the disposable snapshot with SLIRP restrict=on; normal guest modes remain -nic none.",
+    "API sequence is recorded in Frida Interceptor onLeave completion order; concurrent threads may interleave, and onEnter entry order is not reconstructed.",
+    "Only the fixed allowlisted Win32 hooks are captured; absence from this window is NotObserved, not proof that the program does not call the API.",
+    "Dynamic API calls confirm observed allowlisted runtime calls/categories only; they do not prove intent, dataflow, or every static import clue.",
+    "Transport uses isolated guest Frida server access; this evidence is an observation window, not complete program API coverage."
+  ],
+  "generatedAt": "2026-12-24T02:41:34Z"
+}

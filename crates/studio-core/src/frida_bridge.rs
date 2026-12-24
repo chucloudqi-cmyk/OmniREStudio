@@ -28,6 +28,12 @@ pub struct FridaHookReport {
     pub launched_pid: Option<u32>, pub total_hook_calls: usize,
     pub distinct_apis: Vec<String>, pub api_counts: BTreeMap<String, usize>,
     pub hook_calls: Vec<serde_json::Value>, pub confirmed_claims: Vec<ConfirmedClaim>,
+    #[serde(default)] pub hooked_apis: Vec<String>,
+    #[serde(default)] pub hook_allowlist_size: Option<usize>,
+    #[serde(default)] pub transport: Option<String>,
+    #[serde(default)] pub token_protected: Option<bool>,
+    #[serde(default)] pub fresh_snapshot: Option<bool>,
+    #[serde(default)] pub capture_window_seconds: Option<u64>,
     pub client_report_path: String, pub report_path: String, pub log_path: String,
     pub events: Vec<String>, pub limitations: Vec<String>, pub finished_at: String,
 }
@@ -84,15 +90,7 @@ fn pick_port() -> Result<u16, String> {
 }
 
 fn category_for_api(api: &str) -> Option<&'static str> {
-    match api {
-        "CreateFileW" | "CreateFileA" | "CreateFile2" | "FindFirstFileW" => Some("file-system"),
-        "LoadLibraryW" | "LoadLibraryExW" | "GetProcAddress" => Some("dynamic-load"),
-        "RegOpenKeyExW" | "RegQueryValueExW" | "RegCreateKeyExW" | "RegSetValueExW" => Some("registry"),
-        "CreateProcessW" | "ShellExecuteExW" | "ShellExecuteW" => Some("process-control"),
-        "MessageBoxW" | "CreateWindowExW" => Some("gui"),
-        "SteamAPI_Init" | "SteamAPI_RestartAppIfNecessary" | "SteamAPI_Shutdown" => Some("steam-runtime"),
-        _ => None,
-    }
+    crate::api_sequence::api_category(api)
 }
 
 fn fw_log(path: &Path, events: &mut Vec<String>, msg: impl Into<String>) {
@@ -208,13 +206,15 @@ pub fn run_guest_frida_loop(
     if calls.is_empty() { fw_log(&log_path, &mut events, format!("frida client returned no API calls; errors={:?}", client_json.get("errors"))); }
     fw_log(&log_path, &mut events, format!("captured totalCalls={} storedCalls={} distinctApis={}", api_counts.values().sum::<usize>(), calls.len(), distinct_apis.len()));
     for c in &confirmed_claims { fw_log(&log_path, &mut events, format!("DETECTED -> CONFIRMED: {} via [{}]", c.claim_category, c.evidence_apis.join(", "))); }
+    let hooked_apis: Vec<String> = client_json.get("hooked").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+    let hook_allowlist_size = client_json.get("allowlistSize").and_then(|v| v.as_u64()).map(|n| n as usize);
     session.shutdown();
     let _ = fs::remove_file(&disk_path);
     let report = FridaHookReport {
         schema_version: 1, status: status.into(), sample_file, sample_sha256: sample_sha, payload_dir: payload_dir.to_string_lossy().to_string(),
         guest_os, guest_arch, accelerator: accel.into(), host_port, frida_client_version,
         frida_server: "bundled frida-server.exe (17.32.1, per-run token auth)".into(), launched_pid, total_hook_calls: api_counts.values().sum(),
-        distinct_apis, api_counts, hook_calls: calls, confirmed_claims, client_report_path: client_report_path.to_string_lossy().to_string(),
+        distinct_apis, api_counts, hook_calls: calls, confirmed_claims, hooked_apis, hook_allowlist_size, transport: Some("hostfwd".into()), token_protected: Some(true), fresh_snapshot: Some(true), capture_window_seconds: Some(duration_secs), client_report_path: client_report_path.to_string_lossy().to_string(),
         report_path: report_path.to_string_lossy().to_string(), log_path: log_path.to_string_lossy().to_string(), events,
         limitations: vec![
             "Frida hooks cover a fixed Windows API allowlist (kernel32/advapi32/user32/shell32/steam_api64); not every API or internal function is intercepted.".into(),

@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 1,
+  "kind": "ws9-frida-api-sequence-acceptance",
+  "status": "confirmed",
+  "generatedAt": "2026-12-24T02:42:09Z",
+  "scope": "WS9 first v3.1 slice: Frida API sequence -> Evidence v3 and static AnalysisIR claim linkage; no automatic probe generation and no --reconstruct expansion.",
+  "releaseContext": {
+    "v3.0.0Released": true,
+    "v3.0.0TagImmutable": true,
+    "versionOnMain": "3.0.0",
+    "note": "Post-v3.0.0 v3.1 mainline work; version intentionally not bumped."
+  },
+  "target": {
+    "fileName": "uia-test-app.exe",
+    "sha256": "713ac72e58306a27f5a901a115aa84a9eb1687decdd560a6c4c4d4fffda57d63",
+    "sizeBytes": 1214747,
+    "selfAuthored": true
+  },
+  "staticIr": {
+    "path": "docs/evidence/ws9-frida/analysis-ir.static.json",
+    "analysisId": "an_20261224014153_92e41db373226d33",
+    "canonicalSha256": "4ab2c6c486dc39c72c7016585f46e486ee791a7186474b96f37a8286ec0ba203",
+    "claimsBefore": [
+      {
+        "id": "cl_6d0dde8fd2e55464",
+        "category": "dynamic-load",
+        "state": "Detected",
+        "confidence": "inferred",
+        "evidenceCount": 1
+      },
+      {
+        "id": "cl_d4e6d72178b64b10",
+        "category": "file-system",
+        "state": "Detected",
+        "confidence": "inferred",
+        "evidenceCount": 1
+      },
+      {
+        "id": "cl_38e106a3e6c7c6e8",
+        "category": "gui",
+        "state": "Detected",
+        "confidence": "inferred",
+        "evidenceCount": 1
+      },
+      {
+        "id": "cl_e853bca358a74f40",
+        "category": "network",
+        "state": "Detected",
+        "confidence": "inferred",
+        "evidenceCount": 1
+      },
+      {
+        "id": "cl_d500e7e97fbea0b0",
+        "category": "process-control",
+        "state": "Detected",
+        "confidence": "inferred",
+        "evidenceCount": 1
+      }
+    ]
+  },
+  "capture": {
+    "rawReportPath": "docs/evidence/ws9-frida/frida-hook-report.json",
+    "status": "confirmed",
+    "totalHookCalls": 41,
+    "distinctApis": [
+      "CreateFileW",
+      "CreateWindowExW",
+      "GetProcAddress",
+      "LoadLibraryExW",
+      "RegOpenKeyExW",
+      "RegQueryValueExW"
+    ],
+    "apiCounts": {
+      "CreateFileW": 2,
+      "CreateWindowExW": 10,
+      "GetProcAddress": 1,
+      "LoadLibraryExW": 7,
+      "RegOpenKeyExW": 12,
+      "RegQueryValueExW": 9
+    },
+    "hookedCount": 12,
+    "allowlistSize": 15,
+    "allowlistSizeBasis": "bundled-probe-allowlist-v1",
+    "captureWindowSeconds": 5,
+    "transport": "hostfwd",
+    "tokenProtected": true,
+    "freshSnapshot": true,
+    "fridaClientVersion": "17.32.1",
+    "fridaServer": "bundled frida-server.exe (17.32.1, per-run token auth)",
+    "accelerator": "whpx",
+    "ordering": "onLeave-completion-order",
+    "capturedAt": "2026-12-24T02:41:34Z"
+  },
+  "evidenceV3": {
+    "path": "docs/evidence/ws9-frida/api-sequence-evidence.v3.json",
+    "schemaVersion": 3,
+    "kind": "api-sequence-evidence",
+    "status": "confirmed",
+    "coverage": "api-sequence-window",
+    "totalCalls": 41,
+    "distinctApiCount": 6,
+    "categories": [
+      {
+        "category": "dynamic-load",
+        "callCount": 8,
+        "apis": [
+          "GetProcAddress",
+          "LoadLibraryExW"
+        ]
+      },
+      {
+        "category": "file-system",
+        "callCount": 2,
+        "apis": [
+          "CreateFileW"
+        ]
+      },
+      {
+        "category": "gui",
+        "callCount": 10,
+        "apis": [
+          "CreateWindowExW"
+        ]
+      },
+      {
+        "category": "registry",
+        "callCount": 21,
+        "apis": [
+          "RegOpenKeyExW",
+          "RegQueryValueExW"
+        ]
+      }
+    ],
+    "callsIncludedInSequence": 41,
+    "droppedCalls": 0,
+    "unreadableArgs": 2,
+    "sequenceTruncated": false,
+    "irEvidenceId": "ev_4f4fc49e6cabf61b"
+  },
+  "staticIrLink": {
+    "analysisId": "an_20261224014153_92e41db373226d33",
+    "irEvidenceId": "ev_4f4fc49e6cabf61b",
+    "observedCategories": [
+      "dynamic-load",
+      "file-system",
+      "gui",
+      "registry"
+    ],
+    "confirmedClaimIds": [
+      "cl_6d0dde8fd2e55464",
+      "cl_d4e6d72178b64b10",
+      "cl_38e106a3e6c7c6e8",
+      "cl_71eec476ca48b0b4"
+    ],
+    "unobservedClaimIds": [
+      "cl_e853bca358a74f40",
+      "cl_d500e7e97fbea0b0"
+    ],
+    "dynamicOnlyCategories": [
+      "registry"
+    ],
+    "claimsEvaluated": 5,
+    "claimsUpgraded": 3,
+    "claimsCreated": 1,
+    "claimsNotObserved": 2,
+    "irCanonicalSha256": "4ab2c6c486dc39c72c7016585f46e486ee791a7186474b96f37a8286ec0ba203"
+  },
+  "irAfter": {
+    "path": "docs/evidence/ws9-frida/analysis-ir.dynamic.json",
+    "analysisId": "an_20261224014153_92e41db373226d33",
+    "evidenceCount": 6,
+    "evidenceKinds": [
+      "triage",
+      "binary-structure",
+      "strings",
+      "tool-routing",
+      "sample-bytes",
+      "api-sequence"
+    ],
+    "claims": [
+      {
+        "id": "cl_6d0dde8fd2e55464",
+        "category": "dynamic-load",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_67f9333f8da4e576",
+          "ev_4f4fc49e6cabf61b"
+        ]
+      },
+      {
+        "id": "cl_d4e6d72178b64b10",
+        "category": "file-system",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_67f9333f8da4e576",
+          "ev_4f4fc49e6cabf61b"
+        ]
+      },
+      {
+        "id": "cl_38e106a3e6c7c6e8",
+        "category": "gui",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_67f9333f8da4e576",
+          "ev_4f4fc49e6cabf61b"
+        ]
+      },
+      {
+        "id": "cl_e853bca358a74f40",
+        "category": "network",
+        "state": "Detected",
+        "dynamicObservation": "NotObserved",
+        "evidenceIds": [
+          "ev_67f9333f8da4e576"
+        ]
+      },
+      {
+        "id": "cl_d500e7e97fbea0b0",
+        "category": "process-control",
+        "state": "Detected",
+        "dynamicObservation": "NotObserved",
+        "evidenceIds": [
+          "ev_67f9333f8da4e576"
+        ]
+      },
+      {
+        "id": "cl_71eec476ca48b0b4",
+        "category": "registry",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_4f4fc49e6cabf61b"
+        ]
+      }
+    ],
+    "capabilityCounts": {
+      "Confirmed": 4,
+      "Contradicted": 0,
+      "Detected": 2,
+      "NotObserved": 2,
+      "Observed": 0,
+      "Unverified": 0
+    },
+    "dynamicExecuted": true
+  },
+  "claimTransitions": [
+    {
+      "category": "dynamic-load",
+      "beforeStaticState": "Detected",
+      "beforeClaimId": "cl_6d0dde8fd2e55464",
+      "observedCallCount": 8,
+      "observedApis": [
+        "GetProcAddress",
+        "LoadLibraryExW"
+      ],
+      "linkKind": "static-claim-upgraded",
+      "afterStaticState": "Confirmed",
+      "afterDynamicObservation": "Confirmed",
+      "afterClaimId": "cl_6d0dde8fd2e55464"
+    },
+    {
+      "category": "file-system",
+      "beforeStaticState": "Detected",
+      "beforeClaimId": "cl_d4e6d72178b64b10",
+      "observedCallCount": 2,
+      "observedApis": [
+        "CreateFileW"
+      ],
+      "linkKind": "static-claim-upgraded",
+      "afterStaticState": "Confirmed",
+      "afterDynamicObservation": "Confirmed",
+      "afterClaimId": "cl_d4e6d72178b64b10"
+    },
+    {
+      "category": "gui",
+      "beforeStaticState": "Detected",
+      "beforeClaimId": "cl_38e106a3e6c7c6e8",
+      "observedCallCount": 10,
+      "observedApis": [
+        "CreateWindowExW"
+      ],
+      "linkKind": "static-claim-upgraded",
+      "afterStaticState": "Confirmed",
+      "afterDynamicObservation": "Confirmed",
+      "afterClaimId": "cl_38e106a3e6c7c6e8"
+    },
+    {
+      "category": "registry",
+      "beforeStaticState": null,
+      "beforeClaimId": null,
+      "observedCallCount": 21,
+      "observedApis": [
+        "RegOpenKeyExW",
+        "RegQueryValueExW"
+      ],
+      "linkKind": "dynamic-claim-created",
+      "afterStaticState": "Confirmed",
+      "afterDynamicObservation": "Confirmed",
+      "afterClaimId": "cl_71eec476ca48b0b4"
+    },
+    {
+      "category": "network",
+      "beforeStaticState": "Detected",
+      "beforeClaimId": "cl_e853bca358a74f40",
+      "observedCallCount": 0,
+      "observedApis": [],
+      "linkKind": "unobserved-static-claim",
+      "afterStaticState": "Detected",
+      "afterDynamicObservation": "NotObserved",
+      "afterClaimId": "cl_e853bca358a74f40"
+    },
+    {
+      "category": "process-control",
+      "beforeStaticState": "Detected",
+      "beforeClaimId": "cl_d500e7e97fbea0b0",
+      "observedCallCount": 0,
+      "observedApis": [],
+      "linkKind": "unobserved-static-claim",
+      "afterStaticState": "Detected",
+      "afterDynamicObservation": "NotObserved",
+      "afterClaimId": "cl_d500e7e97fbea0b0"
+    }
+  ],
+  "schemaValidation": {
+    "schemaPath": "schemas/api-sequence-evidence.v3.schema.json",
+    "validator": "python jsonschema Draft202012Validator",
+    "validatorVersion": "4.26.0",
+    "errors": 0,
+    "rustValidator": "ApiSequenceEvidenceV3::validate() + validate_api_sequence_evidence_value(&Value)"
+  },
+  "qualityGates": {
+    "ws9UnitTests": {
+      "command": "cargo test -p studio-core api_sequence",
+      "passed": 4,
+      "failed": 0
+    },
+    "workspaceTests": {
+      "command": "cargo test --workspace",
+      "passed": 169,
+      "failed": 0
+    },
+    "clippy": {
+      "command": "cargo clippy --workspace --all-targets -- -D warnings",
+      "warnings": 0
+    }
+  },
+  "artifacts": [
+    {
+      "path": "docs/evidence/ws9-frida/frida-hook-report.json",
+      "sizeBytes": 17736,
+      "sha256": "cc1d15b4346c1994969cafc21c0e31da20df8a5d71207373df9a5233218231a3"
+    },
+    {
+      "path": "docs/evidence/ws9-frida/api-sequence-evidence.v3.json",
+      "sizeBytes": 21239,
+      "sha256": "b40654b01554527fb8cc2ab3e356e94e60357f6c21885cbe997a88e6aec808f4"
+    },
+    {
+      "path": "docs/evidence/ws9-frida/analysis-ir.static.json",
+      "sizeBytes": 117653,
+      "sha256": "1f75b87e1a3c0903724b46083da1b5204730ada90dddfc7ee4061e9b52d2d448"
+    },
+    {
+      "path": "docs/evidence/ws9-frida/analysis-ir.dynamic.json",
+      "sizeBytes": 120012,
+      "sha256": "641c728276aeddf6cd5d604ae4d48c332efab8707671955c95de6da45d04d3cc"
+    },
+    {
+      "path": "docs/evidence/ws9-frida/api-sequence-link.json",
+      "sizeBytes": 650,
+      "sha256": "ef5a48ffea792cb75c5c9d7156820913d9cafd53a2bfd6d44f02a06c94cc0745"
+    }
+  ],
+  "limitations": [
+    "Frida hooks cover a fixed Windows API allowlist (kernel32/advapi32/user32/shell32/steam_api64); not every API or internal function is intercepted.",
+    "Confirmed claims link runtime-observed API categories with arguments to static Detected categories; they do not prove intent or every static import clue.",
+    "Guest transport uses QEMU user-mode SLIRP with restrict=on and a single loopback hostfwd to guest frida-server TCP 27042; normal guest modes remain -nic none.",
+    "Frida server requires a per-run --token; the client talks only over loopback hostfwd into the disposable snapshot with SLIRP restrict=on; normal guest modes remain -nic none.",
+    "API sequence is recorded in Frida Interceptor onLeave completion order; concurrent threads may interleave, and onEnter entry order is not reconstructed.",
+    "Only the fixed allowlisted Win32 hooks are captured; absence from this window is NotObserved, not proof that the program does not call the API.",
+    "Dynamic API calls confirm observed allowlisted runtime calls/categories only; they do not prove intent, dataflow, or every static import clue.",
+    "Transport uses isolated guest Frida server access; this evidence is an observation window, not complete program API coverage."
+  ],
+  "notCommitted": [
+    "self-authored sample executable",
+    "Windows guest qcow2 image",
+    "Frida runtime binaries",
+    "local data directory"
+  ]
+}

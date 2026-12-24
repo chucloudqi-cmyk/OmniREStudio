@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnire.local/schemas/api-sequence-evidence.v3.schema.json",
+  "title": "ApiSequenceEvidenceV3",
+  "description": "WS9 Frida API sequence evidence v3: ordered allowlisted Win32 API calls, capture provenance/completeness, and links to static AnalysisIR claims and dynamic-only claims.",
+  "type": "object",
+  "required": [
+    "schemaVersion", "kind", "status", "coverage", "target", "provenance", "completeness",
+    "sequence", "summary", "claimLinks", "limitations", "generatedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 3 },
+    "kind": { "const": "api-sequence-evidence" },
+    "status": { "enum": ["confirmed", "no_hooks", "error"] },
+    "coverage": { "enum": ["api-sequence-window", "api-sequence-unavailable"] },
+    "target": { "$ref": "#/$defs/target" },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "completeness": { "$ref": "#/$defs/completeness" },
+    "sequence": { "type": "array", "items": { "$ref": "#/$defs/call" } },
+    "summary": { "$ref": "#/$defs/summary" },
+    "staticIr": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/staticIr" } ] },
+    "claimLinks": { "type": "array", "items": { "$ref": "#/$defs/claimLink" } },
+    "unobservedStaticClaimIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "dynamicOnlyCategories": { "type": "array", "items": { "$ref": "#/$defs/category" } },
+    "irEvidenceId": { "type": ["string", "null"], "minLength": 1 },
+    "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "generatedAt": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "confirmed" } }, "required": ["status"] },
+      "then": { "properties": { "coverage": { "const": "api-sequence-window" }, "sequence": { "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["no_hooks", "error"] } }, "required": ["status"] },
+      "then": { "properties": { "coverage": { "const": "api-sequence-unavailable" }, "sequence": { "maxItems": 0 } } }
+    },
+    {
+      "if": { "properties": { "staticIr": { "type": "null" } }, "required": ["staticIr"] },
+      "then": { "properties": { "claimLinks": { "maxItems": 0 }, "unobservedStaticClaimIds": { "maxItems": 0 }, "dynamicOnlyCategories": { "maxItems": 0 }, "irEvidenceId": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "staticIr": { "type": "object" } }, "required": ["staticIr"] },
+      "then": { "required": ["irEvidenceId"], "properties": { "irEvidenceId": { "type": "string", "minLength": 1 } } }
+    }
+  ],
+  "$defs": {
+    "sha256Hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "category": { "enum": ["file-system", "dynamic-load", "registry", "process-control", "gui", "steam-runtime"] },
+    "target": {
+      "type": "object",
+      "required": ["fileName", "sha256"],
+      "properties": { "fileName": { "type": "string", "minLength": 1 }, "sha256": { "$ref": "#/$defs/sha256Hex" } }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["captureSource", "transport", "tokenProtected", "freshSnapshot", "fridaClientVersion", "fridaServer", "guestOs", "guestArch", "accelerator", "capturedAt"],
+      "properties": {
+        "captureSource": { "enum": ["guest-frida", "unavailable"] },
+        "transport": { "enum": ["hostfwd", "virtio-serial", "com-bridge"] },
+        "tokenProtected": { "type": "boolean" },
+        "freshSnapshot": { "type": "boolean" },
+        "fridaClientVersion": { "type": "string", "minLength": 1 },
+        "fridaServer": { "type": "string", "minLength": 1 },
+        "guestOs": { "type": "string", "minLength": 1 },
+        "guestArch": { "type": "string", "minLength": 1 },
+        "accelerator": { "type": "string", "minLength": 1 },
+        "launchedPid": { "type": ["integer", "null"], "minimum": 0 },
+        "captureWindowSeconds": { "type": ["integer", "null"], "minimum": 0 },
+        "capturedAt": { "type": "string", "minLength": 1 }
+      }
+    },
+    "completeness": {
+      "type": "object",
+      "required": ["allowlistSize", "allowlistSizeBasis", "hookedCount", "hookedApis", "observedDistinctApis", "totalCallsObserved", "callsIncludedInSequence", "droppedCalls", "unreadableArgs", "sequenceTruncated", "sequenceOrdering"],
+      "properties": {
+        "allowlistSize": { "type": "integer", "minimum": 0 },
+        "allowlistSizeBasis": { "enum": ["probe-reported", "bundled-probe-allowlist-v1", "hooked-count-lower-bound"] },
+        "hookedCount": { "type": "integer", "minimum": 0 },
+        "hookedApis": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "observedDistinctApis": { "type": "integer", "minimum": 0 },
+        "totalCallsObserved": { "type": "integer", "minimum": 0 },
+        "callsIncludedInSequence": { "type": "integer", "minimum": 0 },
+        "droppedCalls": { "type": "integer", "minimum": 0 },
+        "unreadableArgs": { "type": "integer", "minimum": 0 },
+        "sequenceTruncated": { "type": "boolean" },
+        "sequenceOrdering": { "const": "onLeave-completion-order" }
+      }
+    },
+    "call": {
+      "type": "object",
+      "required": ["seq", "api", "module", "category", "args", "ret", "threadId", "guestWallClockMs"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "api": { "type": "string", "minLength": 1 },
+        "module": { "type": "string", "minLength": 1 },
+        "category": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/category" } ] },
+        "args": { "type": "array" },
+        "ret": { "type": ["string", "null"] },
+        "threadId": { "type": ["integer", "null"], "minimum": 0 },
+        "guestWallClockMs": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "categorySummary": {
+      "type": "object",
+      "required": ["category", "callCount", "apis", "callSeqs"],
+      "properties": {
+        "category": { "$ref": "#/$defs/category" },
+        "callCount": { "type": "integer", "minimum": 1 },
+        "apis": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "callSeqs": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["distinctApis", "distinctApiCount", "totalCalls", "categories"],
+      "properties": {
+        "distinctApis": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "distinctApiCount": { "type": "integer", "minimum": 0 },
+        "totalCalls": { "type": "integer", "minimum": 0 },
+        "categories": { "type": "array", "items": { "$ref": "#/$defs/categorySummary" } }
+      }
+    },
+    "staticIr": {
+      "type": "object",
+      "required": ["analysisId", "irCanonicalSha256", "targetSha256", "targetSha256Matches", "claimsEvaluated", "claimsUpgraded", "claimsCreated", "claimsNotObserved", "linkedAt"],
+      "properties": {
+        "analysisId": { "type": "string", "minLength": 1 },
+        "irCanonicalSha256": { "$ref": "#/$defs/sha256Hex" },
+        "targetSha256": { "$ref": "#/$defs/sha256Hex" },
+        "targetSha256Matches": { "const": true },
+        "claimsEvaluated": { "type": "integer", "minimum": 0 },
+        "claimsUpgraded": { "type": "integer", "minimum": 0 },
+        "claimsCreated": { "type": "integer", "minimum": 0 },
+        "claimsNotObserved": { "type": "integer", "minimum": 0 },
+        "linkedAt": { "type": "string", "minLength": 1 }
+      }
+    },
+    "claimLink": {
+      "type": "object",
+      "required": ["claimId", "category", "claimStatement", "linkKind", "fromState", "toState", "dynamicObservation", "priorEvidenceIds", "observedApis", "callSeqs", "callCount", "irEvidenceId", "reason"],
+      "properties": {
+        "claimId": { "type": "string", "minLength": 1 },
+        "category": { "$ref": "#/$defs/category" },
+        "claimStatement": { "type": "string", "minLength": 1 },
+        "linkKind": { "enum": ["static-claim-upgraded", "static-claim-already-confirmed", "dynamic-claim-created"] },
+        "fromState": { "enum": ["Detected", "Observed", "Confirmed", "Contradicted", "Unverified", "NotObserved", "None"] },
+        "toState": { "const": "Confirmed" },
+        "dynamicObservation": { "const": "Confirmed" },
+        "priorEvidenceIds": { "type": "array", "items": { "type": "string" } },
+        "observedApis": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "callSeqs": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
+        "callCount": { "type": "integer", "minimum": 1 },
+        "irEvidenceId": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

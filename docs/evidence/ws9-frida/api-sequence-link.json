@@ -1,0 +1,28 @@
+{
+  "analysisId": "an_20261224014153_92e41db373226d33",
+  "irEvidenceId": "ev_4f4fc49e6cabf61b",
+  "observedCategories": [
+    "dynamic-load",
+    "file-system",
+    "gui",
+    "registry"
+  ],
+  "confirmedClaimIds": [
+    "cl_6d0dde8fd2e55464",
+    "cl_d4e6d72178b64b10",
+    "cl_38e106a3e6c7c6e8",
+    "cl_71eec476ca48b0b4"
+  ],
+  "unobservedClaimIds": [
+    "cl_e853bca358a74f40",
+    "cl_d500e7e97fbea0b0"
+  ],
+  "dynamicOnlyCategories": [
+    "registry"
+  ],
+  "claimsEvaluated": 5,
+  "claimsUpgraded": 3,
+  "claimsCreated": 1,
+  "claimsNotObserved": 2,
+  "irCanonicalSha256": "4ab2c6c486dc39c72c7016585f46e486ee791a7186474b96f37a8286ec0ba203"
+}

@@ -31,6 +31,7 @@ pub const RULES_VERSION: &str = "2026.12.22.r1";
 pub mod sample_disk;
 
 pub mod frida_bridge;
+pub mod api_sequence;
 
 pub mod render_capture;
 pub mod workbench;

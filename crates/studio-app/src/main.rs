@@ -28,6 +28,7 @@ use studio_core::sample_disk::{create_sample_fat_disk, create_sample_fat_disk_fr
 use studio_core::util::sha256_hex;
 use studio_core::knowledge::{kb_stats, load_kb, record_frida_behavior, record_ir, record_verified_behavior, search_kb};
 use studio_core::frida_bridge::{run_guest_frida_loop, FridaHookReport};
+use studio_core::api_sequence::{api_sequence_evidence_from_frida_report, canonical_ir_sha256, link_api_sequence_to_ir, ApiSequenceEvidenceV3, ApiSequenceLinkSummary};
 use studio_core::guest_runner::run_guest_uia_test;
 use studio_core::pipeline::{run_model_pipeline, run_model_pipeline_with_router};
 use studio_core::render_capture::{CaptureBackend, CaptureRequest, D2dTraceBackend, D3d11TraceBackend, BACKEND_D2D_TRACE, BACKEND_D3D11_TRACE};
@@ -89,9 +90,39 @@ fn require_unsafe_host_exec_opt_in(args: &[String], command: &str) {
     eprintln!("\x1b[31m[UNSAFE HOST EXECUTION] {} enabled by --allow-unsafe-host-exec: the target will run directly on the host. Use only with self-authored or fully trusted binaries.\x1b[0m", command);
 }
 
+fn write_ws9_evidence_outputs(
+    report: &FridaHookReport,
+    ir_path: Option<&Path>,
+    out_dir: &Path,
+) -> Result<(ApiSequenceEvidenceV3, Option<ApiSequenceLinkSummary>, PathBuf, Option<PathBuf>), String> {
+    fs::create_dir_all(out_dir).map_err(|e| format!("create output dir {}: {}", out_dir.display(), e))?;
+    let evidence_path = out_dir.join("api-sequence-evidence.v3.json");
+    let mut evidence = api_sequence_evidence_from_frida_report(report)?;
+    let mut enriched_ir_path: Option<PathBuf> = None;
+    let mut link_summary: Option<ApiSequenceLinkSummary> = None;
+    if let Some(ip) = ir_path {
+        let txt = fs::read_to_string(ip).map_err(|e| format!("read static IR {}: {}", ip.display(), e))?;
+        let mut ir: AnalysisIR = serde_json::from_str(&txt).map_err(|e| format!("parse static IR {}: {}", ip.display(), e))?;
+        ir.validate_ir().map_err(|errs| format!("static IR validation failed: {}", errs.join("; ")))?;
+        let canonical_sha = canonical_ir_sha256(&ir);
+        let artifact_ref = evidence_path.to_string_lossy().replace('\\', "/");
+        let summary = link_api_sequence_to_ir(&mut ir, &mut evidence, Some(&artifact_ref), &canonical_sha)?;
+        let ir_out = out_dir.join("analysis-ir.dynamic.json");
+        let ir_json = serde_json::to_string_pretty(&ir).map_err(|e| format!("serialize enriched IR: {}", e))?;
+        fs::write(&ir_out, format!("{}\n", ir_json)).map_err(|e| format!("write enriched IR {}: {}", ir_out.display(), e))?;
+        let link_json = serde_json::to_string_pretty(&summary).map_err(|e| format!("serialize link summary: {}", e))?;
+        fs::write(out_dir.join("api-sequence-link.json"), format!("{}\n", link_json)).map_err(|e| format!("write link summary: {}", e))?;
+        enriched_ir_path = Some(ir_out);
+        link_summary = Some(summary);
+    }
+    let ev_json = serde_json::to_string_pretty(&evidence).map_err(|e| format!("serialize API sequence evidence v3: {}", e))?;
+    fs::write(&evidence_path, format!("{}\n", ev_json)).map_err(|e| format!("write evidence v3 {}: {}", evidence_path.display(), e))?;
+    Ok((evidence, link_summary, evidence_path, enriched_ir_path))
+}
+
 fn usage() -> String {
     format!(
-        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>] [--case-dir <case>] [--run-id <id>] [--run-label <label>] [--run-config <cfg>] [--run-snapshot <snap>] [--run-version <ver>] [--artifact <file>]... [--single-file] [--single-file-budget-mb 4..8]\n  OmniREStudio --case-add-run <case-dir> --ir <analysis-ir.json> [--run-id <id>] [--run-label <label>] [--run-config <cfg>] [--run-snapshot <snap>] [--run-version <ver>] [--artifact <file>]... [--single-file] [--single-file-budget-mb 4..8] [--json]  Add an existing analysis IR as a run in a Case session and regenerate the portable offline report\n  OmniREStudio --case-report <case-dir> [--single-file] [--single-file-budget-mb 4..8] [--json]  Regenerate reports/index.html (and optional bounded reports/single-file.html)\n  OmniREStudio --run-diff <case-dir> --from-run <id> --to-run <id> [--out <dir>] [--json]  Compare two runs of the same target via shared diff-verify structural IR diff; emits run-diff.json + run-diff.html\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--json]  Spawn sample under Frida in isolated Guest; default copies only the target file (explicit --payload-dir copies a validated directory)\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--virtio] [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 runtime transport live selftest (COM2 fallback default; --virtio probes Windows virtio-serial port omni-runtime)
+        "{} {}\n\nUsage:\n  OmniREStudio                         Launch native GUI (egui; glow default, OMNI_STUDIO_RENDERER=wgpu optional)\n  OmniREStudio --doctor [--json]       Probe runtime, tool packs, QEMU/WHPX, local model\n  OmniREStudio --analyze <path> [--json] [--review] [--pipeline] [--data-dir <dir>] [--case-dir <case>] [--run-id <id>] [--run-label <label>] [--run-config <cfg>] [--run-snapshot <snap>] [--run-version <ver>] [--artifact <file>]... [--single-file] [--single-file-budget-mb 4..8]\n  OmniREStudio --case-add-run <case-dir> --ir <analysis-ir.json> [--run-id <id>] [--run-label <label>] [--run-config <cfg>] [--run-snapshot <snap>] [--run-version <ver>] [--artifact <file>]... [--single-file] [--single-file-budget-mb 4..8] [--json]  Add an existing analysis IR as a run in a Case session and regenerate the portable offline report\n  OmniREStudio --case-report <case-dir> [--single-file] [--single-file-budget-mb 4..8] [--json]  Regenerate reports/index.html (and optional bounded reports/single-file.html)\n  OmniREStudio --run-diff <case-dir> --from-run <id> --to-run <id> [--out <dir>] [--json]  Compare two runs of the same target via shared diff-verify structural IR diff; emits run-diff.json + run-diff.html\n  OmniREStudio --model-pipeline <analysis-ir.json> [--model-profiles <manifest.json>] [--json]\n  OmniREStudio --route-models <manifest.json> [--role <role>] [--no-verify] [--json]  Validate 1-2 user-supplied local model profiles, verify SHA-256 and route planner/code/reviewer roles\n  OmniREStudio --ghidra-headless <input> [--out <dir>] [--mode inventory|decompile] [--ghidra-home <dir>] [--timeout-ms <ms>] [--json]  Official Ghidra headless adapter -> unified ToolRunResult (unavailableReason when Ghidra is absent)\n  OmniREStudio --ask <prompt>          Prompt the local loopback llama.cpp Reviewer\n  OmniREStudio --testgen-run <analysis-ir.json> [--json]  Execute deterministic static test suite (no host target execution)\n  OmniREStudio --reconstruct <analysis-ir.json> [--out <dir>] [--json]  Build 8-stage static-dossier (static-dossier) + static verification scaffold\n  OmniREStudio --behavior-diff --target <exe> --allow-unsafe-host-exec [--out <dir>] [--threshold <0..1>] [--json]  WS4 legacy HOST-LOCAL path (disabled by default; timeout + Job Object guarded): evidence capture -> BehaviorSpecV2 -> clean-room skeletons -> differential report\n  OmniREStudio --knowledge [--search <q>] [--record <ir.json>] [--record-sample <sample-loop-report.json>] [--record-frida <frida-hook-report.json>] [--json]  Local RE knowledge base (68 built-in seeds + runtime entries)\n  OmniREStudio --guest-action <render-capture|gui-uia|frida> [--broker] [--memory-mb <mb>] [--timeout-ms <ms>] [--vcpu <n>] [--disk-gb <gb>] [--accel whpx|tcg] [--json]  Isolated guest capability; --broker enforces strict min(action, profile) VM limits\n  OmniREStudio --guest-frida --sample <exe> [--payload-dir <dir>] [--duration <sec>] [--ir <analysis-ir.json>] [--out <dir>] [--json]  Spawn sample under Frida in isolated Guest; emits api-sequence-evidence.v3.json and optionally links/enriches static IR\n  OmniREStudio --frida-evidence <frida-hook-report.json> [--ir <analysis-ir.json>] [--out <dir>] [--json]  Convert a captured Frida hook report to api-sequence-evidence.v3.json; with --ir links/upgrades claims and writes analysis-ir.dynamic.json\n  OmniREStudio --render-trace-d3d11 --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L2 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --render-trace-d2d --target <exe> --allow-unsafe-host-exec [--frames <n>] [--timeout-ms <ms>] [--out <json>] [--frida-dir <dir>] [--json]  L3 legacy HOST-LOCAL Frida trace (disabled by default; M2 migrates to WS8 guest agent)\n  OmniREStudio --assistant <prompt> [--json] [--no-web] [--study]  Workstation assistant (local model; Baidu only on knowledge boundary)\n  OmniREStudio --deploy-models [--keep <a,b>] [--models-dir <dir>] [--json]  Choose 1-2 GGUF models, delete others, transient host probe zeroized\n  OmniREStudio --self-repair [--apply] [--no-model] [--json]  Diagnose/repair workstation-owned state (data dir only)\n  OmniREStudio --self-test [--data-dir <dir>]\n  OmniREStudio --guest-selftest [--json] [--data-dir <dir>]  Boot QEMU TCG Linux guest + agent + snapshot rollback test\n  OmniREStudio --guest-runtime-selftest [image.qcow2] --agent-exe <omni-guest-agent.exe> [--virtio] [--accel whpx|tcg] [--memory-mb 4096] [--echo-bytes 65536] [--json]  M1 WS8 runtime transport live selftest (COM2 fallback default; --virtio probes Windows virtio-serial port omni-runtime)
   OmniREStudio --guest-runtime-faults [image.qcow2] --agent-exe <omni-guest-agent.exe> [--accel whpx|tcg] [--memory-mb 4096] [--json]  M1 WS8 COM2 live fault-injection matrix (reuse/reconnect/half-frame/oversize/timeout/agent-kill/QEMU-exit)\n  OmniREStudio --guest-render-m2 [image.qcow2] --agent-exe <omni-guest-agent.exe> [--d3d11-exe <exe>] [--d2d-exe <exe>] [--wgc-exe <exe>] [--accel whpx|tcg] [--memory-mb 4096] [--boot-timeout 180] [--json]  M2 WS7 guest-render acceptance: QPC handshake + D3D11/D2D/WGC 5/5 frames -> RenderEvidence v3\n  OmniREStudio --version\n\nEnvironment:\n  OMNI_STUDIO_DATA_DIR, OMNI_STUDIO_SMOKE_MS, OMNI_QEMU_PATH, OMNI_QEMU_IMAGE, OMNI_WINDOWS_ISO,\n  OMNI_LLAMA_ENDPOINT (loopback only), OMNI_MODEL_PROFILES, OMNI_GHIDRA_HOME, GHIDRA_HOME, OMNI_GHIDRA_ANALYZE_HEADLESS, OMNI_STUDIO_NO_AUTOSTART=1, OMNI_STUDIO_RUNTIME_DIR\n",
         PRODUCT, VERSION
     )
@@ -729,12 +760,40 @@ fn main() {
         }
         return;
     }
+    if let Some(i) = args.iter().position(|a| a == "--frida-evidence") {
+        let json = args.iter().any(|a| a == "--json");
+        let Some(report_arg) = args.get(i + 1).filter(|a| !a.starts_with("--")) else { eprintln!("--frida-evidence requires <frida-hook-report.json>"); std::process::exit(2); };
+        let report_path = PathBuf::from(report_arg);
+        let txt = match fs::read_to_string(&report_path) { Ok(t) => t, Err(e) => { eprintln!("read frida report: {}", e); std::process::exit(2); } };
+        let report: FridaHookReport = match serde_json::from_str(&txt) { Ok(r) => r, Err(e) => { eprintln!("parse frida report: {}", e); std::process::exit(2); } };
+        let ir_path = arg_value(&args, "--ir").map(PathBuf::from);
+        if let Some(ip) = &ir_path { if !ip.is_file() { eprintln!("--ir file not found: {}", ip.display()); std::process::exit(2); } }
+        let out_dir = arg_value(&args, "--out").map(PathBuf::from).unwrap_or_else(|| data_dir.join("frida-evidence"));
+        match write_ws9_evidence_outputs(&report, ir_path.as_deref(), &out_dir) {
+            Ok((ev, link, ev_path, ir_out)) => {
+                if json {
+                    let out = serde_json::json!({"evidencePath": ev_path, "enrichedIrPath": ir_out, "apiSequenceEvidence": &ev, "irLink": &link});
+                    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_else(|_| "{}".into()));
+                } else {
+                    println!("OmniRE Studio WS9 Frida API sequence -> Evidence v3");
+                    println!("  status={} sequenceCalls={} distinctApis={} observedCategories={} droppedCalls={} unreadableArgs={}", ev.status, ev.summary.total_calls, ev.summary.distinct_api_count, ev.summary.categories.len(), ev.completeness.dropped_calls, ev.completeness.unreadable_args);
+                    println!("  evidence: {}", ev_path.display());
+                    if let Some(l) = &link { println!("  static IR link: evidence={} evaluated={} upgraded={} created={} notObserved={} -> {}", l.ir_evidence_id, l.claims_evaluated, l.claims_upgraded, l.claims_created, l.claims_not_observed, ir_out.as_ref().map(|p| p.display().to_string()).unwrap_or_default()); }
+                }
+            }
+            Err(e) => { eprintln!("frida evidence conversion failed: {}", e); std::process::exit(1); }
+        }
+        return;
+    }
     if args.iter().any(|a| a == "--guest-frida") {
         let json = args.iter().any(|a| a == "--json");
         let Some(sample_arg) = arg_value(&args, "--sample") else { eprintln!("--guest-frida requires --sample <exe> [--payload-dir <dir>]"); std::process::exit(2); };
         let sample_path = PathBuf::from(&sample_arg);
         if !sample_path.is_file() { eprintln!("--sample file not found: {}", sample_path.display()); std::process::exit(2); }
         let work = data_dir.join("guest-frida");
+        let ws9_ir = arg_value(&args, "--ir").map(PathBuf::from);
+        if let Some(ip) = &ws9_ir { if !ip.is_file() { eprintln!("--ir file not found: {}", ip.display()); std::process::exit(2); } }
+        let ws9_out = arg_value(&args, "--out").map(PathBuf::from).unwrap_or_else(|| work.clone());
         let explicit_payload = arg_value(&args, "--payload-dir").map(PathBuf::from);
         let (payload_dir, staged_payload) = match explicit_payload {
             Some(dir) => {
@@ -762,7 +821,8 @@ fn main() {
                 let kb = if rep.status == "confirmed" { match record_frida_behavior(&data_dir, &rep) { Ok(e) => { eprintln!("[knowledge] Frida confirmed behavior recorded: {} ({} entries total)", e.key, load_kb(&data_dir).entries.len()); Some(e) } Err(e) => { eprintln!("[knowledge] frida behavior record failed: {}", e); None } } } else { None };
                 let confirm_path = data_dir.join("confirmed-claims.json");
                 let _ = fs::write(&confirm_path, serde_json::to_string_pretty(&rep.confirmed_claims).unwrap_or_default());
-                if json { println!("{}", serde_json::to_string_pretty(&serde_json::json!({"knowledgeEntry": kb, "confirmationsPath": confirm_path, "report": rep})).unwrap_or_else(|_| "{}".into())); }
+                let (ws9_ev, ws9_link, ws9_ev_path, ws9_ir_out) = match write_ws9_evidence_outputs(&rep, ws9_ir.as_deref(), &ws9_out) { Ok(v) => v, Err(e) => { eprintln!("WS9 evidence v3 output failed: {}", e); std::process::exit(1); } };
+                if json { println!("{}", serde_json::to_string_pretty(&serde_json::json!({"knowledgeEntry": kb, "confirmationsPath": confirm_path, "report": &rep, "apiSequenceEvidence": &ws9_ev, "irLink": &ws9_link, "evidencePath": &ws9_ev_path, "enrichedIrPath": &ws9_ir_out})).unwrap_or_else(|_| "{}".into())); }
                 else {
                     println!("OmniRE Studio Frida API-hook confirmation loop (guest {} / {} · {})", rep.guest_os, rep.guest_arch, rep.accelerator);
                     println!("  sample: {} sha256={}", rep.sample_file, rep.sample_sha256);
@@ -771,6 +831,9 @@ fn main() {
                     if let Some(k) = &kb { println!("  knowledge entry: {}", k.key); }
                     println!("  confirmations: {}", confirm_path.display());
                     println!("  report: {} · status: {}", rep.report_path, rep.status);
+                    println!("  evidence v3: {} · calls={} categories={} dropped={} unreadableArgs={}", ws9_ev_path.display(), ws9_ev.summary.total_calls, ws9_ev.summary.categories.len(), ws9_ev.completeness.dropped_calls, ws9_ev.completeness.unreadable_args);
+                    if let Some(l) = &ws9_link { println!("  static IR link: evidence={} evaluated={} upgraded={} created={} notObserved={}", l.ir_evidence_id, l.claims_evaluated, l.claims_upgraded, l.claims_created, l.claims_not_observed); }
+                    if let Some(p) = &ws9_ir_out { println!("  enriched IR: {}", p.display()); }
                 }
                 if rep.status != "confirmed" { std::process::exit(1); }
             }
