@@ -50,7 +50,7 @@
 The private Windows GUI test sample used during development is not included in this repository.
 
 
-## v3.0-alpha.1 M3 workbench / supply-chain update (2026-12-23)
+## v3.0.0 M3 workbench / supply-chain update (2026-12-23)
 
 | Test | Result |
 |---|---|
@@ -61,3 +61,4 @@ The private Windows GUI test sample used during development is not included in t
 | M3 Case workbench CLI smoke (release binary) | **14/14 assertions** — 2 runs same target, 3 evidence artifacts hash-verified, 480×360 JPEG thumbnail, 45,387 B portable report (42 timeline entries, page size 20), 177,145 B single-file HTML ≤ 6 MiB with thumbnail-only embedding, Run Diff claims +2/−1, unknowns +1, 7 metadata changes; zero external refs (`docs/evidence/m3-workbench/workbench-cli-smoke.json`) |
 | Real Ghidra 12.2 inventory smoke | `analyzeHeadless` + `ExportFunctions.java` on JDK 25: **6,870 functions** exported in **116.1 s**, input/output SHA-256 matched `ToolRunResult`, 0 residual `java.exe` (`docs/evidence/m3-workbench/ghidra-real-install-smoke.json`) |
 | Dual real `llama-server` concurrency smoke | llama-server 1.2.0-dev build 13603, two processes sharing 1.5B GGUF, chat completions **200/200**, **1,576.7 ms** wall-clock overlap, both exited, 0 residual (`docs/evidence/m3-workbench/dual-llama-concurrent-inference.json`; CPU-only `gpu-layers=0`) |
+| v3.0.0 release version consistency | workspace `Cargo.toml` = `cargo pkgid -p studio-app` = `OmniREStudio.exe --version` = `3.0.0`; local non-tag and `refs/tags/v3.0.0` guards passed (`docs/evidence/v3.0.0-release-gates.json`); tag `v3.0.0` re-runs the CI guard |

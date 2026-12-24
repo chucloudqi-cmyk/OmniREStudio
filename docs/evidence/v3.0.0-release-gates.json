@@ -1,0 +1,203 @@
+{
+  "schema": "release-gates/v1",
+  "release": "v3.0.0",
+  "status": "confirmed",
+  "generatedAt": "2026-12-24T01:23:11.438420Z",
+  "functionalBaselineCommit": "02c048548e5c9d2fa3d162e88ed4843df6e59b7b",
+  "version": {
+    "workspaceCargoToml": "3.0.0",
+    "cargoPkgidVersion": "3.0.0",
+    "cargoPkgidRaw": "path+file:///D:/AI%20WORK/omni-studio/github-release/OmniREStudio/crates/studio-app#3.0.0",
+    "binaryVersionRaw": "OmniRE Studio 3.0.0",
+    "expectedBinaryVersion": "OmniRE Studio 3.0.0"
+  },
+  "versionConsistency": {
+    "workspaceMatchesPkgid": true,
+    "binaryMatchesWorkspace": true,
+    "tagGuard": {
+      "ref": "refs/tags/v3.0.0",
+      "passed": true,
+      "observedLine": "Version guard passed on tag v3.0.0"
+    },
+    "nonTagGuard": {
+      "ref": "refs/heads/main",
+      "passed": true,
+      "observedLine": "Version guard passed (non-tag ref refs/heads/main): workspace=3.0.0 pkgid=3.0.0 binary='OmniRE Studio 3.0.0'"
+    },
+    "note": "Local guard mirrors the CI Version consistency step; tag push re-runs it in GitHub Actions."
+  },
+  "gates": {
+    "cargoTest": {
+      "exitCode": 0,
+      "suites": 15,
+      "passed": 165,
+      "failed": 0,
+      "ignored": 0
+    },
+    "cargoClippy": {
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0
+    },
+    "releaseBuild": {
+      "exitCode": 0,
+      "errors": 0,
+      "binaries": [
+        {
+          "name": "OmniREStudio.exe",
+          "bytes": 35177606,
+          "sha256": "beb64a3a455491716ea187376655c26c64a7c28b2c510089ea074ec5d400786e"
+        },
+        {
+          "name": "omni-guest-agent.exe",
+          "bytes": 3712654,
+          "sha256": "dd29604caed9b7cb41d964b1d892cc7993c5114564648d4d2b9f657f2cdc6bd3"
+        },
+        {
+          "name": "diff-verify.exe",
+          "bytes": 16467130,
+          "sha256": "b28ee37f9f2a1960f6030122835b6b4ff68688b258b034722f17ec5866d2ef3b"
+        }
+      ],
+      "note": "Binaries are local build outputs under target/; none are committed or attached to the source-only release."
+    },
+    "cargoAudit": {
+      "exitCode": 0,
+      "dependencies": 343,
+      "vulnerabilities": 0,
+      "allowedUnmaintainedWarnings": 2,
+      "allowedAdvisoryIds": [
+        "RUSTSEC-2024-0436",
+        "RUSTSEC-2026-0192"
+      ]
+    },
+    "cargoDeny": {
+      "exitCode": 0,
+      "summary": "advisories ok, bans ok, licenses ok, sources ok",
+      "nonFatalWarnings": 4,
+      "note": "Windows host graph does not exercise macOS-only paste advisory or some allowed licenses; warnings are non-fatal."
+    },
+    "treeChecks": {
+      "chrono": {
+        "exitCode": 101,
+        "absent": true,
+        "detail": "error: package ID specification `chrono` did not match any packages"
+      },
+      "ttfParser": {
+        "exitCode": 0,
+        "eguiChain": true,
+        "firstLines": [
+          "ttf-parser v0.25.1",
+          "└── owned_ttf_parser v0.25.3",
+          "    └── ab_glyph v0.2.33",
+          "        └── epaint v0.29.1",
+          "            ├── egui v0.29.1",
+          "            │   ├── eframe v0.29.1"
+        ]
+      },
+      "paste": {
+        "exitCode": 0,
+        "allTargets": true,
+        "macosMetalChain": true,
+        "firstLines": [
+          "paste v1.0.15 (proc-macro)",
+          "└── metal v0.29.0",
+          "    └── wgpu-hal v22.0.0",
+          "        ├── wgpu v22.1.0",
+          "        │   ├── eframe v0.29.1",
+          "        │   │   ├── studio-app v3.0.0 (D:\\AI WORK\\omni-studio\\github-release\\OmniREStudio\\crates\\studio-app)",
+          "        │   │   └── studio-installer v3.0.0 (D:\\AI WORK\\omni-studio\\github-release\\OmniREStudio\\crates\\studio-installer)",
+          "        │   └── egui-wgpu v0.29.1"
+        ]
+      }
+    }
+  },
+  "evidenceInventory": [
+    {
+      "path": "docs/evidence/m1-runtime/com2-acceptance-10x-report.json",
+      "bytes": 29225,
+      "sha256": "c5fd8583a36f59a39d89f3611c44aa8ea7356ba04eb1ac875ea3943607098f3e"
+    },
+    {
+      "path": "docs/evidence/m1-runtime/com2-fault-matrix-report.json",
+      "bytes": 3325,
+      "sha256": "fb1e119a804a512febbfda5600d1b3be492bc8dca4d8d7eaac597489efb80b48"
+    },
+    {
+      "path": "docs/evidence/m1-runtime/virtio-serial-probe.json",
+      "bytes": 1728,
+      "sha256": "4e132ce744b8728d72fcd02bfbf08f0a8d830ee51775b0dd5ff62129feee2958"
+    },
+    {
+      "path": "docs/evidence/m2-render/m2-render-acceptance-report.json",
+      "bytes": 22820,
+      "sha256": "433c7977c92f385f47e16f534b94e3add08b4d38a4b3100112887dd5a963a1aa"
+    },
+    {
+      "path": "docs/evidence/m2-render/qpc-handshake-live.json",
+      "bytes": 1974,
+      "sha256": "eec7c20ed13fe4476f79fc921b34d34117a8d19f55a9930e1e3532337475f478"
+    },
+    {
+      "path": "docs/evidence/m2-render/qpc-handshake-selftest.json",
+      "bytes": 2837,
+      "sha256": "8d6420576d7bdf99a94daa02331da79bfacc236a5c79cbec5e9f9c706eecb255"
+    },
+    {
+      "path": "docs/evidence/m2-render/render-evidence-v3-d2d.json",
+      "bytes": 17817,
+      "sha256": "79b142b7aeb0950ea5e004774c24c89d891a5837df639381d6b38913a976f919"
+    },
+    {
+      "path": "docs/evidence/m2-render/render-evidence-v3-d3d11.json",
+      "bytes": 18834,
+      "sha256": "e450784fe757536cf693d2e9775b0dc6dda650053e7444ce1d84e085baa33efb"
+    },
+    {
+      "path": "docs/evidence/m2-render/render-evidence-v3-wgc-fallback-dxgi.json",
+      "bytes": 4575,
+      "sha256": "f953ccfa2cf2ba1fc18427baa8f5bff4c67ff44bf771d53642fecb906db42d6d"
+    },
+    {
+      "path": "docs/evidence/m2-render/render-evidence-v3-wgc-fallback-gdi.json",
+      "bytes": 4446,
+      "sha256": "a8558f19e03d16b874cbd0ebd561bec82fbfe9da5d75a46369c36b462d32e9c7"
+    },
+    {
+      "path": "docs/evidence/m2-render/render-evidence-v3-wgc.json",
+      "bytes": 16152,
+      "sha256": "1a836ef6bc792e5f7a4fe33fec8fd4212a0c0480f86ff1216c8ca66ddb5b0fc1"
+    },
+    {
+      "path": "docs/evidence/m3-workbench/dual-llama-concurrent-inference.json",
+      "bytes": 9648,
+      "sha256": "c152a2124e556e0c3529691673b468b7d7bf09a4481808ab670c8c2002f29c13"
+    },
+    {
+      "path": "docs/evidence/m3-workbench/ghidra-real-install-smoke.json",
+      "bytes": 5014,
+      "sha256": "2bd1f4687d3e52e68b899c35cddd19ccd9014ca3cd1933ce01eda5511b00c552"
+    },
+    {
+      "path": "docs/evidence/m3-workbench/workbench-cli-smoke.json",
+      "bytes": 12881,
+      "sha256": "f91202f859cbc254f84ae1ca2cd4a7773778e09adaa794de9e9c5091c41c895e"
+    }
+  ],
+  "scopeDecision": {
+    "shipped": [
+      "M1 WS8 COM2 fallback runtime transport",
+      "M2 WS7 render evidence v3 + QPC correlation + implicit local Frida removal",
+      "M3 WS10 portable workbench + bounded UIA worker pool + dependency closeout + real Ghidra/dual llama smokes"
+    ],
+    "deferredToV31": [
+      "WS9 Frida API sequence -> Evidence v3",
+      "other M4 dynamic channels / auto probe generation / --reconstruct expansion"
+    ]
+  },
+  "releasePolicy": {
+    "sourceOnly": true,
+    "attachedBinaries": false,
+    "historicalEvidenceNote": "M1/M2/M3 evidence records were captured on the functional baseline before the version-only release bump; historical version strings inside those records were not rewritten."
+  }
+}

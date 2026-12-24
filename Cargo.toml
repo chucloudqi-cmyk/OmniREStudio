@@ -3,10 +3,9 @@ resolver = "2"
 members = ["crates/studio-core", "crates/studio-app", "crates/studio-plugins", "crates/studio-guest", "crates/studio-installer", "examples/uia-test-app", "examples/render-test-app", "examples/behavior-test-app"]
 
 [workspace.package]
-version = "3.0.0-alpha.1"
+version = "3.0.0"
 edition = "2021"
 license = "MIT"
-description = "OmniRE Studio — offline local reverse-engineering workstation"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
