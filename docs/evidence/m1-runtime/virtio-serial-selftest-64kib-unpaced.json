@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 2,
+  "transport": "virtio-serial",
+  "status": "confirmed",
+  "guestImageSha256": "60af0ea6d48db244a9980806684368f55c12857865e8e4cc8f219ab638d12968",
+  "agentExeSha256": "daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3",
+  "runtimePort": 56747,
+  "bootReady": true,
+  "helloProtocolVersion": 1,
+  "pingOk": true,
+  "echoBytes": 65536,
+  "echoMode": "single-frame",
+  "echoOk": true,
+  "echoDurationMs": 2,
+  "heartbeatOk": true,
+  "shutdownOk": true,
+  "freshSnapshot": true,
+  "snapshotMode": "qemu -snapshot (disposable copy; base image unchanged)",
+  "runtimeAgentPid": 4148,
+  "tokenPersisted": false,
+  "payloadDiskEntries": [
+    "OMNI-VIRTIO-AGENT.EXE"
+  ],
+  "residualQemuProcesses": 0,
+  "residualFridaProcesses": 0,
+  "qpcHandshake": {
+    "sample": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "t1HostTicks": 78863353227,
+      "t2GuestTicks": 4669282440,
+      "t3GuestTicks": 4669425080,
+      "t4HostTicks": 78863382040,
+      "guestQpcEpoch": "qpc-epoch-1798082547-100000000",
+      "guestBootId": "boot-1798082547-qpc100000000"
+    },
+    "mapping": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "guestMinusHostOffsetNs": -7839643225750,
+      "roundTripNs": 1454900,
+      "skewBoundNs": 1727450,
+      "guestQpcEpoch": "qpc-epoch-1798082547-100000000",
+      "guestBootId": "boot-1798082547-qpc100000000"
+    },
+    "driftMarginNs": 1000000,
+    "mappedHostNsAtT3": 7886337476550,
+    "mappedGuestNsAtT4": 46694978250,
+    "crossEpochRejected": true,
+    "crossEpochError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798082547-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798082547-100000000'",
+    "crossEpochHostToGuestError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798082547-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798082547-100000000'"
+  },
+  "durationMs": 74759,
+  "events": [
+    "selftest start: transport=virtio-serial image_sha256=60af0ea6d48db244a9980806684368f55c12857865e8e4cc8f219ab638d12968 agent_sha256=daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3",
+    "fresh snapshot requested (QEMU -snapshot); payload disk entries=[\"OMNI-VIRTIO-AGENT.EXE\"]; token/frida launch file present=false",
+    "guest agent ready (COM1); runtime chardev port=56747 transport=virtio-serial",
+    "waiting for pre-provisioned OmniREVirtioRuntime scheduled task to auto-start omni-virtio-agent.exe (no QMP keyboard/UAC injection)",
+    "runtime agent running pid=4148 transport=virtio-serial (pre-provisioned OmniREVirtioRuntime scheduled task; no QMP keyboard/UAC injection)",
+    "accepted QEMU runtime chardev connection on 127.0.0.1:56747",
+    "runtime.hello ok: protocolVersion=1 server=\"omni-guest-runtime\"",
+    "runtime.ping ok",
+    "runtime.qpc.handshake ok: offset=-7839643225750ns rtt=1454900ns skewBound=1727450ns guestEpoch=qpc-epoch-1798082547-100000000 guestBoot=boot-1798082547-qpc100000000 crossEpochRejected=true mappedT3HostNs=7886337476550",
+    "runtime.echo ok (single-frame): 65536 bytes in 2 ms",
+    "heartbeat ok",
+    "runtime.shutdown ok; closing session",
+    "post-run residual processes: qemu-system-x86_64=0 frida-server=0"
+  ],
+  "limitations": [
+    "Runtime server exposes hello/ping/echo/qpc.handshake/render RPCs/heartbeat/shutdown; Frida tunnel/spawn/attach is not yet wired over this channel",
+    "virtio-serial requires the guest vioserial driver and Windows device path \\\\.\\Global\\omni-runtime",
+    "virtio-serial runtime agent is auto-started elevated by the pre-provisioned OmniREVirtioRuntime scheduled task from D:\\omni-virtio-agent.exe; the host performs no QMP keyboard or UAC consent injection for this transport",
+    "COM2 write pacing (512 B chunks / 10 ms) is applied only to the COM2 fallback; virtio-serial stream writes are unpaced"
+  ],
+  "finishedAt": "2026-12-24T03:23:16Z"
+}

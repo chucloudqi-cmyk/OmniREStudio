@@ -1,0 +1,56 @@
+# OmniRE Studio Roadmap — v3.1 to v4.0
+
+This roadmap describes direction, not dated commitments. OmniRE Studio stays **source-only** (no guest images, model weights, runtime binaries or third-party samples in the repository) and keeps its evidence discipline: observed is not proof of intent, `NotObserved` is not absence, and model output is advisory (`ModelInferred`) until backed by evidence and tests.
+
+Current state: the latest tagged release is **v3.0.0**; `main` is **v3.1.0 release-ready** (tag pending). Historical milestones are in [CHANGELOG.md](CHANGELOG.md); v3.1.0 scope is in [docs/releases/v3.1.0.md](docs/releases/v3.1.0.md).
+
+## v3.1 — Engineering reliability & real-software validation (current highest priority)
+
+**Goal:** prove the workstation on authorized real software end-to-end and remove fragile automation from the runtime path, without expanding claims beyond the evidence.
+
+### Already completed on main
+
+- **WS9 minimal loop:** Frida API sequence → schema-checked Evidence v3 linked into static `AnalysisIR` claims (`docs/25-ws9-frida-evidence-v3.md`).
+- **VirtIO-serial primary path:** signed Red Hat `vioser` driver provisioned in the local Windows 10 guest image; unpaced stream writes (COM2-only pacing); **10/10 fresh-snapshot acceptance** with a pre-provisioned SYSTEM scheduled task instead of QMP Alt+Y UAC automation (`docs/26-virtio-serial-primary-acceptance.md`).
+- **Real Ghidra 12.2 decompile:** official headless adapter on a self-authored probe — 2,456 / 2,473 functions with decompiler text (99.31%) in 101.0 s, hashes matched, 0 residual Java (`docs/evidence/m3-workbench/ghidra-real-install-decompile.json`).
+- **README slimming:** two-screen homepage with 4-column capability table, 5 known limits and a no-names category comparison (`README.md`).
+
+### Wrap-up for the v3.1 cut
+
+- [x] **Replace QMP Alt+Y UAC acceptance.** Implemented on current main: the guest image contains scheduled task `OmniREVirtioRuntime` (SYSTEM / HighestAvailable / AtStartup) that launches `D:\omni-virtio-agent.exe --runtime-server --virtio` elevated when the disposable payload disk provides it; the virtio host path only waits for the agent PID — no QMP keyboard typing or UAC consent injection. Reprovision helper: `scripts/guest/provision-virtio-runtime.ps1`.
+- [x] **Remove COM2 write pacing from the VirtIO channel only.** Implemented on current main: `runtime_write_pacing()` applies 512 B / 10 ms only to COM2; VirtIO stream writes are unpaced. 64 KiB single-frame echo dropped from a 1,367 ms median to **2 ms** (10-run range 1–44 ms; one 44 ms outlier, 9/10 ≤9 ms; final-binary spot check 2 ms). Exploratory 1 MiB / 4 MiB single-frame echoes were **intermittent** (3/7 completed in 22–126 ms, 4/7 timed out at 90 s) and are **not claimed as verified**; above-64-KiB single frames need flow-control or guest-side chunking. COM2 keeps its 16550 pacing and chunked-ACK path.
+- [ ] **Real third-party authorized software regression matrix.** Use locally supplied, properly licensed third-party software (never committed) to exercise the relevant real-world paths: static analysis + Evidence/Claims/Unknowns, Windows guest runtime, guest render/behavior/UIA where applicable, report/case workflows, and explicit not-applicable/skip reasons per target. Claims will be limited to what was actually exercised; no universal third-party coverage claim.
+- [ ] **v3.1.0 release cut:** final gates, workspace version bump, tag, GitHub Release notes and source-only release. Until then `main` stays release-ready and v3.0.0 remains the latest immutable release.
+
+## v3.2 — Deep behavior analysis (core differentiator)
+
+**Goal:** make behavior understandable as a connected graph instead of isolated artifacts.
+
+- **Unified Behavior Graph:** connect functions and call relationships, windows and UI, files and resources, process events and runtime API observations into one timeline with evidence references and trust domains. Every edge must cite evidence and preserve unknowns/contradictions.
+- **Multi-Run Intelligence:** compare N runs of a target to surface stable behavior vs one-off branches, new/dropped APIs, changed sequences/timing and diverging evidence; never infer absence from an unexercised or truncated run.
+- **Evidence Explorer:** browse Evidence v3 records, claims and unknowns across static/dynamic/render/UIA channels, with schema validation, provenance, completeness and honest boundary surfaced alongside each artifact.
+
+## v3.3 — AI-assisted reconstruction & automated verification
+
+**Goal:** close the loop from evidence to verified behavior, with tests as the promotion gate.
+
+- Workflow: **read evidence → build specification → generate skeleton → write tests → run differential → localize and repair → re-run regression**.
+- **Verification rule:** only behavior backed by passing tests/evidence is upgraded to verified; generated code/specs remain proposals until then.
+- Keep model roles advisory, local/offline by default, and preserve human review for third-party software authorization and scope boundaries.
+- Automatic `--reconstruct` expansion stays gated by tests and explicit contracts; static dossier skeletons are not marketed as full reconstruction.
+
+## v4.0 — Complete reverse-engineering workstation
+
+**Goal:** a full local workstation for sustained analysis work.
+
+- **Visual analysis workspace:** linked graph/timeline/evidence views, inspectable claims and unknowns, multi-pane navigation.
+- **Plugin / adapter system:** versioned capability packs and user-supplied tool adapters with attestation, license and redistribution constraints.
+- **Multi-case management:** many cases/targets with portable case reports, run diff, searchable evidence and knowledge capture.
+- **Backup, recovery and versioning:** backup/restore and versioned workstation state/cases without breaking source-only and offline-first guarantees.
+
+## Cross-version principles
+
+- Source-only repository: no third-party samples, VM images, model weights or runtime binaries are committed.
+- Guest-only target execution by default; any legacy host-local path requires explicit `--allow-unsafe-host-exec`.
+- Evidence stays auditable: explicit schema versions, completeness/provenance, trust domains and honest limitations.
+- Real-software validation uses only authorized local software and reports exactly what was tested, skipped or unknown.

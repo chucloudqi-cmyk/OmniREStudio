@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "kind": "virtio-serial-large-frame-probe",
+  "status": "unreliable-above-64kib-single-frame",
+  "generatedAt": "2026-12-24T03:42:18Z",
+  "summary": "Exploratory unpaced VirtIO-serial single-frame echoes at 1 MiB and 4 MiB were intermittent: some fresh-snapshot runs completed quickly while others timed out at 90 s. The 64 KiB single-frame path is the verified acceptance scope (10/10, median 2 ms). Large single frames need flow-control / guest-side chunked writes and are not claimed as verified.",
+  "verifiedScope": {
+    "echoBytes": 65536,
+    "runs": 10,
+    "status": "confirmed",
+    "medianMs": 2,
+    "rangeMs": "1-44",
+    "evidence": "docs/evidence/m1-runtime/virtio-serial-acceptance-10x-report.json"
+  },
+  "attempts": [
+    {
+      "probe": "4 MiB single-frame (pre-helper binary)",
+      "echoBytes": 4194304,
+      "status": "confirmed",
+      "echoDurationMs": 126,
+      "echoMode": "single-frame",
+      "residualQemuProcesses": 0
+    },
+    {
+      "probe": "4 MiB single-frame (post-helper binary)",
+      "echoBytes": 4194304,
+      "status": "timeout",
+      "timeoutMs": 90000,
+      "note": "runtime.echo timed out after 90 s; guest echo response did not complete reliably",
+      "artifact": "local only: target/ws8-virtio-final4m"
+    },
+    {
+      "probe": "1 MiB single-frame (post-helper binary)",
+      "echoBytes": 1048576,
+      "status": "timeout",
+      "timeoutMs": 90000,
+      "note": "runtime.echo timed out after 90 s; guest echo response did not complete reliably",
+      "artifact": "local only: target/ws8-virtio-final1m"
+    },
+    {
+      "probe": "4 MiB single-frame (experimental host concurrent-write branch)",
+      "echoBytes": 4194304,
+      "status": "confirmed",
+      "echoDurationMs": 119,
+      "echoMode": "single-frame",
+      "residualQemuProcesses": 0
+    },
+    {
+      "probe": "1 MiB single-frame (experimental host concurrent-write branch)",
+      "echoBytes": 1048576,
+      "status": "confirmed",
+      "echoDurationMs": 22,
+      "echoMode": "single-frame",
+      "residualQemuProcesses": 0
+    },
+    {
+      "probe": "4 MiB single-frame repeat (experimental host concurrent-write branch)",
+      "echoBytes": 4194304,
+      "status": "timeout",
+      "timeoutMs": 90000,
+      "note": "runtime.echo timed out after 90 s; guest echo response did not complete reliably",
+      "artifact": "local only: target/ws8-virtio-final4m3"
+    },
+    {
+      "probe": "1 MiB single-frame repeat (experimental host concurrent-write branch)",
+      "echoBytes": 1048576,
+      "status": "timeout",
+      "timeoutMs": 90000,
+      "note": "runtime.echo timed out after 90 s; guest echo response did not complete reliably",
+      "artifact": "local only: target/ws8-virtio-final1m3"
+    }
+  ],
+  "totals": {
+    "attempts": 7,
+    "completed": 3,
+    "timedOut": 4
+  },
+  "finalCodeNote": "The experimental host concurrent-write branch was reverted before finalizing; final code keeps the verified 64 KiB write-then-read path and COM2-only pacing. The 64 KiB acceptance evidence is unaffected.",
+  "followUp": [
+    "Use application-level chunked echo / guest-side write chunking or full-duplex flow control for single frames above 64 KiB on VirtIO-serial.",
+    "Add a VirtIO live fault/soak matrix including large-frame timeouts before claiming 1-4 MiB single-frame support."
+  ]
+}

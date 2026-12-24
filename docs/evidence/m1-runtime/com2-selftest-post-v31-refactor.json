@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "transport": "com2-fallback",
+  "status": "confirmed",
+  "guestImageSha256": "60af0ea6d48db244a9980806684368f55c12857865e8e4cc8f219ab638d12968",
+  "agentExeSha256": "daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3",
+  "runtimePort": 59252,
+  "bootReady": true,
+  "helloProtocolVersion": 1,
+  "pingOk": true,
+  "echoBytes": 65536,
+  "echoMode": "chunked-ack",
+  "echoOk": true,
+  "echoDurationMs": 3812,
+  "heartbeatOk": true,
+  "shutdownOk": true,
+  "freshSnapshot": true,
+  "snapshotMode": "qemu -snapshot (disposable copy; base image unchanged)",
+  "runtimeAgentPid": 3480,
+  "tokenPersisted": false,
+  "payloadDiskEntries": [
+    "OMNI-GUEST-AGENT.EXE"
+  ],
+  "residualQemuProcesses": 0,
+  "residualFridaProcesses": 0,
+  "qpcHandshake": {
+    "sample": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "t1HostTicks": 90140770876,
+      "t2GuestTicks": 5033003480,
+      "t3GuestTicks": 5033173240,
+      "t4HostTicks": 90140889622,
+      "guestQpcEpoch": "qpc-epoch-1798083671-100000000",
+      "guestBootId": "boot-1798083671-qpc100000000"
+    },
+    "mapping": {
+      "guestQpcFreqHz": 100000000,
+      "hostQpcFreqHz": 10000000,
+      "guestMinusHostOffsetNs": -8963752141300,
+      "roundTripNs": 10177000,
+      "skewBoundNs": 6088500,
+      "guestQpcEpoch": "qpc-epoch-1798083671-100000000",
+      "guestBootId": "boot-1798083671-qpc100000000"
+    },
+    "driftMarginNs": 1000000,
+    "mappedHostNsAtT3": 9014083873700,
+    "mappedGuestNsAtT4": 50336820900,
+    "crossEpochRejected": true,
+    "crossEpochError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798083671-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798083671-100000000'",
+    "crossEpochHostToGuestError": "QPC_EPOCH_MISMATCH: event epoch 'qpc-epoch-1798083671-100000000-stale-probe' != mapping epoch 'qpc-epoch-1798083671-100000000'"
+  },
+  "durationMs": 82938,
+  "events": [
+    "selftest start: transport=com2-fallback image_sha256=60af0ea6d48db244a9980806684368f55c12857865e8e4cc8f219ab638d12968 agent_sha256=daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3",
+    "fresh snapshot requested (QEMU -snapshot); payload disk entries=[\"OMNI-GUEST-AGENT.EXE\"]; token/frida launch file present=false",
+    "guest agent ready (COM1); runtime chardev port=59252 transport=com2-fallback",
+    "runtime agent running pid=3480 transport=com2-fallback (baseline agent pids=[1476], launch='d:\\omni-guest-agent.exe --runtime-server')",
+    "accepted QEMU runtime chardev connection on 127.0.0.1:59252",
+    "runtime.hello ok: protocolVersion=1 server=\"omni-guest-runtime\"",
+    "runtime.ping ok",
+    "runtime.qpc.handshake ok: offset=-8963752141300ns rtt=10177000ns skewBound=6088500ns guestEpoch=qpc-epoch-1798083671-100000000 guestBoot=boot-1798083671-qpc100000000 crossEpochRejected=true mappedT3HostNs=9014083873700",
+    "runtime.echo ok (chunked-ack): 65536 bytes in 3812 ms",
+    "heartbeat ok",
+    "runtime.shutdown ok; closing session",
+    "post-run residual processes: qemu-system-x86_64=0 frida-server=0"
+  ],
+  "limitations": [
+    "Runtime server exposes hello/ping/echo/qpc.handshake/render RPCs/heartbeat/shutdown; Frida tunnel/spawn/attach is not yet wired over this channel",
+    "COM2 fallback uses synchronous bounded I/O (100 ms read timeout); overlapped I/O + CancelIoEx hardening remains follow-up",
+    "COM2 16550 throughput measured live is low relative to virtio-serial; large frame transfers should use the primary virtio-serial path once guest driver is provisioned"
+  ],
+  "finishedAt": "2026-12-24T03:42:07Z"
+}

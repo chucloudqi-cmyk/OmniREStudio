@@ -3,8 +3,8 @@
 
 # I got tired of risking my host PC for Windows app reversing, so I built an offline QEMU reverse-engineering workstation in Rust
 
-**v3.0.0 — a verifiable local reverse-engineering workstation (可验证的本地逆向工作站工程版), source-only.** Static analysis, isolated guest execution and schema-checked evidence live in one Rust desktop app; no VM images, model weights, binaries or third-party samples are shipped.
-**Release notes, full measurements and audit evidence:** [docs/releases/v3.0.0.md](docs/releases/v3.0.0.md) · [v3.0 roadmap](docs/24-v3.0-roadmap.md)
+**Latest tagged release: v3.0.0; current `main`: v3.1.0 release-ready — a verifiable local reverse-engineering workstation (可验证的本地逆向工作站工程版), source-only.** Static analysis, isolated guest execution and schema-checked evidence live in one Rust desktop app; no VM images, model weights, binaries or third-party samples are shipped.
+**Version evolution, release notes and audit evidence:** [CHANGELOG.md](CHANGELOG.md) · [v3.1.0 main-ready notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [v3.1–v4.0 roadmap](ROADMAP.md)
 
 ![Workflow overview](docs/github/demo.gif)
 
@@ -44,7 +44,7 @@ These spawn the target on your host. Use only for self-authored or fully trusted
 | Workstream | What it does | Status | Details |
 |---|---|---|---|
 | **Core workstation** | Static IR, Evidence/Claims/Unknowns, local model advisory pipeline | Verified — core scope | [Architecture](docs/01-system-architecture.md) |
-| **WS8 runtime** | Guest RPC over VirtIO-serial primary, COM2 fallback | VirtIO 10/10 · COM2 10/10 | [Runtime report](docs/evidence/m1-runtime/virtio-serial-acceptance-10x-report.json) · [COM2](docs/evidence/m1-runtime/com2-acceptance-10x-report.json) · [Driver notes](docs/26-virtio-serial-primary-acceptance.md) |
+| **WS8 runtime** | Guest RPC over unpaced VirtIO-serial primary, COM2 fallback | VirtIO 10/10 unpaced · COM2 10/10 | [Runtime report](docs/evidence/m1-runtime/virtio-serial-acceptance-10x-report.json) · [COM2](docs/evidence/m1-runtime/com2-acceptance-10x-report.json) · [Driver notes](docs/26-virtio-serial-primary-acceptance.md) |
 | **WS9 API sequence** | Frida allowlisted calls → schema-checked Evidence v3 + claim links | Verified — self-authored probe | [Acceptance record](docs/25-ws9-frida-evidence-v3.md) · [Evidence](docs/evidence/ws9-frida/api-sequence-evidence.v3.json) |
 | **WS7 render evidence** | D3D11/D2D traces, WGC frames, QPC correlation | Bounded — self-authored targets | [Render evidence](docs/evidence/m2-render/m2-render-acceptance-report.json) |
 | **WS3 UI Automation** | Bounded Control View tree + authorized pattern actions | Verified — Control View only | [UIA acceptance](docs/15-ws3-uia-acceptance.md) |
@@ -73,6 +73,6 @@ Open-source reverse engineering is a mature, complementary ecosystem. Without na
 
 - **Architecture:** Rust egui host (static IR, evidence, models) + QEMU guest execution plane — [docs/01-system-architecture.md](docs/01-system-architecture.md) · [docs/09-security-boundaries.md](docs/09-security-boundaries.md)
 - **Knowledge base:** 68 embedded RE seeds across 30 categories in [knowledge/re-seeds.json](knowledge/re-seeds.json); convert recordings with `--knowledge --record-sample`.
-- **Release & roadmap:** [v3.0.0 release notes](docs/releases/v3.0.0.md) · [v3.0 roadmap and M4 updates](docs/24-v3.0-roadmap.md) · [test records](docs/10-test-records.md)
+- **Releases & roadmap:** [v3.1.0 main-ready notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [version evolution](CHANGELOG.md) · [v3.1–v4.0 roadmap](ROADMAP.md) · [test records](docs/10-test-records.md)
 - **Supply chain & notices:** [docs/23-supply-chain-baseline.md](docs/23-supply-chain-baseline.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - **Launch playbook:** [docs/github-launch-kit.md](docs/github-launch-kit.md)

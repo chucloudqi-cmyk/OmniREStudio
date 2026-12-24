@@ -1,24 +1,33 @@
 {
-  "schemaVersion": 1,
-  "kind": "virtio-serial-driver-provisioning",
+  "schemaVersion": 3,
+  "kind": "virtio-serial-guest-provisioning",
   "status": "confirmed",
-  "generatedAt": "2026-12-24T02:36:54Z",
-  "scope": "Local Windows 10 guest qcow2 provisioning of the signed Red Hat vioser driver to unblock the WS8 VirtIO-serial primary runtime path, followed by 10/10 fresh-snapshot acceptance.",
+  "generatedAt": "2026-12-24T03:44:16Z",
+  "scope": "Local Windows 10 guest qcow2 provisioning for the WS8 VirtIO-serial primary runtime path: signed Red Hat vioser driver, pre-provisioned SYSTEM scheduled task replacing QMP Alt+Y UAC automation, and COM2-only write pacing with unpaced virtio stream writes; followed by 10/10 fresh-snapshot 64 KiB acceptance and an exploratory large-frame reliability probe (1 MiB / 4 MiB single-frame intermittent; not claimed verified).",
   "releaseContext": {
-    "v3.0.0Released": true,
     "v3.0.0TagImmutable": true,
-    "versionOnMain": "3.0.0",
-    "note": "Post-v3.0.0 v3.1 mainline work; v3.0.0 evidence remains unchanged."
+    "currentMainVersionGoal": "v3.1.0 (release-ready; tag/version bump pending)",
+    "workspaceCargoVersion": "3.0.0"
   },
   "guestImage": {
     "label": "dist/OmniREStudio_final/runtime/guest/windows/windows10-pro.qcow2 (local only, not committed)",
-    "sha256": "a3ce4f9e0112396bb0c18b5984427379ae6bdd67a8782e10a57b9fda341f7a52",
-    "note": "SHA-256 recorded by the runtime selftest after driver provisioning; every acceptance run used QEMU -snapshot against this base image."
+    "sha256": "60af0ea6d48db244a9980806684368f55c12857865e8e4cc8f219ab638d12968",
+    "provisioned": [
+      "signed Red Hat vioser driver 100.103.104.30200",
+      "scheduled task OmniREVirtioRuntime + C:\\ProgramData\\OmniRE\\virtio-runtime.cmd"
+    ],
+    "note": "SHA-256 recorded by the runtime selftest after both driver and scheduled-task provisioning; every acceptance run uses QEMU -snapshot against this base image."
   },
-  "guestAgent": {
-    "deliveredName": "OMNI-GUEST-AGENT.EXE",
-    "sha256": "daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3",
-    "launcher": "OMNI-RT.CMD (virtio only; generated into disposable FAT32 payload disk)"
+  "guestPayloads": {
+    "virtioSerial": {
+      "file": "OMNI-VIRTIO-AGENT.EXE",
+      "role": "delivered on disposable FAT32 disk; auto-launched elevated by OmniREVirtioRuntime when detected at D:\\omni-virtio-agent.exe"
+    },
+    "com2": {
+      "file": "OMNI-GUEST-AGENT.EXE",
+      "role": "unchanged fallback; launched via QMP typed d:\\omni-guest-agent.exe --runtime-server (no UAC elevation needed)"
+    },
+    "agentSha256": "daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3"
   },
   "driverPackage": {
     "sourceUrl": "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win-gt-x64.msi",
@@ -26,7 +35,7 @@
     "msiBytes": 4887552,
     "msiSha256": "4f4388468a7ac5286bd1f1924ef02e7281a60a600390a7cfcfd55809efc0889f",
     "provider": "Red Hat, Inc.",
-    "targetInf": "FILE_vioser_w10_amd64.inf (extracted from MSI cab1.cab; staged with matching vioser.sys/vioser.cat as vioser.inf/vioser.sys/vioser.cat)",
+    "targetInf": "FILE_vioser_w10_amd64.inf (extracted from MSI cab1.cab; staged as vioser.inf/vioser.sys/vioser.cat)",
     "driverVersion": "100.103.104.30200",
     "driverDate": "07/22/2026",
     "files": [
@@ -55,7 +64,7 @@
     "signed": true
   },
   "guestInstallation": {
-    "method": "Booted a qcow2 overlay with -device virtio-serial-pci + virtserialport,name=omni-runtime; elevated guest script ran pnputil /add-driver vioser.inf /install; committed the overlay into the base qcow2 with qemu-img commit (base verified byte-identical to overlay via qemu-img compare).",
+    "driverMethod": "Booted a qcow2 overlay with -device virtio-serial-pci + virtserialport,name=omni-runtime; elevated guest script ran pnputil /add-driver vioser.inf /install; committed the overlay into the base qcow2 with qemu-img commit (verified base/overlay equality with qemu-img compare).",
     "pnputilExitCode": 0,
     "publishedName": "oem2.inf",
     "pnpDevice": {
@@ -70,7 +79,6 @@
       "start": 3,
       "imagePath": "\\SystemRoot\\System32\\drivers\\vioser.sys"
     },
-    "persistenceCheck": "Subsequent boot without pnputil: device reported OK / CM_PROB_NONE and the VirtioSerial service was present; CreateFileW on the port succeeded.",
     "deviceOpen": {
       "path": "\\\\.\\Global\\omni-runtime",
       "api": "Win32 CreateFileW (GENERIC_READ|GENERIC_WRITE, OPEN_EXISTING)",
@@ -78,84 +86,132 @@
         "shareMode0": "success",
         "shareMode3": "success"
       },
-      "nonElevated": {
-        "result": "Windows error 5 (access denied) when omni-guest-agent.exe --runtime-server --virtio ran without elevation",
-        "implication": "Upstream vioser creates child ports with admin-only SDDL_DEVOBJ_SYS_ALL_ADM_ALL; the runtime agent must run elevated for virtio-serial."
-      }
+      "nonElevated": "Windows error 5 (access denied); vioser child ports use admin-only SDDL_DEVOBJ_SYS_ALL_ADM_ALL"
     }
   },
-  "runtimePathChanges": {
-    "launcher": "crates/studio-core/src/runtime_bridge.rs: RUNTIME_VIRTIO_LAUNCHER omni-rt.cmd, written via create_sample_fat_disk_with_extras extra_texts for VirtioSerial selftest runs.",
-    "launchCommand": "VirtioSerial launch command is d:\\omni-rt.cmd; the batch invokes powershell Start-Process -FilePath <agent> -ArgumentList --runtime-server,--virtio -Verb RunAs.",
-    "uacAcceptance": "launch_runtime_agent(..., accept_uac=true) polls guest processes while sending QMP Alt+Y every ~1.1 s (max 14 presses) until the elevated omni-guest-agent PID appears; COM2 path unchanged (no elevation).",
-    "guestRunner": "GuestSession::qmp_send_qcodes added as pub(crate) to let runtime_bridge inject the UAC acceptance key.",
-    "payloadDiskEntries": [
-      "OMNI-GUEST-AGENT.EXE",
-      "OMNI-RT.CMD"
-    ]
+  "scheduledTask": {
+    "name": "OmniREVirtioRuntime",
+    "registeredInGuestImage": true,
+    "principal": "NT AUTHORITY\\SYSTEM (S-1-5-18)",
+    "runLevel": "HighestAvailable",
+    "trigger": "AtStartup (BootTrigger)",
+    "action": "cmd.exe /c \"C:\\ProgramData\\OmniRE\\virtio-runtime.cmd\"",
+    "wrapperPath": "C:\\ProgramData\\OmniRE\\virtio-runtime.cmd",
+    "wrapperBytes": 376,
+    "wrapperBehavior": "Polls up to ~180 s for D:\\omni-virtio-agent.exe on the disposable payload disk; when present runs D:\\omni-virtio-agent.exe --runtime-server --virtio elevated, retrying after nonzero exit (e.g. driver not yet ready) until device is available; exits 0 when the payload marker is absent or the agent exits cleanly after runtime.shutdown.",
+    "registrationMethod": "Register-ScheduledTask (ScheduledTasks module), elevated guest provisioning run; task XML confirms UserId S-1-5-18, RunLevel HighestAvailable, BootTrigger, command cmd.exe.",
+    "hostLaunchMechanism": "No QMP keyboard input, no UAC consent prompt and no Alt+Y on the virtio path; the host waits for omni-virtio-agent.exe via COM1 proc_list and then accepts the runtime chardev connection.",
+    "reprovisionScript": "scripts/guest/provision-virtio-runtime.ps1"
   },
-  "acceptance": {
-    "reportPath": "docs/evidence/m1-runtime/virtio-serial-acceptance-10x-report.json",
+  "hostRuntimeChanges": {
+    "writePacing": "runtime_write_pacing(): COM2 -> Some((512 bytes, 10 ms)); VirtioSerial -> None. accept_runtime_client_for() applies pacing only to the COM2 fallback.",
+    "virtioLaunch": "Virtio payload delivers OMNI-VIRTIO-AGENT.EXE; wait_for_virtio_task_agent() waits for the scheduled-task-started process; QMP Alt+Y helper qmp_send_qcodes and UAC acceptance loop were removed.",
+    "com2Fallback": "runtime_launch_command() returns d:\\omni-guest-agent.exe --runtime-server; launch_runtime_agent() has no accept_uac parameter; COM2 QMP typing behavior is otherwise unchanged.",
+    "regressionTest": "studio-core runtime_bridge::tests::runtime_write_pacing_is_com2_only_and_virtio_payload_uses_virtio_filename"
+  },
+  "performance": {
+    "previousPacedVirtio": {
+      "runsPassed": 10,
+      "runsPlanned": 10,
+      "totalDurationMs": 900805,
+      "echoDurationMs": {
+        "min": 1334,
+        "median": 1367,
+        "max": 1381
+      },
+      "runDurationMs": {
+        "min": 80267,
+        "median": 88110,
+        "max": 101118
+      },
+      "note": "Previous v3.1 mainline acceptance (QMP Alt+Y UAC + COM2 pacing on virtio), superseded by the unpaced/scheduled-task run but kept here for before/after comparison; full old report remains in git history at commit 08e1fd8."
+    },
+    "unpacedVirtioAcceptance64KiB": {
+      "reportPath": "docs/evidence/m1-runtime/virtio-serial-acceptance-10x-report.json",
+      "runs": 10,
+      "echoMode": "single-frame",
+      "echoBytes": 65536,
+      "echoDurationMs": {
+        "min": 1,
+        "median": 2,
+        "max": 44,
+        "values": [
+          2,
+          2,
+          3,
+          9,
+          2,
+          44,
+          1,
+          1,
+          2,
+          1
+        ]
+      },
+      "runDurationMs": {
+        "min": 72342,
+        "median": 81220,
+        "max": 96719,
+        "values": [
+          85779,
+          81429,
+          81011,
+          96719,
+          85673,
+          84235,
+          72998,
+          72342,
+          77050,
+          73978
+        ]
+      },
+      "totalDurationMs": 821511,
+      "residualQemuProcessesMax": 0,
+      "residualFridaProcessesMax": 0
+    },
+    "singleFrame64KiB": {
+      "reportPath": "docs/evidence/m1-runtime/virtio-serial-selftest-64kib-unpaced.json",
+      "echoBytes": 65536,
+      "echoDurationMs": 2,
+      "status": "confirmed"
+    },
+    "largeFrameProbe": {
+      "reportPath": "docs/evidence/m1-runtime/virtio-serial-large-frame-probe.json",
+      "status": "unreliable-above-64kib-single-frame",
+      "attempts": 7,
+      "completed": 3,
+      "timedOut": 4,
+      "completedEchoDurationMs": [
+        126,
+        119,
+        22
+      ],
+      "note": "Exploratory unpaced single-frame echoes at 1 MiB and 4 MiB were intermittent: some runs completed in 22-126 ms, others timed out at 90 s. They are not part of acceptance and not claimed as verified; above-64-KiB single frames need flow-control / guest-side write chunking."
+    },
+    "speedup64KiBMedian": 683.5
+  },
+  "com2SpotCheckAfterRefactor": {
+    "reportPath": "docs/evidence/m1-runtime/com2-selftest-post-v31-refactor.json",
     "status": "confirmed",
-    "runsPlanned": 10,
-    "runsCompleted": 10,
-    "runsPassed": 10,
-    "transport": "virtio",
-    "freshSnapshot": true,
-    "tokenPersisted": false,
     "echoBytes": 65536,
-    "echoMode": "single-frame",
-    "echoDurationMs": {
-      "min": 1334,
-      "median": 1367,
-      "max": 1381,
-      "values": [
-        1334,
-        1377,
-        1354,
-        1367,
-        1364,
-        1363,
-        1375,
-        1381,
-        1368,
-        1370
-      ]
-    },
-    "runDurationMs": {
-      "min": 80267,
-      "median": 88110,
-      "max": 101118,
-      "values": [
-        91449,
-        87068,
-        87916,
-        86303,
-        80267,
-        101118,
-        95164,
-        91383,
-        88304,
-        81802
-      ]
-    },
-    "totalDurationMs": 900805,
-    "residualQemuProcessesMax": 0,
-    "residualFridaProcessesMax": 0,
-    "finishedAt": "2026-12-24T02:36:17Z"
+    "echoMode": "chunked-ack",
+    "echoDurationMs": 3812,
+    "residualQemuProcesses": 0,
+    "residualFridaProcesses": 0
   },
   "notCommitted": [
     "Windows 10 qcow2 guest image",
-    "virtual disk overlay",
+    "virtual disk overlays",
     "vioser driver binaries/catalog/INF",
     "virtio-win MSI",
-    "QEMU/virtio-win downloads"
+    "Ghidra/JDK/QEMU/Frida runtime binaries"
   ],
   "limitations": [
-    "Provisioned in the local Windows 10 guest image only; other guest images must provision a compatible signed vioser driver separately.",
-    "vioser child-port SDDL is admin-only; the virtio runtime path therefore elevates the guest agent through a UAC consent prompt accepted via QMP Alt+Y (same mechanism is not used for normal COM2 mode).",
-    "accept_runtime_client applies the conservative COM2 write pacing (512 B / 10 ms) to both transports in this build, so the virtio 64 KiB single-frame echo took ~1.3 s; correctness is verified, throughput optimization remains follow-up.",
-    "Full 16 MiB single-frame bulk transfer was not part of this 10-run acceptance; COM2 fallback remains available and its v3.0.0 10/10 evidence is unchanged.",
-    "UAC automation via QMP keyboard injection is inherently more fragile than a pre-provisioned service; a future hardening step is a non-interactive elevated launch path."
+    "Provisioned in this local Windows 10 guest image only; other guest images must install the signed vioser driver and run scripts/guest/provision-virtio-runtime.ps1 (or provide an equivalent elevated launcher).",
+    "The OmniREVirtioRuntime scheduled task is generic local guest configuration: it waits up to ~180 s for D:\\omni-virtio-agent.exe and exits silently when absent; COM2/Frida/render payload disks do not contain that file.",
+    "64 KiB single-frame echo is verified across 10/10 fresh-snapshot runs plus a final-binary spot check; 1 MiB and 4 MiB single-frame probes were intermittent and are recorded only as an exploratory reliability boundary.",
+    "COM2 still uses 512 B / 10 ms host write pacing plus 2 KiB chunked-ACK transfers for large payloads; the unpaced VirtIO-serial results do not apply to COM2.",
+    "The task is at-startup and auto-restarts the agent on nonzero exit; VirtIO live fault-injection matrix, large-frame flow control and longer soak runs remain follow-up work.",
+    "The task is at-startup and auto-restarts the agent on nonzero exit; virtio live fault-injection matrix and non-interactive remote orchestration across other Windows versions remain follow-up work."
   ]
 }
