@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![recursion_limit = "512"]
 mod file_dialog;
 mod i18n;
@@ -269,7 +270,27 @@ fn refresh_summary_from_ir(mut summary: AnalysisSummary) -> AnalysisSummary {
     summary
 }
 
+/// Release builds use the Windows GUI subsystem so double-clicking shows no console window.
+/// CLI invocations (any argument present) attach to the parent PowerShell/CMD console to keep
+/// --version, --doctor, --analyze and other stdout/stderr output visible.
+fn attach_parent_console_if_cli() {
+    #[cfg(windows)]
+    {
+        let has_args = std::env::args().nth(1).is_some();
+        if has_args {
+            // ATTACH_PARENT_PROCESS = u32::MAX (0xFFFF_FFFF)
+            extern "system" {
+                fn AttachConsole(dw_process_id: u32) -> i32;
+            }
+            unsafe {
+                let _ = AttachConsole(u32::MAX);
+            }
+        }
+    }
+}
+
 fn main() {
+    attach_parent_console_if_cli();
     let args: Vec<String> = env::args().skip(1).collect();
     let data_dir = arg_value(&args, "--data-dir").map(PathBuf::from).unwrap_or_else(default_data_dir);
     if args.iter().any(|a| a == "--help" || a == "-h") { print!("{}", usage()); return; }

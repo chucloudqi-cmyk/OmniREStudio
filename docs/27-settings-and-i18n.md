@@ -67,7 +67,7 @@ Four required sections:
 
 ## 5. Verification and honest limits
 
-- `cargo test --workspace`: **174 passed / 0 failed** (studio-app 5, including 2 i18n tests and 2 settings/config/evidence tests).
+- `cargo test --workspace`: **176 passed / 0 failed** (studio-app 7, including 2 i18n tests, 2 settings/config/evidence tests and 2 UI Surface state tests).
 - `cargo clippy --workspace --all-targets -- -D warnings`: **0 warnings**.
 - Local Windows GUI smoke (debug build): Chinese and English sessions rendered with system CJK fonts, Settings opened under SYSTEM, `config/ui.json` created under the selected data dir with expected fields, and Dashboard showed “浏览本地文件…” + drag-and-drop hint. Screenshots remain local and are not committed.
 - Guest transport selection is a host-side preference only; the guest image must already contain the signed vioser driver and `OmniREVirtioRuntime` task.

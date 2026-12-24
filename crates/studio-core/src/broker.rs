@@ -211,12 +211,17 @@ pub fn probe_qemu() -> VmProbe {
         let candidates = [
             "vendor/qemu/qemu-system-x86_64.exe",
             "runtime/qemu/qemu-system-x86_64.exe",
+            "dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe",
             "C:/Program Files/qemu/qemu-system-x86_64.exe",
             "D:/AI WORK/omni-studio/vendor/qemu/qemu-system-x86_64.exe",
         ];
         if let Ok(exe) = env::current_exe() {
             if let Some(dir) = exe.parent() {
-                for rel in ["vendor/qemu/qemu-system-x86_64.exe", "runtime/qemu/qemu-system-x86_64.exe", "../vendor/qemu/qemu-system-x86_64.exe"] {
+                for rel in [
+                    "vendor/qemu/qemu-system-x86_64.exe", "runtime/qemu/qemu-system-x86_64.exe", "../vendor/qemu/qemu-system-x86_64.exe",
+                    "../../dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe",
+                    "../../../dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe",
+                ] {
                     let p = dir.join(rel);
                     if p.is_file() { qemu_path = Some(p); break; }
                 }

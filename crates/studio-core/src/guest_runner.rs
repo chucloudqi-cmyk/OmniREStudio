@@ -319,11 +319,15 @@ pub fn find_qemu_binary() -> Option<PathBuf> {
             candidates.push(d.join("../runtime/qemu/qemu-system-x86_64.exe"));
             candidates.push(d.join("../../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
             candidates.push(d.join("../../../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+            candidates.push(d.join("../../dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe"));
+            candidates.push(d.join("../../../dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe"));
         }
     }
     candidates.push(PathBuf::from("dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+    candidates.push(PathBuf::from("dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe"));
     candidates.push(PathBuf::from("runtime/qemu/qemu-system-x86_64.exe"));
     candidates.push(PathBuf::from("../dist/OmniREStudio/runtime/qemu/qemu-system-x86_64.exe"));
+    candidates.push(PathBuf::from("../dist/OmniREStudio_final/runtime/qemu/qemu-system-x86_64.exe"));
     candidates.into_iter().find(|c| c.is_file())
 }
 
@@ -847,9 +851,22 @@ pub fn find_windows_guest_image() -> Option<PathBuf> {
     for var in ["OMNI_QEMU_IMAGE", "OMNI_WINDOWS_GUEST_IMAGE"] {
         if let Ok(p) = std::env::var(var) { let pb = PathBuf::from(p); if pb.is_file() { return Some(pb); } }
     }
-    let rels = ["runtime/guest/windows/windows10-pro.qcow2", "runtime/guest/windows/windows10.qcow2", "runtime/vm/windows10.qcow2", "data/vm/windows10.qcow2"];
+    let rels = [
+        "runtime/guest/windows/windows10-pro.qcow2", "runtime/guest/windows/windows10.qcow2",
+        "runtime/vm/windows10.qcow2", "data/vm/windows10.qcow2",
+        "dist/OmniREStudio_final/runtime/guest/windows/windows10-pro.qcow2",
+        "dist/OmniREStudio_final/runtime/guest/windows/windows10.qcow2",
+        "../dist/OmniREStudio_final/runtime/guest/windows/windows10-pro.qcow2",
+    ];
     let mut roots: Vec<PathBuf> = Vec::new();
-    if let Ok(exe) = std::env::current_exe() { if let Some(d) = exe.parent() { roots.push(d.to_path_buf()); roots.push(d.join("..")); } }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(d) = exe.parent() {
+            roots.push(d.to_path_buf());
+            roots.push(d.join(".."));
+            roots.push(d.join("..").join(".."));
+            roots.push(d.join("..").join("..").join(".."));
+        }
+    }
     if let Ok(cwd) = std::env::current_dir() { roots.push(cwd); }
     for root in roots { for rel in rels { let p = root.join(rel); if p.is_file() { return Some(p); } } }
     None

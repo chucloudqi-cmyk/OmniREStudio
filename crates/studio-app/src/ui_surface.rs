@@ -1,6 +1,6 @@
 use eframe::egui;
 use egui::{Align2, Color32, FontId, Pos2, Rect, Stroke, Vec2};
-use studio_core::ir::AnalysisIR;
+use studio_core::ir::{AnalysisIR, TrustDomain};
 use crate::ui::{C_AMBER, C_BLUE, C_BORDER, C_CYAN, C_DIM, C_GREEN, C_MUTED, C_PURPLE, C_RED, C_TEAL, C_TEXT};
 
 pub const UI_LAYERS: [(&str, &str, &str); 7] = [
@@ -38,8 +38,54 @@ pub fn ui_region_info(id: &str) -> UiRegionInfo {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiSurfaceState {
+    /// No runtime capture evidence and no dedicated app_model matched: show an honest empty state.
+    Empty,
+    /// Guest runtime evidence exists, but this offline frontend has no dedicated painter for it.
+    RuntimeCaptured,
+    /// A dedicated simulated model matches this sample (e.g. MyDockFinder/DemoApp self-authored probe).
+    DedicatedAppModel,
+}
+
+/// True only when AnalysisIR carries guest-observed UI/runtime capture evidence
+/// (Frida API sequence, render/window/UIA capture). Pure static GUI import claims do NOT count.
+pub fn runtime_captured(ir: &AnalysisIR) -> bool {
+    ir.evidence.iter().any(|e| {
+        if !matches!(e.trust_domain, TrustDomain::GuestObserved) { return false; }
+        let k = e.kind.to_ascii_lowercase();
+        let t = e.title.to_ascii_lowercase();
+        let kind_hit = k.contains("render") || k.contains("capture") || k.contains("window") || k.contains("uia")
+            || k.contains("api-sequence") || k.contains("frida") || k.contains("screenshot");
+        let title_hit = t.contains("render") || t.contains("capture") || t.contains("window") || t.contains("uia")
+            || t.contains("frida") || t.contains("api sequence");
+        let tag_hit = e.tags.iter().any(|tag| {
+            let l = tag.to_ascii_lowercase();
+            l.contains("render") || l.contains("capture") || l.contains("window") || l.contains("uia")
+                || l.contains("frida") || l.contains("dynamic") || l.contains("api-sequence")
+        });
+        kind_hit || title_hit || tag_hit
+    })
+}
+
+pub fn has_dedicated_app_model(ir: &AnalysisIR) -> bool {
+    is_dock_sample(ir)
+}
+
+pub fn ui_surface_state(ir: &AnalysisIR) -> UiSurfaceState {
+    if has_dedicated_app_model(ir) {
+        UiSurfaceState::DedicatedAppModel
+    } else if runtime_captured(ir) {
+        UiSurfaceState::RuntimeCaptured
+    } else {
+        UiSurfaceState::Empty
+    }
+}
+
+/// Used when choosing default Workbench tabs: a generic static gui/render claim is NOT enough
+/// to open a simulated UI Surface. Only a dedicated app_model or actual runtime capture qualifies.
 pub fn has_ui_surface_profile(ir: &AnalysisIR) -> bool {
-    ir.claims.iter().any(|c| matches!(c.category.as_str(), "gui" | "render"))
+    !matches!(ui_surface_state(ir), UiSurfaceState::Empty)
 }
 
 pub fn is_dock_sample(ir: &AnalysisIR) -> bool {
@@ -57,35 +103,10 @@ pub fn mapped_region_matches(line_region: &str, active: &str) -> bool {
     false
 }
 
-pub fn mapped_ui_lines(is_dock: bool, sample_label: &str) -> Vec<MappedLine> {
+pub fn mapped_ui_lines(is_dock: bool, _sample_label: &str) -> Vec<MappedLine> {
     let mut v: Vec<MappedLine> = Vec::new();
     let mut add = |region: &'static str, tag: &'static str, text: &str| v.push(MappedLine { region, tag, text: text.to_string() });
-    if !is_dock {
-        add("desktop", "LAYER", &format!("// {} — generic simulated surface (no bespoke app model)", sample_label));
-        add("desktop", "RECONSTRUCTED", "// Static-derived mock only: not a runtime capture and not original source.");
-        add("window", "LAYER", "// L2 · Generic main window frame");
-        add("window", "IMPORT", "CreateWindowExW(dwExStyle, lpClassName, lpWindowName, dwStyle, ...);");
-        add("window", "IMPORT", "SetWindowPos(hwnd, HWND_TOPMOST, x, y, cx, cy, SWP_NOACTIVATE);");
-        add("menubar", "LAYER", "// L1 · Generic top bar / shell menu");
-        add("menubar", "IMPORT", "RegisterShellHookWindow(hwnd); GetShellWindow();");
-        add("preview", "LAYER", "// L4 · Secondary panel / preview window");
-        add("blur", "LAYER", "// L1 · Glass / composition backdrop (clue only)");
-        add("blur", "STATIC CLUE", "DwmIsCompositionEnabled(&enabled); // render clue");
-        add("menu", "LAYER", "// L5 · Context menu");
-        add("menu", "IMPORT", "CreatePopupMenu(); TrackPopupMenu(...); DestroyMenu(hMenu);");
-        add("tooltip", "LAYER", "// L5 · Tooltip & pointer state");
-        add("tooltip", "IMPORT", "GetCursorPos(&pt); WindowFromPoint(pt);");
-        add("dock_shelf", "LAYER", "// L3 · Dock / launcher strip");
-        add("dock_shelf", "IMPORT", "SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);");
-        add("dock_icon", "LAYER", "// L4 · Icon hit-test / drawing loop");
-        add("dock_icon", "IMPORT", "LoadIconW(hInstance, MAKEINTRESOURCEW(id));");
-        add("reflection", "LAYER", "// L6 · Animation / reflection timer");
-        add("reflection", "IMPORT", "SetTimer(hwnd, TIMER_ANIM, 16, NULL);");
-        add("icon.browser", "LAYER", "// Generic activation handler");
-        add("icon.browser", "IMPORT", "GetProcAddress(hModule, symbol);");
-        add("trash", "LAYER", "// Generic shell item");
-        return v;
-    }
+    if !is_dock { return v; }
     add("desktop", "LAYER", "// L0 · Wallpaper / desktop backdrop — SIMULATED UI, not a runtime capture");
     add("desktop", "IMPORT", "GetDesktopWindow(); MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);");
     add("desktop", "IMPORT", "GetWindowRect(GetDesktopWindow(), &rcDesktop);");
@@ -341,4 +362,40 @@ pub fn paint_ui_surface(painter: &egui::Painter, rect: Rect, title: &str, hovere
     }
     p.rect_stroke(rect, 7.0, Stroke::new(1.0_f32, C_BORDER));
     hits
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use studio_core::ir::{AnalysisIR, ClaimState, EnvironmentFingerprint, SampleInfo, TrustDomain};
+
+    fn ir_for(target: &str) -> AnalysisIR {
+        let sample = SampleInfo { target: target.to_string(), format: "pe".into(), ..Default::default() };
+        AnalysisIR::new("an_ui_surface_test".into(), "fp".into(), EnvironmentFingerprint::default(), sample)
+    }
+
+    #[test]
+    fn unknown_sample_with_only_static_gui_claim_is_empty() {
+        let mut ir = ir_for("D:/samples/SodaMusicLauncher.exe");
+        let ev = ir.add_evidence("binary-structure", "Binary structure", "internal-goblin", "derived", TrustDomain::ToolDerived, "imports=160", None, &["pe"]);
+        ir.add_claim("gui", "Static import clue [gui]: FindWindowW, SetWindowPos", ClaimState::Detected, "inferred", &[ev.as_str()], "");
+        assert!(!runtime_captured(&ir));
+        assert_eq!(ui_surface_state(&ir), UiSurfaceState::Empty);
+        assert!(!has_ui_surface_profile(&ir));
+        assert!(mapped_ui_lines(false, "SodaMusicLauncher.exe").is_empty());
+    }
+
+    #[test]
+    fn dedicated_app_model_or_guest_runtime_capture_is_not_empty() {
+        let dock = ir_for("D:/tools/MyDockFinder/dock.exe");
+        assert_eq!(ui_surface_state(&dock), UiSurfaceState::DedicatedAppModel);
+        assert!(has_ui_surface_profile(&dock));
+
+        let mut captured = ir_for("D:/samples/unknown.exe");
+        captured.add_evidence("api-sequence", "Frida API sequence", "frida-interceptor-guest", "derived", TrustDomain::GuestObserved, "41 calls", None, &["dynamic", "frida", "api-sequence"]);
+        assert!(runtime_captured(&captured));
+        assert_eq!(ui_surface_state(&captured), UiSurfaceState::RuntimeCaptured);
+        assert!(has_ui_surface_profile(&captured));
+    }
 }

@@ -94,10 +94,12 @@ pub fn runtime_roots() -> Vec<PathBuf> {
             roots.push(d.join("runtime"));
             roots.push(d.to_path_buf());
             if let Some(p) = d.parent() { roots.push(p.join("runtime")); }
+            roots.push(d.join("..").join("..").join("dist").join("OmniREStudio_final").join("runtime"));
         }
     }
     roots.push(PathBuf::from("runtime"));
     roots.push(PathBuf::from("dist").join("OmniREStudio").join("runtime"));
+    roots.push(PathBuf::from("dist").join("OmniREStudio_final").join("runtime"));
     roots
 }
 
@@ -1248,7 +1250,7 @@ impl eframe::App for StudioApp {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let online = self.model_status.reachable;
                     badge(ui, if online { tr(self.lang, "top.model_online") } else { tr(self.lang, "top.model_offline") }, if online { C_GREEN } else { C_AMBER });
-                    badge(ui, if self.vm_probe.ready { tr(self.lang, "top.qemu_ready") } else { tr(self.lang, "top.vm_fail_closed") }, if self.vm_probe.ready { C_GREEN } else { C_AMBER });
+                    badge(ui, if self.vm_probe.qemu_available { tr(self.lang, "top.qemu_ready") } else { tr(self.lang, "top.vm_fail_closed") }, if self.vm_probe.qemu_available { C_GREEN } else { C_AMBER });
                     if ghost_button(ui, tr(self.lang, "top.docs")) { self.view = View::Docs; }
                     if primary_button(ui, tr(self.lang, "top.analyze")) { if self.path_input.trim().is_empty() { self.view = View::Dashboard; } else { let p = self.path_input.clone(); self.analyze_path(&p); } }
                 });
@@ -1260,7 +1262,7 @@ impl eframe::App for StudioApp {
                 dot(ui, C_GREEN);
                 ui.label(RichText::new(&self.status).color(C_MUTED).size(11.7));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} · {} · {} {} · {} {}", if self.profile.network == "none" { tr(self.lang, "status.offline") } else { tr(self.lang, "status.online") }, self.profile.profile_id, tr(self.lang, "status.qemu"), if self.vm_probe.qemu_available { tr(self.lang, "status.bundled") } else { tr(self.lang, "status.missing") }, tr(self.lang, "status.whpx"), if self.vm_probe.ready { tr(self.lang, "status.ready") } else { tr(self.lang, "status.unavailable") })).color(C_DIM).size(11.1));
+                    ui.label(RichText::new(format!("{} · {} · {} {} · {} {} · {} {}", if self.profile.network == "none" { tr(self.lang, "status.offline") } else { tr(self.lang, "status.online") }, self.profile.profile_id, tr(self.lang, "status.qemu"), if self.vm_probe.qemu_available { tr(self.lang, "status.ready") } else { tr(self.lang, "status.missing") }, tr(self.lang, "sidebar.guest_image"), if self.vm_probe.guest_image_ready { tr(self.lang, "status.ready") } else { tr(self.lang, "status.missing") }, tr(self.lang, "status.whpx"), if whpx_available(&self.vm_probe) { tr(self.lang, "status.ready") } else { tr(self.lang, "status.unavailable") })).color(C_DIM).size(11.1));
                 });
             });
         });
@@ -1295,7 +1297,8 @@ impl eframe::App for StudioApp {
                     ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.host_mounts"), self.profile.host_mounts)).color(C_MUTED).size(11.1));
                     ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.model"), if self.model_status.reachable { tr(self.lang, "sidebar.model_local") } else { tr(self.lang, "sidebar.model_offline") })).color(if self.model_status.reachable { C_GREEN } else { C_AMBER }).size(11.1));
                     ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.guest_image"), if self.vm_probe.guest_image_ready { tr(self.lang, "sidebar.guest_ready") } else { tr(self.lang, "sidebar.guest_not_built") })).color(if self.vm_probe.guest_image_ready { C_GREEN } else { C_AMBER }).size(11.1));
-                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.dynamic"), tr(self.lang, "sidebar.dynamic_fail_closed"))).color(C_AMBER).size(11.1));
+                    let (dyn_key, dyn_color) = if self.vm_probe.ready && whpx_available(&self.vm_probe) { ("sidebar.dynamic_ready", C_GREEN) } else if self.vm_probe.ready { ("sidebar.dynamic_needs_whpx", C_AMBER) } else { ("sidebar.dynamic_fail_closed", C_AMBER) };
+                    ui.label(RichText::new(format!("{}: {}", tr(self.lang, "sidebar.dynamic"), tr(self.lang, dyn_key))).color(dyn_color).size(11.1));
                 });
                 if let Some(ir) = &current {
                     ui.add_space(8.0);
@@ -1428,6 +1431,45 @@ fn check_state_badge(state: CheckState, lang: Lang) -> (&'static str, Color32) {
         CheckState::Missing => (tr(lang, "settings.status.not_found"), C_RED),
         CheckState::Unknown => (tr(lang, "settings.status.unknown"), C_DIM),
     }
+}
+
+fn whpx_available(vm: &VmProbe) -> bool {
+    let a = vm.whpx_acceleration.to_ascii_lowercase();
+    a.starts_with("available") || a.starts_with("whpx")
+}
+
+/// Honest placeholder for UI Surface when there is no runtime capture and no dedicated app_model.
+/// Returns a navigation target when the user clicks "Open Runtime" or "Check QEMU / guest settings".
+fn ui_surface_empty_panel(ui: &mut egui::Ui, ir: &AnalysisIR, lang: Lang, state: UiSurfaceState, compact: bool) -> Option<View> {
+    let mut nav: Option<View> = None;
+    let gui_claims = ir.claims.iter().filter(|c| matches!(c.category.as_str(), "gui" | "render")).count();
+    let imports = ir.entities.iter().filter(|e| e.kind == "import").count();
+    let strings = ir.entities.iter().filter(|e| e.kind == "string").count();
+    let is_empty = state == UiSurfaceState::Empty;
+    let box_h = if compact { 172.0 } else { 152.0 };
+    let (resp, painter) = ui.allocate_painter(Vec2::new(ui.available_width().max(240.0), box_h), egui::Sense::hover());
+    painter.rect_filled(resp.rect, 8.0, Color32::from_rgb(10, 18, 31));
+    painter.rect_stroke(resp.rect, 8.0, Stroke::new(1.0_f32, C_BORDER));
+    let c = resp.rect.center();
+    let win = Rect::from_center_size(Pos2::new(c.x, c.y - 14.0), Vec2::new(78.0, 42.0));
+    painter.rect_stroke(win, 6.0, Stroke::new(1.4_f32, C_DIM));
+    painter.line_segment([Pos2::new(win.left(), win.top() + 11.0), Pos2::new(win.right(), win.top() + 11.0)], Stroke::new(1.0_f32, C_DIM));
+    for (i, col) in [C_RED, C_AMBER, C_GREEN].iter().enumerate() {
+        painter.circle_filled(Pos2::new(win.left() + 9.0 + i as f32 * 8.0, win.top() + 6.0), 2.0, *col);
+    }
+    painter.line_segment([Pos2::new(win.left() + 12.0, win.top() + 23.0), Pos2::new(win.right() - 12.0, win.top() + 23.0)], Stroke::new(1.0_f32, Color32::from_rgb(55, 72, 98)));
+    painter.text(Pos2::new(c.x, resp.rect.top() + 14.0), Align2::CENTER_CENTER, tr(lang, if is_empty { "wb.ui_surface.empty.badge" } else { "wb.ui_surface.runtime_badge" }), FontId::proportional(10.2), if is_empty { C_AMBER } else { C_GREEN });
+    painter.text(Pos2::new(c.x, resp.rect.bottom() - 22.0), Align2::CENTER_CENTER, tr(lang, if is_empty { "wb.ui_surface.empty.title" } else { "wb.ui_surface.runtime_only.title" }), FontId::proportional(if compact { 16.5 } else { 14.8 }), C_TEXT);
+    ui.add_space(4.0);
+    ui.add(egui::Label::new(RichText::new(tr(lang, if is_empty { "wb.ui_surface.empty.desc" } else { "wb.ui_surface.runtime_only.desc" })).color(C_MUTED).size(11.0)).wrap());
+    ui.add_space(2.0);
+    let facts = tr(lang, "wb.ui_surface.empty.static_facts").replace("{gui}", &gui_claims.to_string()).replace("{imports}", &imports.to_string()).replace("{strings}", &strings.to_string());
+    ui.label(RichText::new(facts).color(C_DIM).size(10.4));
+    ui.horizontal_wrapped(|ui| {
+        if ghost_button(ui, tr(lang, "wb.ui_surface.empty.runtime_btn")) { nav = Some(View::Runtime); }
+        if ghost_button(ui, tr(lang, "wb.ui_surface.empty.settings_btn")) { nav = Some(View::Settings); }
+    });
+    nav
 }
 
 fn settings_status_row(ui: &mut egui::Ui, label: &str, badge_text: &str, badge_color: Color32, detail: &str, basis: &str) {
@@ -1854,7 +1896,7 @@ impl StudioApp {
             ui.allocate_ui_with_layout(Vec2::new(560.0, 48.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ghost_button(ui, tr(lang, "wb.behavior_arrow")) { self.view = View::Behavior; }
                 if ghost_button(ui, tr(lang, "nav.dashboard")) { self.view = View::Dashboard; }
-                if ghost_button(ui, tr(lang, "wb.ui_inspector")) { self.wb_center_tab = WbCenterTab::Mapped; self.wb_right_tab = WbRightTab::UiSurface; self.wb_scroll_to_region = true; }
+                if ui_surface_state(ir) != UiSurfaceState::Empty && ghost_button(ui, tr(lang, "wb.ui_inspector")) { self.wb_center_tab = WbCenterTab::Mapped; self.wb_right_tab = WbRightTab::UiSurface; self.wb_scroll_to_region = true; }
             });
         });
         ui.add_space(4.0);
@@ -1901,6 +1943,10 @@ impl StudioApp {
                     egui::ScrollArea::vertical().id_salt("wb_center_scroll").max_height(474.0).show(ui, |ui| {
                         match self.wb_center_tab {
                             WbCenterTab::Mapped => {
+                                let state = ui_surface_state(ir);
+                                if state != UiSurfaceState::DedicatedAppModel {
+                                    if let Some(next) = ui_surface_empty_panel(ui, ir, lang, state, true) { self.view = next; }
+                                } else {
                                 let active = self.wb_hover_region.clone().or_else(|| self.wb_selected_region.clone());
                                 let dock = is_dock_sample(ir);
                                 let mapped = mapped_ui_lines(dock, &file_name);
@@ -1928,6 +1974,8 @@ impl StudioApp {
                                     }
                                 });
                                 if !scrolled { self.wb_scroll_to_region = false; }
+
+                                }
                             }
                             WbCenterTab::Preview => {
                                 if is_binary {
@@ -2000,13 +2048,18 @@ impl StudioApp {
                     ui.set_min_width(right_w - 24.0);
                     ui.horizontal(|ui| {
                         section_caption(ui, tr(lang, "wb.inspector"));
-                        if self.wb_right_tab == WbRightTab::UiSurface { badge(ui, "SIMULATED", C_AMBER); }
+                        if self.wb_right_tab == WbRightTab::UiSurface {
+                            let st = ui_surface_state(ir);
+                            if st == UiSurfaceState::DedicatedAppModel { badge(ui, "SIMULATED", C_AMBER); }
+                            else if st == UiSurfaceState::Empty { badge(ui, tr(lang, "wb.ui_surface.empty.badge"), C_AMBER); }
+                            else { badge(ui, tr(lang, "wb.ui_surface.runtime_badge"), C_GREEN); }
+                        }
                     });
                     ui.horizontal_wrapped(|ui| {
                         if tab_button(ui, tr(lang, "wb.tab.graph"), self.wb_right_tab == WbRightTab::Graph) { self.wb_right_tab = WbRightTab::Graph; }
                         if tab_button(ui, tr(lang, "wb.tab.imports"), self.wb_right_tab == WbRightTab::Imports) { self.wb_right_tab = WbRightTab::Imports; }
                         if tab_button(ui, tr(lang, "wb.tab.evidence"), self.wb_right_tab == WbRightTab::Evidence) { self.wb_right_tab = WbRightTab::Evidence; }
-                        if tab_button(ui, "UI Surface", self.wb_right_tab == WbRightTab::UiSurface) { self.wb_right_tab = WbRightTab::UiSurface; self.wb_center_tab = WbCenterTab::Mapped; self.wb_scroll_to_region = true; }
+                        if tab_button(ui, tr(lang, "wb.tab.ui_surface"), self.wb_right_tab == WbRightTab::UiSurface) { self.wb_right_tab = WbRightTab::UiSurface; self.wb_center_tab = WbCenterTab::Mapped; self.wb_scroll_to_region = true; }
                     });
                     ui.separator();
                     match self.wb_right_tab {
@@ -2048,8 +2101,20 @@ impl StudioApp {
                             }
                         }
                         WbRightTab::UiSurface => {
-                            let dock = is_dock_sample(ir);
-                            let title = if dock { "DemoApp".to_string() } else { truncate_chars(&file_name, 22) };
+                            let state = ui_surface_state(ir);
+                            if state != UiSurfaceState::DedicatedAppModel {
+                                egui::ScrollArea::vertical().id_salt("wb_ui_surface_empty").max_height(560.0).show(ui, |ui| {
+                                    ui.horizontal_wrapped(|ui| {
+                                        section_caption(ui, tr(lang, "wb.ui_surface.caption"));
+                                        badge(ui, if state == UiSurfaceState::Empty { tr(lang, "wb.ui_surface.empty.badge") } else { tr(lang, "wb.ui_surface.runtime_badge") }, if state == UiSurfaceState::Empty { C_AMBER } else { C_GREEN });
+                                        badge(ui, tr(lang, "wb.ui_surface.not_runtime"), C_RED);
+                                    });
+                                    ui.add_space(4.0);
+                                    if let Some(next) = ui_surface_empty_panel(ui, ir, lang, state, false) { self.view = next; }
+                                });
+                            } else {
+                            let dock = true;
+                            let title = "DemoApp".to_string();
                             egui::ScrollArea::vertical().id_salt("wb_ui_surface").max_height(560.0).show(ui, |ui| {
                                 ui.horizontal_wrapped(|ui| {
                                     section_caption(ui, tr(lang, "wb.simulated_ui"));
@@ -2105,6 +2170,7 @@ impl StudioApp {
                                 }
                             });
                         }
+                            }
                     }
                     if self.wb_right_tab != WbRightTab::UiSurface {
                         ui.separator();
@@ -2620,7 +2686,7 @@ impl StudioApp {
                     ui.set_min_width(right_w - 24.0);
                     ui.label(RichText::new("Capture Gate").color(C_TEXT).size(13.4).strong());
                     summary_line(ui, if self.vm_probe.qemu_available { C_GREEN } else { C_AMBER }, "QEMU binary", if self.vm_probe.qemu_available { "bundled" } else { "missing" });
-                    summary_line(ui, C_AMBER, "WHPX acceleration", "unavailable on this host");
+                    summary_line(ui, if whpx_available(&self.vm_probe) { C_GREEN } else { C_AMBER }, tr(lang, "settings.probe.whpx"), &truncate_chars(&self.vm_probe.whpx_acceleration, 40));
                     summary_line(ui, if self.vm_probe.guest_image_ready { C_GREEN } else { C_AMBER }, "Guest image", if self.vm_probe.guest_image_ready { "ready" } else { "not built" });
                     summary_line(ui, if ir.is_some() { C_GREEN } else { C_MUTED }, "Static render clues", &format!("{}", ir.map(|x| x.claims.iter().filter(|c| c.category == "render").count()).unwrap_or(0)));
                     ui.add_space(4.0);
@@ -2896,7 +2962,7 @@ impl StudioApp {
             egui::Frame::none().fill(Color32::from_rgb(13, 24, 41)).stroke(Stroke::new(1.2_f32, Color32::from_rgb(44, 82, 128))).rounding(egui::Rounding::same(8.0)).inner_margin(egui::Margin::same(11.0)).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("ISOLATION LAYER · ONE PER ACTION").color(C_TEXT).size(12.9).strong());
-                    badge(ui, if self.vm_probe.qemu_available { "QEMU 11.2.0 BUNDLED" } else { "QEMU MISSING" }, if self.vm_probe.qemu_available { C_GREEN } else { C_RED });
+                    badge(ui, if self.vm_probe.qemu_available { tr(lang, "top.qemu_ready") } else { "QEMU MISSING" }, if self.vm_probe.qemu_available { C_GREEN } else { C_RED });
                     badge(ui, if self.vm_probe.whpx_acceleration.starts_with("available") { "WHPX READY" } else { "WHPX UNAVAILABLE" }, if self.vm_probe.whpx_acceleration.starts_with("available") { C_GREEN } else { C_AMBER });
                     badge(ui, if self.vm_probe.guest_image_ready { "GUEST IMAGE READY" } else { "GUEST IMAGE NOT BUILT" }, if self.vm_probe.guest_image_ready { C_GREEN } else { C_AMBER });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { badge(ui, "SANDBOX ESCAPE BLOCKED", C_RED); });
@@ -3031,10 +3097,11 @@ impl StudioApp {
         let mut transport_clicked: Option<GuestTransportPref> = None;
         let mut changed = false;
         let mut refresh_clicked = false;
+        let mut save_clicked = false;
 
         let data_dir = self.data_dir.clone();
         let vm_whpx = self.vm_probe.whpx_acceleration.clone();
-        let vm_whpx_ok = vm_whpx.starts_with("available") || vm_whpx.starts_with("whpx");
+        let vm_whpx_ok = whpx_available(&self.vm_probe);
         let vm_qemu_available = self.vm_probe.qemu_available;
         let vm_qemu_path = self.vm_probe.qemu_path.clone().unwrap_or_default();
         let vm_guest_ready = self.vm_probe.guest_image_ready;
@@ -3048,6 +3115,9 @@ impl StudioApp {
             badge(ui, tr(lang, "settings.badge.config"), C_BLUE);
             badge(ui, tr(lang, "settings.badge.readonly"), C_CYAN);
             ui.label(RichText::new(UiPreferences::config_path(&data_dir).display().to_string()).color(C_DIM).size(10.4).monospace());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if primary_button(ui, tr(lang, "settings.save_apply")) { save_clicked = true; }
+            });
         });
         ui.add_space(6.0);
 
@@ -3239,6 +3309,14 @@ impl StudioApp {
         if refresh_clicked {
             self.refresh_runtime();
             self.status = tr(self.lang, "runtime.refreshed").to_string();
+        }
+        if save_clicked {
+            self.prefs.language = self.lang;
+            self.prefs.apply_to_env();
+            self.save_prefs();
+            self.refresh_runtime();
+            self.status = tr(self.lang, "settings.saved").to_string();
+            ctx.request_repaint();
         }
     }
 

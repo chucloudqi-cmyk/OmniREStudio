@@ -209,6 +209,7 @@ pub fn plugin_search_dirs() -> Vec<PathBuf> {
         if let Some(d) = exe.parent() {
             dirs.push(d.join("plugins"));
             dirs.push(d.join("runtime").join("plugins"));
+            dirs.push(d.join("..").join("..").join("dist").join("OmniREStudio_final").join("runtime").join("plugins"));
             if let Some(p) = d.parent() {
                 dirs.push(p.join("runtime").join("plugins"));
                 if let Some(pp) = p.parent() { dirs.push(pp.join("runtime").join("plugins")); }
@@ -218,6 +219,7 @@ pub fn plugin_search_dirs() -> Vec<PathBuf> {
     if let Ok(cwd) = env::current_dir() {
         dirs.push(cwd.join("runtime").join("plugins"));
         dirs.push(cwd.join("dist").join("OmniREStudio").join("runtime").join("plugins"));
+        dirs.push(cwd.join("dist").join("OmniREStudio_final").join("runtime").join("plugins"));
         dirs.push(cwd.join("plugins"));
         dirs.push(cwd.join("target").join("debug"));
         dirs.push(cwd.join("target").join("release"));
