@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "kind": "virtio-serial-driver-provisioning",
+  "status": "confirmed",
+  "generatedAt": "2026-12-24T02:36:54Z",
+  "scope": "Local Windows 10 guest qcow2 provisioning of the signed Red Hat vioser driver to unblock the WS8 VirtIO-serial primary runtime path, followed by 10/10 fresh-snapshot acceptance.",
+  "releaseContext": {
+    "v3.0.0Released": true,
+    "v3.0.0TagImmutable": true,
+    "versionOnMain": "3.0.0",
+    "note": "Post-v3.0.0 v3.1 mainline work; v3.0.0 evidence remains unchanged."
+  },
+  "guestImage": {
+    "label": "dist/OmniREStudio_final/runtime/guest/windows/windows10-pro.qcow2 (local only, not committed)",
+    "sha256": "a3ce4f9e0112396bb0c18b5984427379ae6bdd67a8782e10a57b9fda341f7a52",
+    "note": "SHA-256 recorded by the runtime selftest after driver provisioning; every acceptance run used QEMU -snapshot against this base image."
+  },
+  "guestAgent": {
+    "deliveredName": "OMNI-GUEST-AGENT.EXE",
+    "sha256": "daa34d1004d765a42b14253e4fdf4af2dd360f39433b5bac1db007077f9a7dc3",
+    "launcher": "OMNI-RT.CMD (virtio only; generated into disposable FAT32 payload disk)"
+  },
+  "driverPackage": {
+    "sourceUrl": "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win-gt-x64.msi",
+    "package": "virtio-win-gt-x64.msi (virtio-win stable 0.1.302-1)",
+    "msiBytes": 4887552,
+    "msiSha256": "4f4388468a7ac5286bd1f1924ef02e7281a60a600390a7cfcfd55809efc0889f",
+    "provider": "Red Hat, Inc.",
+    "targetInf": "FILE_vioser_w10_amd64.inf (extracted from MSI cab1.cab; staged with matching vioser.sys/vioser.cat as vioser.inf/vioser.sys/vioser.cat)",
+    "driverVersion": "100.103.104.30200",
+    "driverDate": "07/22/2026",
+    "files": [
+      {
+        "name": "vioser.inf",
+        "bytes": 2607,
+        "sha256": "0fd13dfa960255f37f143ed6bada40a50f61959f06b3d4f5cbc45ff16b7afd3b",
+        "authenticode": "NotSigned (INF covered by catalog)"
+      },
+      {
+        "name": "vioser.sys",
+        "bytes": 93848,
+        "sha256": "1c441f4de038ec9258ef2deb62968f49b7db5d89f0b8f5aec50f83b8112c5410",
+        "authenticode": "Valid"
+      },
+      {
+        "name": "vioser.cat",
+        "bytes": 12262,
+        "sha256": "938dc756bb079a509f9761d49ac44a5abf1fa57e06c7e05985d60785811727ec",
+        "authenticode": "Valid",
+        "signer": "CN=Microsoft Windows Hardware Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "certNotBefore": "2026-05-14",
+        "certNotAfter": "2027-05-12"
+      }
+    ],
+    "signed": true
+  },
+  "guestInstallation": {
+    "method": "Booted a qcow2 overlay with -device virtio-serial-pci + virtserialport,name=omni-runtime; elevated guest script ran pnputil /add-driver vioser.inf /install; committed the overlay into the base qcow2 with qemu-img commit (base verified byte-identical to overlay via qemu-img compare).",
+    "pnputilExitCode": 0,
+    "publishedName": "oem2.inf",
+    "pnpDevice": {
+      "friendlyName": "VirtIO Serial Driver",
+      "status": "OK",
+      "class": "System",
+      "instanceId": "PCI\\VEN_1AF4&DEV_1003&SUBSYS_00031AF4&REV_00\\3&267A616A&0&18",
+      "problem": "CM_PROB_NONE"
+    },
+    "service": {
+      "name": "VirtioSerial",
+      "start": 3,
+      "imagePath": "\\SystemRoot\\System32\\drivers\\vioser.sys"
+    },
+    "persistenceCheck": "Subsequent boot without pnputil: device reported OK / CM_PROB_NONE and the VirtioSerial service was present; CreateFileW on the port succeeded.",
+    "deviceOpen": {
+      "path": "\\\\.\\Global\\omni-runtime",
+      "api": "Win32 CreateFileW (GENERIC_READ|GENERIC_WRITE, OPEN_EXISTING)",
+      "elevated": {
+        "shareMode0": "success",
+        "shareMode3": "success"
+      },
+      "nonElevated": {
+        "result": "Windows error 5 (access denied) when omni-guest-agent.exe --runtime-server --virtio ran without elevation",
+        "implication": "Upstream vioser creates child ports with admin-only SDDL_DEVOBJ_SYS_ALL_ADM_ALL; the runtime agent must run elevated for virtio-serial."
+      }
+    }
+  },
+  "runtimePathChanges": {
+    "launcher": "crates/studio-core/src/runtime_bridge.rs: RUNTIME_VIRTIO_LAUNCHER omni-rt.cmd, written via create_sample_fat_disk_with_extras extra_texts for VirtioSerial selftest runs.",
+    "launchCommand": "VirtioSerial launch command is d:\\omni-rt.cmd; the batch invokes powershell Start-Process -FilePath <agent> -ArgumentList --runtime-server,--virtio -Verb RunAs.",
+    "uacAcceptance": "launch_runtime_agent(..., accept_uac=true) polls guest processes while sending QMP Alt+Y every ~1.1 s (max 14 presses) until the elevated omni-guest-agent PID appears; COM2 path unchanged (no elevation).",
+    "guestRunner": "GuestSession::qmp_send_qcodes added as pub(crate) to let runtime_bridge inject the UAC acceptance key.",
+    "payloadDiskEntries": [
+      "OMNI-GUEST-AGENT.EXE",
+      "OMNI-RT.CMD"
+    ]
+  },
+  "acceptance": {
+    "reportPath": "docs/evidence/m1-runtime/virtio-serial-acceptance-10x-report.json",
+    "status": "confirmed",
+    "runsPlanned": 10,
+    "runsCompleted": 10,
+    "runsPassed": 10,
+    "transport": "virtio",
+    "freshSnapshot": true,
+    "tokenPersisted": false,
+    "echoBytes": 65536,
+    "echoMode": "single-frame",
+    "echoDurationMs": {
+      "min": 1334,
+      "median": 1367,
+      "max": 1381,
+      "values": [
+        1334,
+        1377,
+        1354,
+        1367,
+        1364,
+        1363,
+        1375,
+        1381,
+        1368,
+        1370
+      ]
+    },
+    "runDurationMs": {
+      "min": 80267,
+      "median": 88110,
+      "max": 101118,
+      "values": [
+        91449,
+        87068,
+        87916,
+        86303,
+        80267,
+        101118,
+        95164,
+        91383,
+        88304,
+        81802
+      ]
+    },
+    "totalDurationMs": 900805,
+    "residualQemuProcessesMax": 0,
+    "residualFridaProcessesMax": 0,
+    "finishedAt": "2026-12-24T02:36:17Z"
+  },
+  "notCommitted": [
+    "Windows 10 qcow2 guest image",
+    "virtual disk overlay",
+    "vioser driver binaries/catalog/INF",
+    "virtio-win MSI",
+    "QEMU/virtio-win downloads"
+  ],
+  "limitations": [
+    "Provisioned in the local Windows 10 guest image only; other guest images must provision a compatible signed vioser driver separately.",
+    "vioser child-port SDDL is admin-only; the virtio runtime path therefore elevates the guest agent through a UAC consent prompt accepted via QMP Alt+Y (same mechanism is not used for normal COM2 mode).",
+    "accept_runtime_client applies the conservative COM2 write pacing (512 B / 10 ms) to both transports in this build, so the virtio 64 KiB single-frame echo took ~1.3 s; correctness is verified, throughput optimization remains follow-up.",
+    "Full 16 MiB single-frame bulk transfer was not part of this 10-run acceptance; COM2 fallback remains available and its v3.0.0 10/10 evidence is unchanged.",
+    "UAC automation via QMP keyboard injection is inherently more fragile than a pre-provisioned service; a future hardening step is a non-interactive elevated launch path."
+  ]
+}

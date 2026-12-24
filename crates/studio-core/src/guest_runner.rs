@@ -816,6 +816,10 @@ impl GuestSession {
         Ok(())
     }
 
+    pub(crate) fn qmp_send_qcodes(&mut self, keys: &[&str], hold_ms: u64) -> Result<(), String> {
+        self.qmp.send_qcodes(keys, hold_ms)
+    }
+
     pub fn start_image_with_disk_frida(image: &Path, extra_disk: &Path, host_port: u16, qemu_log: &Path, accel: &str, memory_mb: u64, boot_timeout: Duration) -> Result<Self, String> {
         Self::start_image_inner(image, None, Some(extra_disk), Some(host_port), None, qemu_log, accel, default_vcpu(accel), memory_mb, boot_timeout, DEFAULT_VM_DISK_GB)
     }

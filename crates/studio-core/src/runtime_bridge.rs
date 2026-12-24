@@ -508,18 +508,31 @@ fn residual_process_counts() -> (usize, usize) {
     )
 }
 
-fn launch_runtime_agent(session: &mut GuestSession, command: &str, baseline_agent_pids: &[u32]) -> Result<u32, String> {
+fn launch_runtime_agent(session: &mut GuestSession, command: &str, baseline_agent_pids: &[u32], accept_uac: bool) -> Result<u32, String> {
     session.qmp_type_command(command).map_err(|e| format!("type runtime agent launch command '{}': {}", command, e))?;
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(24);
     let mut found_pid: Option<u32> = None;
+    let mut next_uac_press = Instant::now() + Duration::from_millis(1800);
+    let mut uac_presses = 0u32;
     while Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(500));
-        if let Some(pid) = guest_agent_pids(session).into_iter().find(|pid| !baseline_agent_pids.contains(pid)) {
+        std::thread::sleep(Duration::from_millis(250));
+        let procs = guest_processes(session);
+        if let Some(pid) = procs.iter().filter(|(_, n)| n.to_lowercase().contains("omni-guest-agent")).map(|(p, _)| *p).find(|pid| !baseline_agent_pids.contains(pid)) {
             found_pid = Some(pid);
             break;
         }
+        if accept_uac && Instant::now() >= next_uac_press {
+            // The Windows vioser driver assigns its port an admin-only SDDL, so a Run-dialog
+            // launch triggers UAC. Alt+Y accepts the consent prompt; repeating the harmless key
+            // press covers prompt latency. Once the elevated child appears we stop immediately.
+            if uac_presses < 14 {
+                let _ = session.qmp_send_qcodes(&["alt", "y"], 60);
+                uac_presses += 1;
+            }
+            next_uac_press = Instant::now() + Duration::from_millis(1100);
+        }
     }
-    let pid = found_pid.ok_or_else(|| format!("runtime agent process did not appear after launch: {}", command))?;
+    let pid = found_pid.ok_or_else(|| format!("runtime agent process did not appear after launch: {} (uac_accept_presses={})", command, uac_presses))?;
     // Confirm the process did not exit immediately (e.g. virtio-serial device/driver unavailable).
     std::thread::sleep(Duration::from_millis(1000));
     if !guest_agent_pids(session).contains(&pid) {
@@ -537,10 +550,19 @@ fn accept_runtime_client(session: &GuestSession, timeout: Duration) -> Result<Ru
     Ok(client)
 }
 
+/// Launcher written to the disposable payload disk for the virtio-serial primary path.
+/// The Windows vioserial driver assigns its port an admin-only SDDL, so the agent must run
+/// elevated; this batch triggers the standard UAC consent prompt and the host accepts it.
+const RUNTIME_VIRTIO_LAUNCHER: &str = "omni-rt.cmd";
+
+fn runtime_virtio_launcher_text() -> String {
+    "@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process -FilePath '%~dp0omni-guest-agent.exe' -ArgumentList '--runtime-server','--virtio' -Verb RunAs\"\r\n".to_string()
+}
+
 fn runtime_launch_command(mode: RuntimeChannelMode) -> &'static str {
     match mode {
         RuntimeChannelMode::Com2 => "d:\\omni-guest-agent.exe --runtime-server",
-        RuntimeChannelMode::VirtioSerial => "d:\\omni-guest-agent.exe --runtime-server --virtio",
+        RuntimeChannelMode::VirtioSerial => "d:\\omni-rt.cmd",
     }
 }
 
@@ -581,7 +603,11 @@ pub fn run_guest_runtime_selftest(
     fs::create_dir_all(&empty_payload).map_err(|e| format!("create empty payload dir: {}", e))?;
     let image_sha = sha256_hex(&fs::read(image).map_err(|e| format!("read guest image: {}", e))?);
     let agent_sha = sha256_hex(&fs::read(agent_exe).map_err(|e| format!("read guest agent: {}", e))?);
-    let payload_disk_entries = vec!["OMNI-GUEST-AGENT.EXE".to_string()];
+    let mut payload_disk_entries = vec!["OMNI-GUEST-AGENT.EXE".to_string()];
+    let extra_texts: Vec<(&str, String)> = if mode == RuntimeChannelMode::VirtioSerial {
+        payload_disk_entries.push(RUNTIME_VIRTIO_LAUNCHER.to_ascii_uppercase());
+        vec![(RUNTIME_VIRTIO_LAUNCHER, runtime_virtio_launcher_text())]
+    } else { Vec::new() };
     let token_persisted = payload_disk_entries.iter().any(|e| {
         let l = e.to_lowercase();
         l.contains("token") || l.contains("frida.cmd") || l.contains("frida-server")
@@ -592,7 +618,7 @@ pub fn run_guest_runtime_selftest(
     let disk_result = create_sample_fat_disk_with_extras(
         &empty_payload,
         &[(agent_exe.to_path_buf(), "omni-guest-agent.exe".to_string())],
-        &[],
+        &extra_texts,
         &disk_path,
     );
     if let Err(e) = disk_result {
@@ -608,7 +634,7 @@ pub fn run_guest_runtime_selftest(
         session.ping().map_err(|e| format!("COM1 guest agent ping before runtime launch: {}", e))?;
         let baseline_pids = guest_agent_pids(&mut session);
         let launch_cmd = runtime_launch_command(mode);
-        let runtime_agent_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids)
+        let runtime_agent_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids, mode == RuntimeChannelMode::VirtioSerial)
             .map_err(|e| format!("launch runtime agent on {}: {}", transport_label(mode), e))?;
         events.push(format!("runtime agent running pid={} (baseline agent pids={:?}, launch='{}')", runtime_agent_pid, baseline_pids, launch_cmd));
         // Give the agent a moment to open the device after process creation.
@@ -817,7 +843,7 @@ pub fn run_guest_runtime_fault_matrix(
         session.ping().map_err(|e| format!("COM1 guest agent ping before runtime launch: {}", e))?;
         events.push(format!("guest boot ready; host runtime chardev listener 127.0.0.1:{}", runtime_port));
         let baseline_pids = guest_agent_pids(&mut session);
-        let runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids)
+        let runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids, false)
             .map_err(|e| format!("initial runtime agent launch on COM2: {}", e))?;
         events.push(format!("initial runtime agent pid={} (COM1 baseline pids={:?})", runtime_pid, baseline_pids));
         Ok((session, runtime_pid, baseline_pids))
@@ -945,7 +971,7 @@ pub fn run_guest_runtime_fault_matrix(
         }
         std::thread::sleep(Duration::from_millis(500));
         baseline_pids = guest_agent_pids(&mut session);
-        runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids)
+        runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids, false)
             .map_err(|e| format!("relaunch runtime agent after oversized-frame close: {}", e))?;
         std::thread::sleep(Duration::from_millis(1400));
         let mut c = accept_runtime_client(&session, Duration::from_secs(8))?;
@@ -978,7 +1004,7 @@ pub fn run_guest_runtime_fault_matrix(
         let mut relaunched = false;
         if !guest_agent_pids(&mut session).contains(&runtime_pid) {
             baseline_pids = guest_agent_pids(&mut session);
-            runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids)
+            runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids, false)
                 .map_err(|e| format!("relaunch runtime agent after timeout test: {}", e))?;
             std::thread::sleep(Duration::from_millis(1200));
             relaunched = true;
@@ -1022,7 +1048,7 @@ pub fn run_guest_runtime_fault_matrix(
         drop(live_client);
         std::thread::sleep(Duration::from_millis(700));
         baseline_pids = guest_agent_pids(&mut session);
-        runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids)
+        runtime_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids, false)
             .map_err(|e| format!("relaunch runtime agent after taskkill: {}", e))?;
         std::thread::sleep(Duration::from_millis(1400));
         let mut c = accept_runtime_client(&session, Duration::from_secs(8))?;
@@ -1937,7 +1963,7 @@ pub fn run_guest_render_m2_acceptance(
         session.ping().map_err(|e| format!("COM1 guest agent ping before runtime launch: {}", e))?;
         let baseline_pids = guest_agent_pids(&mut session);
         let launch_cmd = "d:\\omni-guest-agent.exe --runtime-server";
-        let runtime_agent_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids)
+        let runtime_agent_pid = launch_runtime_agent(&mut session, launch_cmd, &baseline_pids, false)
             .map_err(|e| format!("launch runtime agent on com2-fallback: {}", e))?;
         events.push(format!("runtime agent running pid={} launch='{}'", runtime_agent_pid, launch_cmd));
         std::thread::sleep(Duration::from_millis(500));
