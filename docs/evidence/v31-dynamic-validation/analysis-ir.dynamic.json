@@ -1,0 +1,5080 @@
+{
+  "schemaVersion": 1,
+  "analysisId": "an_20261225084051_1037b2b1631b167b",
+  "environmentFingerprint": "1037b2b1631b167b9d3faf1da41a12187593e795419e01c297d2bb80cd5a03e8",
+  "environment": {
+    "schemaVersion": 1,
+    "product": "OmniRE Studio",
+    "omniVersion": "3.1.0",
+    "rulesVersion": "2026.12.22.r1",
+    "platform": "windows",
+    "arch": "x86_64",
+    "executionLevel": "L2",
+    "networkPolicy": "none",
+    "dynamicEnabled": false,
+    "vmBackend": "qemu:ready",
+    "modelMode": "local-only; heuristic-offline when local llama.cpp endpoint is not reachable",
+    "toolPacks": [
+      "org.omnire.static-disasm@1.0.0",
+      "org.omnire.ghidra-headless@1.0.0",
+      "org.omnire.dynamic-frida@1.0.0",
+      "org.omnire.gui-uia@1.0.0",
+      "org.omnire.render-capture@1.0.0",
+      "org.omnire.diff-verify@1.0.0"
+    ],
+    "sampleFingerprint": "0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+    "analysisProfileHash": "a62377bb528b6eef92478d6ac2dca603b2856cb56f784807d119dc83038ba5b2",
+    "createdAt": "2026-12-25T08:40:51Z"
+  },
+  "sample": {
+    "target": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+    "kind": "file",
+    "format": "pe",
+    "sha256": "0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+    "size": 1214747,
+    "files": 1,
+    "entropy": 6.5807,
+    "primaryCandidate": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe"
+  },
+  "entities": [
+    {
+      "id": "en_fe691619a10c3721",
+      "kind": "sample",
+      "name": "uia-test-app.exe",
+      "address": "sha256:0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+      "source": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "tags": [
+        "pe",
+        "file"
+      ]
+    },
+    {
+      "id": "en_17e905b8a2e193df",
+      "kind": "module",
+      "name": "uia-test-app.exe",
+      "address": "0x13f0",
+      "source": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "tags": [
+        "pe",
+        "x64"
+      ]
+    },
+    {
+      "id": "en_1fec47ee0f6ce130",
+      "kind": "section",
+      "name": ".text:643.5 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_e3e9dee9d00f1069",
+      "kind": "section",
+      "name": ".data:3.2 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_845ad34e0f2c5b24",
+      "kind": "section",
+      "name": ".rdata:132.2 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_87baa778a9217b52",
+      "kind": "section",
+      "name": ".pdata:20.5 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_efd4763d2f07c4b1",
+      "kind": "section",
+      "name": ".xdata:42.8 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_f6f671ad0cfdea96",
+      "kind": "section",
+      "name": ".bss:544 B",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_6ce84ffd62735290",
+      "kind": "section",
+      "name": ".idata:7.9 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_c738b3672645169e",
+      "kind": "section",
+      "name": ".tls:16 B",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_56f4d042f488b2a7",
+      "kind": "section",
+      "name": ".reloc:3.3 KiB",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "section"
+      ]
+    },
+    {
+      "id": "en_3ac149bafd6dafd2",
+      "kind": "library",
+      "name": "KERNEL32.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_8d97503b4756d257",
+      "kind": "library",
+      "name": "api-ms-win-core-synch-l1-2-0.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_c8bd4e89686d5a05",
+      "kind": "library",
+      "name": "bcryptprimitives.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_8934242ae87a5bc3",
+      "kind": "library",
+      "name": "msvcrt.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_bb5dc3bc6335355e",
+      "kind": "library",
+      "name": "ntdll.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_81c1b1766e455c4e",
+      "kind": "library",
+      "name": "user32.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_e4f5a117c0603c05",
+      "kind": "library",
+      "name": "userenv.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_4c38d8ad524cfe83",
+      "kind": "library",
+      "name": "ws2_32.dll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-library"
+      ]
+    },
+    {
+      "id": "en_adfbe144378a534d",
+      "kind": "import",
+      "name": "WaitOnAddress",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "api-ms-win-core-synch-l1-2-0.dll"
+      ]
+    },
+    {
+      "id": "en_5e4a6ee96d2ddc9a",
+      "kind": "import",
+      "name": "WakeByAddressAll",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "api-ms-win-core-synch-l1-2-0.dll"
+      ]
+    },
+    {
+      "id": "en_af493aa7dcd9e6d7",
+      "kind": "import",
+      "name": "WakeByAddressSingle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "api-ms-win-core-synch-l1-2-0.dll"
+      ]
+    },
+    {
+      "id": "en_fd3724a3cce330f8",
+      "kind": "import",
+      "name": "AddVectoredExceptionHandler",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_3aa6052c0622d673",
+      "kind": "import",
+      "name": "CancelIo",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_3bd765facb13947e",
+      "kind": "import",
+      "name": "CloseHandle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_60c68c9b7648941a",
+      "kind": "import",
+      "name": "CompareStringOrdinal",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6d681b5f2e41ae92",
+      "kind": "import",
+      "name": "CopyFileExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_17371a9975b5a60c",
+      "kind": "import",
+      "name": "CreateDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_902f70a7286e7aaf",
+      "kind": "import",
+      "name": "CreateEventW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_0e07092aa73a0092",
+      "kind": "import",
+      "name": "CreateFileMappingA",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_0d50ce81336d0b07",
+      "kind": "import",
+      "name": "CreateFileW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_d3408832d2cba81d",
+      "kind": "import",
+      "name": "CreateHardLinkW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_acd4f4291d2b19b2",
+      "kind": "import",
+      "name": "CreatePipe",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_9a6be4166cc242b5",
+      "kind": "import",
+      "name": "CreateProcessW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_52ecdc3b14ecb310",
+      "kind": "import",
+      "name": "CreateSymbolicLinkW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_f72b328585879f1b",
+      "kind": "import",
+      "name": "CreateThread",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_7133f92c7ead573d",
+      "kind": "import",
+      "name": "CreateToolhelp32Snapshot",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_094ca00dcb328b75",
+      "kind": "import",
+      "name": "CreateWaitableTimerExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_f495c75bce9b56e8",
+      "kind": "import",
+      "name": "DeleteFileW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_a6d52d1a223b1570",
+      "kind": "import",
+      "name": "DeleteProcThreadAttributeList",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_2575fefbc02903cd",
+      "kind": "import",
+      "name": "DeviceIoControl",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_eb35b75301a8f41e",
+      "kind": "import",
+      "name": "DuplicateHandle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_7ac00366503f95a3",
+      "kind": "import",
+      "name": "ExitProcess",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_609f3926afda013e",
+      "kind": "import",
+      "name": "FindClose",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_089b70bd5d3a7a68",
+      "kind": "import",
+      "name": "FindFirstFileExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_3576e33aca1200b3",
+      "kind": "import",
+      "name": "FindNextFileW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_0b3a0219e7402b5d",
+      "kind": "import",
+      "name": "FlsAlloc",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_8b27dc75c0555f11",
+      "kind": "import",
+      "name": "FlsFree",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_06b70c481c45468f",
+      "kind": "import",
+      "name": "FlsSetValue",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_32ea2b7de3bdda41",
+      "kind": "import",
+      "name": "FlushFileBuffers",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_0193d35836aac788",
+      "kind": "import",
+      "name": "FormatMessageW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_2ee04011095e9720",
+      "kind": "import",
+      "name": "FreeEnvironmentStringsW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_eeb0d25c38c1eb3f",
+      "kind": "import",
+      "name": "GetCommandLineW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_27c536a103f7edd8",
+      "kind": "import",
+      "name": "GetConsoleMode",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_b5d1f4ad90b528c1",
+      "kind": "import",
+      "name": "GetConsoleOutputCP",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_5e030126d4595942",
+      "kind": "import",
+      "name": "GetCurrentDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_3a778b0440b9819e",
+      "kind": "import",
+      "name": "GetCurrentProcess",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6ac208f55fd6e2a7",
+      "kind": "import",
+      "name": "GetCurrentProcessId",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c9da58dc0f555c7f",
+      "kind": "import",
+      "name": "GetCurrentThread",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_11d3d58d12d6a1ef",
+      "kind": "import",
+      "name": "GetCurrentThreadId",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_8ebad234dad54c0b",
+      "kind": "import",
+      "name": "GetEnvironmentStringsW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_5ae1b408a480b1ca",
+      "kind": "import",
+      "name": "GetEnvironmentVariableW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_8186a00786a07180",
+      "kind": "import",
+      "name": "GetExitCodeProcess",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_507835a4d5b852cc",
+      "kind": "import",
+      "name": "GetFileAttributesW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_bce11907d8c607e8",
+      "kind": "import",
+      "name": "GetFileInformationByHandle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_e97f9318f0a7639b",
+      "kind": "import",
+      "name": "GetFileInformationByHandleEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_ae636307bdc341fc",
+      "kind": "import",
+      "name": "GetFileSizeEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_fe00ce6f36098f60",
+      "kind": "import",
+      "name": "GetFileType",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_11374606bf13c264",
+      "kind": "import",
+      "name": "GetFinalPathNameByHandleW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c268f102f713c14f",
+      "kind": "import",
+      "name": "GetFullPathNameW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_bd5601a3532a146c",
+      "kind": "import",
+      "name": "GetLastError",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_bd957274732b49b3",
+      "kind": "import",
+      "name": "GetLogicalDrives",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_9c08faddc0c0ee64",
+      "kind": "import",
+      "name": "GetModuleFileNameW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_8f0c9e51485ac9cf",
+      "kind": "import",
+      "name": "GetModuleHandleA",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_b901a0d156907ea5",
+      "kind": "import",
+      "name": "GetModuleHandleExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_2ee7dd6abae4a36a",
+      "kind": "import",
+      "name": "GetModuleHandleW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_98f14e368141c213",
+      "kind": "import",
+      "name": "GetOverlappedResult",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_be077da5b9ab425d",
+      "kind": "import",
+      "name": "GetProcAddress",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c5c117b1c60bcd07",
+      "kind": "import",
+      "name": "GetProcessHeap",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_ae36510482b79b16",
+      "kind": "import",
+      "name": "GetProcessId",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_ca4e4e8d4cbeed3f",
+      "kind": "import",
+      "name": "GetStdHandle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_0a99f7603180a694",
+      "kind": "import",
+      "name": "GetSystemDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_d75aa83d9b9f5d40",
+      "kind": "import",
+      "name": "GetSystemInfo",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_5971c0e2fe3b1029",
+      "kind": "import",
+      "name": "GetSystemTimePreciseAsFileTime",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c523c9d71e938210",
+      "kind": "import",
+      "name": "GetTempPathW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_a1ae9ee37880196e",
+      "kind": "import",
+      "name": "GetWindowsDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_cae64526c40aceed",
+      "kind": "import",
+      "name": "HeapAlloc",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_deb354314aa6973b",
+      "kind": "import",
+      "name": "HeapFree",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6350bbe03c0b5332",
+      "kind": "import",
+      "name": "HeapReAlloc",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_335c154e75924319",
+      "kind": "import",
+      "name": "InitOnceBeginInitialize",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c88d03005ea61e20",
+      "kind": "import",
+      "name": "InitOnceComplete",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_97a1af91a64c75cf",
+      "kind": "import",
+      "name": "InitializeProcThreadAttributeList",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_b63662f1cc45f311",
+      "kind": "import",
+      "name": "IsThreadAFiber",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_4f548110c2edc30b",
+      "kind": "import",
+      "name": "LockFileEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_0465d9d25e25635f",
+      "kind": "import",
+      "name": "MapViewOfFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_41cb1e2a43743ec8",
+      "kind": "import",
+      "name": "Module32FirstW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_50ceb7ddc843b571",
+      "kind": "import",
+      "name": "Module32NextW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_2d187eeae33c9158",
+      "kind": "import",
+      "name": "MoveFileExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_3af7adf87600fa38",
+      "kind": "import",
+      "name": "MultiByteToWideChar",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_7dd22d37ca792973",
+      "kind": "import",
+      "name": "QueryDosDeviceW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_017238352321e023",
+      "kind": "import",
+      "name": "QueryPerformanceCounter",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_d802172a66f13c69",
+      "kind": "import",
+      "name": "QueryPerformanceFrequency",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c6abd2125edc78b6",
+      "kind": "import",
+      "name": "ReadConsoleW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_1bf25832729dab77",
+      "kind": "import",
+      "name": "ReadFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_66267ff1744bf7c1",
+      "kind": "import",
+      "name": "ReadFileEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_617eaa81b1c78e68",
+      "kind": "import",
+      "name": "RemoveDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_528b635578d390e7",
+      "kind": "import",
+      "name": "RtlCaptureContext",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_f407465894f3265b",
+      "kind": "import",
+      "name": "RtlLookupFunctionEntry",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_e24c24defe7a9537",
+      "kind": "import",
+      "name": "RtlVirtualUnwind",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c3cbbdaa8877e561",
+      "kind": "import",
+      "name": "SetCurrentDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_ca506e4974482ee8",
+      "kind": "import",
+      "name": "SetEnvironmentVariableW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6958361aa92f2b49",
+      "kind": "import",
+      "name": "SetFileAttributesW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_c9a44141a11196da",
+      "kind": "import",
+      "name": "SetFileInformationByHandle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_184241db1013b1a7",
+      "kind": "import",
+      "name": "SetFilePointerEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6e4f2e76d19bb56e",
+      "kind": "import",
+      "name": "SetFileTime",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_5d1b41769018f842",
+      "kind": "import",
+      "name": "SetHandleInformation",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_f01d16c2298af526",
+      "kind": "import",
+      "name": "SetLastError",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_fe7d3b4d64086d9b",
+      "kind": "import",
+      "name": "SetStdHandle",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_76a12f489bf23cc3",
+      "kind": "import",
+      "name": "SetThreadStackGuarantee",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_4e4df42c1fc88c48",
+      "kind": "import",
+      "name": "SetUnhandledExceptionFilter",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_744a6eb4b99e1ec6",
+      "kind": "import",
+      "name": "SetWaitableTimer",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_acbbf837f019af2f",
+      "kind": "import",
+      "name": "Sleep",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_e53f04978bd812fd",
+      "kind": "import",
+      "name": "SleepEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_e8b79ed04cf16654",
+      "kind": "import",
+      "name": "SwitchToThread",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6fd6f83409e2cf41",
+      "kind": "import",
+      "name": "TerminateProcess",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_2a72dacfbef6bdfd",
+      "kind": "import",
+      "name": "TlsAlloc",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_2d6af679b92d8c9e",
+      "kind": "import",
+      "name": "TlsFree",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6b926711b121928e",
+      "kind": "import",
+      "name": "TlsGetValue",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_4f725a76c9470e95",
+      "kind": "import",
+      "name": "TlsSetValue",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_6a75ccf59fac1ea1",
+      "kind": "import",
+      "name": "UnlockFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_883bc89562981ae2",
+      "kind": "import",
+      "name": "UnmapViewOfFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_cc8f8c57b46813c3",
+      "kind": "import",
+      "name": "UpdateProcThreadAttribute",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_4607df371d5d7ef0",
+      "kind": "import",
+      "name": "WaitForMultipleObjects",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_99ab99fa753b1eac",
+      "kind": "import",
+      "name": "WaitForSingleObject",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_830d3b1361a26b63",
+      "kind": "import",
+      "name": "WideCharToMultiByte",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_1d7a119eee8fc8d0",
+      "kind": "import",
+      "name": "WriteConsoleW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_8c0685a9fc91d4aa",
+      "kind": "import",
+      "name": "WriteFileEx",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_d814d04dd79a6e52",
+      "kind": "import",
+      "name": "lstrlenW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "kernel32.dll"
+      ]
+    },
+    {
+      "id": "en_f62dde90edef6d10",
+      "kind": "import",
+      "name": "NtCreateFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ntdll.dll"
+      ]
+    },
+    {
+      "id": "en_92c45e4bdb156686",
+      "kind": "import",
+      "name": "NtOpenFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ntdll.dll"
+      ]
+    },
+    {
+      "id": "en_0fbf25dff2832786",
+      "kind": "import",
+      "name": "NtReadFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ntdll.dll"
+      ]
+    },
+    {
+      "id": "en_ee8f2c159060664a",
+      "kind": "import",
+      "name": "NtSetInformationFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ntdll.dll"
+      ]
+    },
+    {
+      "id": "en_2c6c3a1b3f5f7c8a",
+      "kind": "import",
+      "name": "NtWriteFile",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ntdll.dll"
+      ]
+    },
+    {
+      "id": "en_29e0afe61d1333cb",
+      "kind": "import",
+      "name": "RtlNtStatusToDosError",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ntdll.dll"
+      ]
+    },
+    {
+      "id": "en_f2391e55211e46fb",
+      "kind": "import",
+      "name": "CreateWindowExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_385c2e07ccfdc7cf",
+      "kind": "import",
+      "name": "DefWindowProcW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_9dfbfac86e9bf037",
+      "kind": "import",
+      "name": "DispatchMessageW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_5b33d321cbb46f26",
+      "kind": "import",
+      "name": "GetMessageW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_98f537a6c7357f53",
+      "kind": "import",
+      "name": "LoadCursorW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_828016b11f21db01",
+      "kind": "import",
+      "name": "PostQuitMessage",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_2b8f1b4a9bfeaef0",
+      "kind": "import",
+      "name": "RegisterClassExW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_f252316e2b67e2c3",
+      "kind": "import",
+      "name": "SetWindowTextW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_adb3207c9c7c2319",
+      "kind": "import",
+      "name": "ShowWindow",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_c30a55f9f63ac17b",
+      "kind": "import",
+      "name": "TranslateMessage",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_6ef6563793f9546a",
+      "kind": "import",
+      "name": "UpdateWindow",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "user32.dll"
+      ]
+    },
+    {
+      "id": "en_9bc6952cfcb67bc3",
+      "kind": "import",
+      "name": "GetUserProfileDirectoryW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "userenv.dll"
+      ]
+    },
+    {
+      "id": "en_18f332bbecf8c3fb",
+      "kind": "import",
+      "name": "GetHostNameW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_59ea77a13936adec",
+      "kind": "import",
+      "name": "WSADuplicateSocketW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_79408be21deb9c5f",
+      "kind": "import",
+      "name": "WSAGetLastError",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_137ed3ddda75ed23",
+      "kind": "import",
+      "name": "WSARecv",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_c2c4e9432a35bde6",
+      "kind": "import",
+      "name": "WSASend",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_0c0c06fb1aa02a1f",
+      "kind": "import",
+      "name": "WSASocketW",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_6b86a367aec15ce8",
+      "kind": "import",
+      "name": "WSAStartup",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_fee856760b152d07",
+      "kind": "import",
+      "name": "accept",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_dd257d1b2041a9cd",
+      "kind": "import",
+      "name": "bind",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_150ea3f036ae0b26",
+      "kind": "import",
+      "name": "closesocket",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_f4591c7747730d31",
+      "kind": "import",
+      "name": "connect",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_cc40f03542555a40",
+      "kind": "import",
+      "name": "freeaddrinfo",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_50e90f0e4fc6f38a",
+      "kind": "import",
+      "name": "getaddrinfo",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_3d7f3cd0dfb78289",
+      "kind": "import",
+      "name": "getpeername",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_9694ab0574b4e922",
+      "kind": "import",
+      "name": "getsockname",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_d4ec8cba6c9c9c28",
+      "kind": "import",
+      "name": "getsockopt",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_698941641515dd95",
+      "kind": "import",
+      "name": "ioctlsocket",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_28d2c92dd92cf740",
+      "kind": "import",
+      "name": "listen",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_a490bacf2835bd72",
+      "kind": "import",
+      "name": "recv",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_2489339c6846e940",
+      "kind": "import",
+      "name": "recvfrom",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_42174dfe40666afa",
+      "kind": "import",
+      "name": "select",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_e8f089b291a4264a",
+      "kind": "import",
+      "name": "send",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_86c88d568ec983c6",
+      "kind": "import",
+      "name": "sendto",
+      "address": null,
+      "source": "uia-test-app.exe",
+      "tags": [
+        "import-api",
+        "ws2_32.dll"
+      ]
+    },
+    {
+      "id": "en_77a637e4e8736905",
+      "kind": "string",
+      "name": "!This program cannot be run in DOS mode.",
+      "address": "offset=0x4d",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_b42375b3c51a9132",
+      "kind": "string",
+      "name": "`.data",
+      "address": "offset=0x1af",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_f849b9b67c631c1b",
+      "kind": "string",
+      "name": ".rdata",
+      "address": "offset=0x1d8",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_67e1723603c5f0b4",
+      "kind": "string",
+      "name": "@.pdata",
+      "address": "offset=0x1ff",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_c0d847e46770f703",
+      "kind": "string",
+      "name": "@.xdata",
+      "address": "offset=0x227",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_4261192ca5f7ab61",
+      "kind": "string",
+      "name": ".idata",
+      "address": "offset=0x278",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_4133e42d7195a731",
+      "kind": "string",
+      "name": ".reloc",
+      "address": "offset=0x2c8",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_38c523f936bb63de",
+      "kind": "string",
+      "name": "ATUWVSH",
+      "address": "offset=0x580",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_b5ae8b8f63fb8d70",
+      "kind": "string",
+      "name": " [^_]A\\",
+      "address": "offset=0x710",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_fdaa149f290dcd5c",
+      "kind": "string",
+      "name": " [^_]A\\",
+      "address": "offset=0x78e",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_fd79ea8f5b278e57",
+      "kind": "string",
+      "name": "AVVWSH",
+      "address": "offset=0x8f0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_8cb30a356d40cb48",
+      "kind": "string",
+      "name": "W failedI",
+      "address": "offset=0xb6d",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_11be92cc9d6a00a7",
+      "kind": "string",
+      "name": "W failedI",
+      "address": "offset=0xb8a",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_73f4017d426f7898",
+      "kind": "string",
+      "name": "AWAVAUATVWUSH",
+      "address": "offset=0xd20",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_8b7dcba23b16d856",
+      "kind": "string",
+      "name": "UUUUUUUUE1",
+      "address": "offset=0xe05",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_f6dd3191ff2014aa",
+      "kind": "string",
+      "name": "L;t$0u",
+      "address": "offset=0xf04",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_85896d545dbfa0d7",
+      "kind": "string",
+      "name": "L;t$0u",
+      "address": "offset=0xf26",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_aa02904467e58813",
+      "kind": "string",
+      "name": "t$Pt.L;t$0u",
+      "address": "offset=0xfe7",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_0970a70f71a9bc67",
+      "kind": "string",
+      "name": "X[]_^A\\A]A^A_",
+      "address": "offset=0x102e",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_8e75851c38f4c5fc",
+      "kind": "string",
+      "name": "AWAVAUATVWUSH",
+      "address": "offset=0x10b0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_6bdc57051913a1ab",
+      "kind": "string",
+      "name": "$fffff.",
+      "address": "offset=0x1311",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_e21fd2088ef2ac9c",
+      "kind": "string",
+      "name": "[]_^A\\A]A^A_",
+      "address": "offset=0x145b",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_fac06e84ea4322bc",
+      "kind": "string",
+      "name": "[]_^A\\A]A^A_",
+      "address": "offset=0x14c0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_2b2569dcce1ba54e",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0x1810",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_e2bedfddfa281966",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0x18fd",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_1fc9c9db8ef94be8",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0x1f90",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_d6a084c42534e3e0",
+      "kind": "string",
+      "name": "!ffff.",
+      "address": "offset=0x2172",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_872f75e39807859b",
+      "kind": "string",
+      "name": "u1ffffff.",
+      "address": "offset=0x225f",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_debcbb56eca688f9",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0x2b8f",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_658017fcf2fa20e4",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0x2fe0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_28cb3e03bec4a73f",
+      "kind": "string",
+      "name": "=ffff.",
+      "address": "offset=0x47b2",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_176dd0facbcf0ec8",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0x4cd3",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_f76c4583af0c7779",
+      "kind": "string",
+      "name": "UAVVWSH",
+      "address": "offset=0x4f90",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_481ed20810619a84",
+      "kind": "string",
+      "name": " [_^A^]",
+      "address": "offset=0x4fe7",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_2b1087cbeab0d74b",
+      "kind": "string",
+      "name": "UAVVWSH",
+      "address": "offset=0x5030",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_a490cf49c8394f7d",
+      "kind": "string",
+      "name": " [_^A^]",
+      "address": "offset=0x50b6",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_3534e9aa6a419e0a",
+      "kind": "string",
+      "name": "UAWAVAUATVWS",
+      "address": "offset=0x5105",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_abda48a6505d2ce2",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0x5c55",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_badf397d484c67fb",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0x8e80",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_ba18b85727b0186e",
+      "kind": "string",
+      "name": "ffffff.",
+      "address": "offset=0x9091",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_a4e11f02292ab859",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0x9276",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_d02cc12db8613b3d",
+      "kind": "string",
+      "name": "UAVVWSH",
+      "address": "offset=0x94c0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_6b26beb06644f056",
+      "kind": "string",
+      "name": "@[_^A^]",
+      "address": "offset=0x954f",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_b008f349aca95eb2",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0x9670",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_98efb2aad42f0690",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0x9923",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_7b93870d0bd56aff",
+      "kind": "string",
+      "name": "rvfff.",
+      "address": "offset=0x9c52",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_196e978244fa7fd3",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0x9ea0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_c9b1575debd47af6",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0xa153",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_49ac9aeb6a2a027d",
+      "kind": "string",
+      "name": "rvfff.",
+      "address": "offset=0xa482",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_7ae113ee77df55df",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0xa6d0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_74123a3e002525f6",
+      "kind": "string",
+      "name": "ffffff.",
+      "address": "offset=0xa701",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_0a7a5222520c0b8a",
+      "kind": "string",
+      "name": "X[_^A\\A]A^A_]",
+      "address": "offset=0xa7b1",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_a28d1b7d9e0ccf58",
+      "kind": "string",
+      "name": "ffffff.",
+      "address": "offset=0xa871",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_c3e9deb4500c6807",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0xa880",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_e0b3adff6277b819",
+      "kind": "string",
+      "name": "h[_^A\\A]A^A_]",
+      "address": "offset=0xab10",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_d98d95d5ad2fcc0c",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0xab60",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_55dfefad8982fd79",
+      "kind": "string",
+      "name": "([_^A\\A]A^A_]",
+      "address": "offset=0xacb8",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_142b222a054adc79",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0xacd0",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_63cac1a0b4486b75",
+      "kind": "string",
+      "name": "[_^A\\A]A^A_]",
+      "address": "offset=0xaf14",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    },
+    {
+      "id": "en_d50a9d220fb79188",
+      "kind": "string",
+      "name": "UAWAVAUATVWSH",
+      "address": "offset=0xaf90",
+      "source": "uia-test-app.exe",
+      "tags": [
+        "ascii-string"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel_aa4204eccbccb3bf",
+      "from": "en_fe691619a10c3721",
+      "to": "en_17e905b8a2e193df",
+      "kind": "contains-module",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b84861fc278e4765",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_1fec47ee0f6ce130",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_26ce8b955d6ad9f9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e3e9dee9d00f1069",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6ea871a058995c10",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_845ad34e0f2c5b24",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6fd734e6e4281c74",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_87baa778a9217b52",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3d8ef1950976d361",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_efd4763d2f07c4b1",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f859afd48e354421",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f6f671ad0cfdea96",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3931bfcee87f001b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6ce84ffd62735290",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_dd6a01e37bfe4cf4",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c738b3672645169e",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_4fce0f07573e5bfc",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_56f4d042f488b2a7",
+      "kind": "contains-section",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a6fb716af642e1b4",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3ac149bafd6dafd2",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_be3bb9f0ddc40581",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8d97503b4756d257",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_c767846a7993b3b2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c8bd4e89686d5a05",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_c454e81e8243065c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8934242ae87a5bc3",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_8e1e0b5d4c9d6d1e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_bb5dc3bc6335355e",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_c9a79f011b4c7763",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_81c1b1766e455c4e",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_349a828cbbc758c5",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e4f5a117c0603c05",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_768c76f416422e11",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4c38d8ad524cfe83",
+      "kind": "imports-library",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b6a6dfdd1f701a43",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_adfbe144378a534d",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7fec635745bf80c0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_5e4a6ee96d2ddc9a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_474b9621d6f7e2d8",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_af493aa7dcd9e6d7",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_82e6efa7ed24a0a2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fd3724a3cce330f8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_554cfaec24f7627e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3aa6052c0622d673",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_46bb8daa5771177c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3bd765facb13947e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_590afe33c0622739",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_60c68c9b7648941a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_af70b5ae2609ff18",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6d681b5f2e41ae92",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7a1f20f92bb84546",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_17371a9975b5a60c",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_91facc6cb30a2ccf",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_902f70a7286e7aaf",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a175c0b6762d61dd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0e07092aa73a0092",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b6f1fddb5169c963",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0d50ce81336d0b07",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_ed0aff73cb147467",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d3408832d2cba81d",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_1b2d2603c7cb4683",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_acd4f4291d2b19b2",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7e698bf1f23ea8db",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_9a6be4166cc242b5",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_90d359e5fa66365e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_52ecdc3b14ecb310",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e1449ef07fb1a2da",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f72b328585879f1b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_2de05958c673f6a1",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_7133f92c7ead573d",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e61f9dea7286ab21",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_094ca00dcb328b75",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_96ecb1cf8e059007",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f495c75bce9b56e8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7a1314231f214bf9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_a6d52d1a223b1570",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_90a1aad188cc3358",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2575fefbc02903cd",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a663d30c60642be4",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_eb35b75301a8f41e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_8420d9c9d23ad1cc",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_7ac00366503f95a3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_24693e3fd8fb213a",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_609f3926afda013e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_00e3c427ad8c1bcf",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_089b70bd5d3a7a68",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e630b72c59e95e68",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3576e33aca1200b3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_9d5e47036b62d069",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0b3a0219e7402b5d",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3624a37adcebe3ec",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8b27dc75c0555f11",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b28d70e1db74c0d6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_06b70c481c45468f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_64bb7f6390e50a17",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_32ea2b7de3bdda41",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e0095766feceea52",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0193d35836aac788",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7981ba0eb4487034",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2ee04011095e9720",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3e439b3f6953937f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_eeb0d25c38c1eb3f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e32f3e89c5305a6f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_27c536a103f7edd8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_15ceb35cb984d4a6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_b5d1f4ad90b528c1",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6048d361d7262aaa",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_5e030126d4595942",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6901795bc330ae32",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3a778b0440b9819e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_67c74e916fb6a3aa",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6ac208f55fd6e2a7",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_1fb655c0ecd5fc82",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c9da58dc0f555c7f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3d292464b21d02f3",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_11d3d58d12d6a1ef",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7cf420c6850e4d83",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8ebad234dad54c0b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_5542e8b7b1ebb851",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_5ae1b408a480b1ca",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_25dd12a166e2ec51",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8186a00786a07180",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7f2a3e156e52b13e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_507835a4d5b852cc",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e71c92bbf7cbd036",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_bce11907d8c607e8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_529784113e84a63f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e97f9318f0a7639b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_09e8bca4db14c762",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_ae636307bdc341fc",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_c52df124caf19b9c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fe00ce6f36098f60",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_5df3a2b44a5122ee",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_11374606bf13c264",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_ff0a56387d42f5a9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c268f102f713c14f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_fbd5daf97d71c933",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_bd5601a3532a146c",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_150b341df8f7cad2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_bd957274732b49b3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f848ef5d83aea4a6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_9c08faddc0c0ee64",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_ee2b0769ece2f342",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8f0c9e51485ac9cf",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_49d3154f1dd118bc",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_b901a0d156907ea5",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_1a95079fc7064d08",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2ee7dd6abae4a36a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_c7cbdbcb812d52b6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_98f14e368141c213",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_dd58f4e182017f0f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_be077da5b9ab425d",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_05044308aa182da8",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c5c117b1c60bcd07",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_64ad3af3278ed419",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_ae36510482b79b16",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b25f65eda401edd0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_ca4e4e8d4cbeed3f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_366bc24dac991b38",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0a99f7603180a694",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_2720ea5eb25168e3",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d75aa83d9b9f5d40",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_8e7ec1338a74285a",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_5971c0e2fe3b1029",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_68510125a99a3db6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c523c9d71e938210",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_8dbcb3eebf957266",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_a1ae9ee37880196e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_439b7d034f6a5ae7",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_cae64526c40aceed",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6fc0d615321d7930",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_deb354314aa6973b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_987834f9a65db9a5",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6350bbe03c0b5332",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_02286949bc4113fb",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_335c154e75924319",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_9ac5f8a6f6c951cd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c88d03005ea61e20",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_0f7627b6a39009bd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_97a1af91a64c75cf",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e599ba3d915295aa",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_b63662f1cc45f311",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b0a0c1a7ba89958d",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4f548110c2edc30b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_ba03276cf9e71a47",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0465d9d25e25635f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a253762331e455af",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_41cb1e2a43743ec8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_d98de7076bcbb450",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_50ceb7ddc843b571",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_193a6187c948df1c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2d187eeae33c9158",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_50302609bf426593",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3af7adf87600fa38",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_9e497539b5131dd9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_7dd22d37ca792973",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_00abe1c8553fdd54",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_017238352321e023",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6b2daff03da150a4",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d802172a66f13c69",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_17e4d47a85d0e491",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c6abd2125edc78b6",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_2f4037cbe5f56c88",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_1bf25832729dab77",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_369c185423032ba0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_66267ff1744bf7c1",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_63a0ba0cef344478",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_617eaa81b1c78e68",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a185cc2b60afee3c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_528b635578d390e7",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_48e9c616f0b5df3e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f407465894f3265b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_07c1078524491940",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e24c24defe7a9537",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3536add0e2503191",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c3cbbdaa8877e561",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f828676d7534fd62",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_ca506e4974482ee8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e472475864af7db7",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6958361aa92f2b49",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_be566deeb50bbee2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c9a44141a11196da",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_af8bb955ec361ab4",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_184241db1013b1a7",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_d6bbc2128e4c5799",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6e4f2e76d19bb56e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_718b461b6f469c26",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_5d1b41769018f842",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f4ff22bab0c90fe8",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f01d16c2298af526",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_d77a2f0e49a76aa6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fe7d3b4d64086d9b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_9577b6ae9284f66c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_76a12f489bf23cc3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_618f094efedd4002",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4e4df42c1fc88c48",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_9cd9aaa64f49c224",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_744a6eb4b99e1ec6",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_568d8adfac1f1d60",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_acbbf837f019af2f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f8196dc2e545ec11",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e53f04978bd812fd",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3d755c01ff728a53",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e8b79ed04cf16654",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_56ff314431cfee33",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6fd6f83409e2cf41",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_0e2060b3a2a5befe",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2a72dacfbef6bdfd",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f3dc606c56e3554d",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2d6af679b92d8c9e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_ea05bbfbab93ef12",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6b926711b121928e",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_d4b00022edbb6508",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4f725a76c9470e95",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_922aaca2f5180363",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6a75ccf59fac1ea1",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_85cbc96afe59454b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_883bc89562981ae2",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a43f93afcfb6f3f9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_cc8f8c57b46813c3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_e98fedece5c59d3e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4607df371d5d7ef0",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_2870bf6980be60d9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_99ab99fa753b1eac",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_703a6e832f0839ae",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_830d3b1361a26b63",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_40469f9a83d4e2c9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_1d7a119eee8fc8d0",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_4ffd3daa72dbb79f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8c0685a9fc91d4aa",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_888c3f1a7d2b5cde",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d814d04dd79a6e52",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_58ddc8ea6c1656fe",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f62dde90edef6d10",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_05752bc75531c1dd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_92c45e4bdb156686",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6c3dc2dc0404e9ef",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0fbf25dff2832786",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_d1a1e285a90fffe1",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_ee8f2c159060664a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_79d99266b1d44270",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2c6c3a1b3f5f7c8a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_11ba64580245fa9b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_29e0afe61d1333cb",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_0deee119b167c7a5",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f2391e55211e46fb",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_9d459310eca1df10",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_385c2e07ccfdc7cf",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_57b07dab027103e9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_9dfbfac86e9bf037",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b13c3fcafe24932c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_5b33d321cbb46f26",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_28dcd9de50ce6e15",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_98f537a6c7357f53",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_648d9ef4dcbef0b2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_828016b11f21db01",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_73f3320c075ed9c3",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2b8f1b4a9bfeaef0",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_7ec57d8d21a1bc2a",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f252316e2b67e2c3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_b23f96ee6e684525",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_adb3207c9c7c2319",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_a3fd576fbe0765d0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c30a55f9f63ac17b",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_83c045a7514d313a",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6ef6563793f9546a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_5f060c8828048db8",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_9bc6952cfcb67bc3",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_922fd540fa25ca8e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_18f332bbecf8c3fb",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_4b983ddfa39956ab",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_59ea77a13936adec",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_468ada9ed472ca04",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_79408be21deb9c5f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_305bb654ba5ba0e2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_137ed3ddda75ed23",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_5586a68c9d09c446",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c2c4e9432a35bde6",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_5359def86e49ef5e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0c0c06fb1aa02a1f",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f955340cb88fde10",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6b86a367aec15ce8",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_dae5040eb5e33146",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fee856760b152d07",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_4be4cf3bed9ccc02",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_dd257d1b2041a9cd",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_090f72a76073a815",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_150ea3f036ae0b26",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_cdd7abf40c07d13d",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f4591c7747730d31",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6b58c5d7898ded08",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_cc40f03542555a40",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_adbf04c801ffe343",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_50e90f0e4fc6f38a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_fa395fe127fe468b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3d7f3cd0dfb78289",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_727f653b373a9b27",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_9694ab0574b4e922",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_c726f3f463507ed0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d4ec8cba6c9c9c28",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_38e77e882dc8c75c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_698941641515dd95",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f5e4a300cbdfe017",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_28d2c92dd92cf740",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_3941ad300297a996",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_a490bacf2835bd72",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_f660fd2e06e0da18",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2489339c6846e940",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_74e15b5f0567c22b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_42174dfe40666afa",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_bc5bdb986a868e54",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e8f089b291a4264a",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_55a1cf58504161bd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_86c88d568ec983c6",
+      "kind": "imports-api",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ]
+    },
+    {
+      "id": "rel_6c9485b05e974cb3",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_77a637e4e8736905",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_2ff0175b2fbcdd12",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_b42375b3c51a9132",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_70aa4c5f91dc0844",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f849b9b67c631c1b",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_eb5ad422b8303016",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_67e1723603c5f0b4",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_ccf7978f2a80819b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c0d847e46770f703",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_86cafd7c4929b576",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4261192ca5f7ab61",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_5f1bb1c9c7e9dda3",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_4133e42d7195a731",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_594c19e6fd7c0dee",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_38c523f936bb63de",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_36322f8120c7de0f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_b5ae8b8f63fb8d70",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_e2aad0bba1eb2111",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fdaa149f290dcd5c",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_42555db6e6a1ece5",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fd79ea8f5b278e57",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_79fdf09ee62408f5",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8cb30a356d40cb48",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_db610606e12c339f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_11be92cc9d6a00a7",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_d91c5697b0a2c4a0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_73f4017d426f7898",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_3ba8488ffb3040f2",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8b7dcba23b16d856",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_9c8d258db168b760",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f6dd3191ff2014aa",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_853b6e80b5b0989f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_85896d545dbfa0d7",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_226b88244ccd5094",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_aa02904467e58813",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_95a8453f45792728",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0970a70f71a9bc67",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_e44a1b74d3178cff",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_8e75851c38f4c5fc",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_3f446d7ec169926e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6bdc57051913a1ab",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_74b9e7f67d4ebaf8",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e21fd2088ef2ac9c",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_8bc70f1e4e619608",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_fac06e84ea4322bc",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_8b03851135e313e8",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2b2569dcce1ba54e",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_0fbbf5b716e8794c",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e2bedfddfa281966",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_80894bc1f95e67c9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_1fc9c9db8ef94be8",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_51b17bdc35fe711f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d6a084c42534e3e0",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_6d3947492e87e272",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_872f75e39807859b",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_0f82dc92743611b1",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_debcbb56eca688f9",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_032be66065d95922",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_658017fcf2fa20e4",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_c9e85d5684b88769",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_28cb3e03bec4a73f",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_a469079bef2a06bd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_176dd0facbcf0ec8",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_ee4629fb0b8de24e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_f76c4583af0c7779",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_dbbac8792a90ad20",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_481ed20810619a84",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_859a8f5f305e13f4",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_2b1087cbeab0d74b",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_53beab04e72c8826",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_a490cf49c8394f7d",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_40969f010d2141dd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_3534e9aa6a419e0a",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_fa3927da6bcf0d39",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_abda48a6505d2ce2",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_651f4e34a1b91b40",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_badf397d484c67fb",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_c7181e3de2d1ddfd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_ba18b85727b0186e",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_f86547f43e9fa136",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_a4e11f02292ab859",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_07a619814fa9d3c0",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d02cc12db8613b3d",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_eb7c92aa100e98e6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_6b26beb06644f056",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_381472f1e9a786b6",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_b008f349aca95eb2",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_574ea6186907113b",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_98efb2aad42f0690",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_2e615eb99b14f858",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_7b93870d0bd56aff",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_425efad13147b94f",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_196e978244fa7fd3",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_351241b6f94b56a9",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c9b1575debd47af6",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_85a658f9ebb4693a",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_49ac9aeb6a2a027d",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_5d8d24e2acab9eaa",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_7ae113ee77df55df",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_9c27d363d17592f7",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_74123a3e002525f6",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_5532f8b14cf66a6d",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_0a7a5222520c0b8a",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_e3fae8f045e3eb30",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_a28d1b7d9e0ccf58",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_3c587a4faabc6f19",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_c3e9deb4500c6807",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_7e27cb32dab08dcd",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_e0b3adff6277b819",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_2b2ae1ac21a5038e",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d98d95d5ad2fcc0c",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_145425fef91b06ec",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_55dfefad8982fd79",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_c215cfaf57d8ddc1",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_142b222a054adc79",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_719bb295e3e70326",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_63cac1a0b4486b75",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    },
+    {
+      "id": "rel_eac1082ad48cadee",
+      "from": "en_17e905b8a2e193df",
+      "to": "en_d50a9d220fb79188",
+      "kind": "contains-string",
+      "evidenceIds": [
+        "ev_a6221de33c46d2f2"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_e000bbf3092a7713",
+      "kind": "triage",
+      "title": "Triage · uia-test-app.exe",
+      "method": "internal-triage",
+      "confidence": "derived",
+      "trustDomain": "tool_derived",
+      "summary": "file kind=file files=1 size=1.2 MiB format=pe sha256=0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+      "anchor": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "artifactRef": null,
+      "tags": [
+        "triage"
+      ],
+      "createdAt": "2026-12-25T08:40:51Z"
+    },
+    {
+      "id": "ev_7b6bd47591e59c02",
+      "kind": "binary-structure",
+      "title": "Binary structure · uia-test-app.exe",
+      "method": "internal-goblin",
+      "confidence": "derived",
+      "trustDomain": "tool_derived",
+      "summary": "format=pe arch=x64 entry=0x13f0 sections=9 libraries=9 imports=202",
+      "anchor": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "artifactRef": null,
+      "tags": [
+        "pe",
+        "structure"
+      ],
+      "createdAt": "2026-12-25T08:40:51Z"
+    },
+    {
+      "id": "ev_a6221de33c46d2f2",
+      "kind": "strings",
+      "title": "Embedded strings · uia-test-app.exe",
+      "method": "internal-strings",
+      "confidence": "derived",
+      "trustDomain": "tool_derived",
+      "summary": "400 printable ASCII strings (min 6, cap 400); offsets point into the primary sample",
+      "anchor": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "artifactRef": null,
+      "tags": [
+        "strings",
+        "static"
+      ],
+      "createdAt": "2026-12-25T08:40:51Z"
+    },
+    {
+      "id": "ev_9122aa41990f3bb4",
+      "kind": "tool-routing",
+      "title": "Capability routing",
+      "method": "internal-router",
+      "confidence": "derived",
+      "trustDomain": "tool_derived",
+      "summary": "decompile -> org.omnire.static-disasm; diff -> org.omnire.diff-verify; disassemble -> org.omnire.static-disasm; gui.snapshot -> internal:structure; scan -> org.omnire.static-disasm",
+      "anchor": null,
+      "artifactRef": null,
+      "tags": [
+        "routing",
+        "toolpack"
+      ],
+      "createdAt": "2026-12-25T08:40:51Z"
+    },
+    {
+      "id": "ev_67241c5438e5d39f",
+      "kind": "sample-bytes",
+      "title": "Sample bytes in CAS",
+      "method": "host-cas",
+      "confidence": "observed",
+      "trustDomain": "host_observed",
+      "summary": "sha256=0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7 size=1214747 readonly",
+      "anchor": "D:\\AI WORK\\omni-studio\\target\\release\\uia-test-app.exe",
+      "artifactRef": null,
+      "tags": [
+        "cas",
+        "sample"
+      ],
+      "createdAt": "2026-12-25T08:40:51Z"
+    },
+    {
+      "id": "ev_cb9e67b22f44f242",
+      "kind": "api-sequence",
+      "title": "Frida API sequence · uia-test-app.exe",
+      "method": "frida-interceptor-guest",
+      "confidence": "derived",
+      "trustDomain": "guest_observed",
+      "summary": "Frida API sequence evidence v3: 41 allowlisted calls, 6 distinct APIs, 4 observed categories; allowlist 12/15 hooked, dropped=0, unreadableArgs=2, ordering=onLeave-completion-order.",
+      "anchor": "D:/AI WORK/omni-studio/target/v31-dynamic-validation/guest-frida-evidence/api-sequence-evidence.v3.json",
+      "artifactRef": "D:/AI WORK/omni-studio/target/v31-dynamic-validation/guest-frida-evidence/api-sequence-evidence.v3.json",
+      "tags": [
+        "dynamic",
+        "frida",
+        "api-sequence",
+        "evidence-v3"
+      ],
+      "createdAt": "2026-12-25T08:42:31Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "cl_30ffd9beba902f0b",
+      "statement": "Static import clue [dynamic-load]: GetProcAddress",
+      "category": "dynamic-load",
+      "state": "Confirmed",
+      "confidence": "inferred",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02",
+        "ev_cb9e67b22f44f242"
+      ],
+      "dynamicObservation": "Confirmed",
+      "note": "Import presence is a static clue only; it does not prove runtime behavior or malicious intent. | Dynamic API sequence link (ev_cb9e67b22f44f242): observed [dynamic-load] via [GetProcAddress, LoadLibraryExW]; confirmation applies to observed allowlisted runtime API calls/category, not every static import clue or intent."
+    },
+    {
+      "id": "cl_f2ca90f9d0d114ee",
+      "statement": "Static import clue [file-system]: CopyFileExW, CreateDirectoryW, CreateFileMappingA, CreateFileW, DeleteFileW, FindFirstFileExW, MoveFileExW, ReadFile",
+      "category": "file-system",
+      "state": "Confirmed",
+      "confidence": "inferred",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02",
+        "ev_cb9e67b22f44f242"
+      ],
+      "dynamicObservation": "Confirmed",
+      "note": "Import presence is a static clue only; it does not prove runtime behavior or malicious intent. | Dynamic API sequence link (ev_cb9e67b22f44f242): observed [file-system] via [CreateFileW]; confirmation applies to observed allowlisted runtime API calls/category, not every static import clue or intent."
+    },
+    {
+      "id": "cl_3a07e6c902a8d9a9",
+      "statement": "Static import clue [gui]: CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, LoadCursorW, PostQuitMessage, RegisterClassExW, SetWindowTextW",
+      "category": "gui",
+      "state": "Confirmed",
+      "confidence": "inferred",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02",
+        "ev_cb9e67b22f44f242"
+      ],
+      "dynamicObservation": "Confirmed",
+      "note": "Import presence is a static clue only; it does not prove runtime behavior or malicious intent. | Dynamic API sequence link (ev_cb9e67b22f44f242): observed [gui] via [CreateWindowExW]; confirmation applies to observed allowlisted runtime API calls/category, not every static import clue or intent."
+    },
+    {
+      "id": "cl_09f705d05dccfbc8",
+      "statement": "Static import clue [network]: GetHostNameW, WSADuplicateSocketW, WSAGetLastError, WSARecv, WSASend, WSASocketW, WSAStartup, accept",
+      "category": "network",
+      "state": "Detected",
+      "confidence": "inferred",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ],
+      "dynamicObservation": "NotObserved",
+      "note": "Import presence is a static clue only; it does not prove runtime behavior or malicious intent."
+    },
+    {
+      "id": "cl_ba05394b4d0d7f7a",
+      "statement": "Static import clue [process-control]: CreateProcessW",
+      "category": "process-control",
+      "state": "Detected",
+      "confidence": "inferred",
+      "evidenceIds": [
+        "ev_7b6bd47591e59c02"
+      ],
+      "dynamicObservation": "NotObserved",
+      "note": "Import presence is a static clue only; it does not prove runtime behavior or malicious intent."
+    },
+    {
+      "id": "cl_673b73487228cfc1",
+      "statement": "Dynamic API sequence observed [registry]: RegOpenKeyExW, RegQueryValueExW",
+      "category": "registry",
+      "state": "Confirmed",
+      "confidence": "derived",
+      "evidenceIds": [
+        "ev_cb9e67b22f44f242"
+      ],
+      "dynamicObservation": "Confirmed",
+      "note": "No equivalent static claim existed; created from Frida API sequence evidence v3 (21 call(s), seq [2, 10, 12, 14, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40]). Confirmed for observed allowlisted runtime calls only."
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "unk_e3d4b7549d318c83",
+      "question": "Capability gui.snapshot is using the built-in fallback (internal:structure): external tool pack missing or unavailable",
+      "impact": "External engine not executed; deeper results are unavailable",
+      "priority": "medium",
+      "evidenceIds": [
+        "ev_e000bbf3092a7713"
+      ]
+    },
+    {
+      "id": "unk_eeb279aba924efec",
+      "question": "Dynamic behavior not observed: QEMU/WHPX guest backend unavailable or this run was static-only (fail-closed)",
+      "impact": "VM probe: VM backend not started for static analysis. Static results cannot prove runtime reachability, protocol timing or side effects",
+      "priority": "high",
+      "evidenceIds": [
+        "ev_e000bbf3092a7713"
+      ]
+    },
+    {
+      "id": "unk_5151c8aa3f07cf7c",
+      "question": "Static imports/strings/regex are clues only, not runtime behavior; require L2 VM dynamic experiments for cross-validation",
+      "impact": "Detected/Unverified states must not be treated as Confirmed or a basis for reimplementation",
+      "priority": "medium",
+      "evidenceIds": [
+        "ev_e000bbf3092a7713",
+        "ev_9122aa41990f3bb4"
+      ]
+    }
+  ],
+  "capabilityStates": {
+    "items": [
+      {
+        "category": "dynamic-load",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_7b6bd47591e59c02",
+          "ev_cb9e67b22f44f242"
+        ]
+      },
+      {
+        "category": "file-system",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_7b6bd47591e59c02",
+          "ev_cb9e67b22f44f242"
+        ]
+      },
+      {
+        "category": "gui",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_7b6bd47591e59c02",
+          "ev_cb9e67b22f44f242"
+        ]
+      },
+      {
+        "category": "network",
+        "state": "Detected",
+        "dynamicObservation": "NotObserved",
+        "evidenceIds": [
+          "ev_7b6bd47591e59c02"
+        ]
+      },
+      {
+        "category": "process-control",
+        "state": "Detected",
+        "dynamicObservation": "NotObserved",
+        "evidenceIds": [
+          "ev_7b6bd47591e59c02"
+        ]
+      },
+      {
+        "category": "registry",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed",
+        "evidenceIds": [
+          "ev_cb9e67b22f44f242"
+        ]
+      }
+    ],
+    "counts": {
+      "Confirmed": 4,
+      "Contradicted": 0,
+      "Detected": 2,
+      "NotObserved": 2,
+      "Observed": 0,
+      "Unverified": 0
+    },
+    "dynamicExecuted": true,
+    "note": "NotObserved only means the behavior was not seen in this dynamic window; it does NOT mean unimplemented."
+  },
+  "toolRouting": [
+    {
+      "capability": "decompile",
+      "selected": "org.omnire.static-disasm",
+      "explicit": false,
+      "attempts": [
+        {
+          "candidate": "org.omnire.static-disasm",
+          "available": true,
+          "reason": "installed + capability declared"
+        }
+      ],
+      "note": null
+    },
+    {
+      "capability": "diff",
+      "selected": "org.omnire.diff-verify",
+      "explicit": false,
+      "attempts": [
+        {
+          "candidate": "org.omnire.diff-verify",
+          "available": true,
+          "reason": "installed + capability declared"
+        }
+      ],
+      "note": null
+    },
+    {
+      "capability": "disassemble",
+      "selected": "org.omnire.static-disasm",
+      "explicit": false,
+      "attempts": [
+        {
+          "candidate": "org.omnire.static-disasm",
+          "available": true,
+          "reason": "installed + capability declared"
+        }
+      ],
+      "note": null
+    },
+    {
+      "capability": "gui.snapshot",
+      "selected": "internal:structure",
+      "explicit": false,
+      "attempts": [
+        {
+          "candidate": "org.omnire.gui-uia",
+          "available": false,
+          "reason": "runtime unavailable: plugin executable not found in runtime/plugins (manifest only)"
+        },
+        {
+          "candidate": "internal:structure",
+          "available": true,
+          "reason": "built-in fallback"
+        }
+      ],
+      "note": "internal:structure fallback selected (external engine unavailable or not installed)"
+    },
+    {
+      "capability": "scan",
+      "selected": "org.omnire.static-disasm",
+      "explicit": false,
+      "attempts": [
+        {
+          "candidate": "org.omnire.static-disasm",
+          "available": true,
+          "reason": "installed + capability declared"
+        }
+      ],
+      "note": null
+    }
+  ]
+}

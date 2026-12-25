@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/studio-core", "crates/studio-app", "crates/studio-plugins", "crates/studio-guest", "crates/studio-installer", "examples/uia-test-app", "examples/render-test-app", "examples/behavior-test-app"]
 
 [workspace.package]
-version = "3.0.0"
+version = "3.1.0"
 edition = "2021"
 license = "MIT"
 

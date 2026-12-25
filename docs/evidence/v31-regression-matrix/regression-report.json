@@ -1,0 +1,421 @@
+{
+  "schemaVersion": 1,
+  "kind": "v31-third-party-regression-matrix",
+  "productVersion": "3.1.0",
+  "generatedAt": "2026-12-25T08:44:15Z",
+  "status": "confirmed-static-matrix",
+  "scope": "Local authorized samples only (samples not committed): 2 third-party authorized apps (SodaMusicLauncher.exe, MyDockFinder dock.exe), 2 regular Windows Win32 GUI programs (notepad.exe, mspaint.exe) and 1 self-authored local Win32 probe (registry UDP probe). Static pipeline, Workbench data provenance/UI Surface policy, static report generation and case-report workflow were executed; guest dynamic execution for these 5 targets is explicitly skipped/not-applicable and covered separately by the self-authored uia-test-app.exe Guest Frida validation.",
+  "summary": {
+    "samples": 5,
+    "thirdPartyAuthorizedLocal": 2,
+    "windowsBuiltinWin32Gui": 2,
+    "selfAuthoredProbe": 1,
+    "checks": {
+      "pass": 25,
+      "fail": 0,
+      "skip": 10,
+      "notApplicable": 5
+    },
+    "byStatus": {
+      "pass": 25,
+      "fail": 0,
+      "skip": 10,
+      "notApplicable": 5
+    }
+  },
+  "samples": [
+    {
+      "id": "soda-music-launcher",
+      "label": "SodaMusicLauncher.exe",
+      "sourceClass": "third_party_authorized_local",
+      "sha256": "91e7cfe5d24eeec1a3dbe8219e57b37fabbb9b024cef5f3474a8c968cce0954e",
+      "size": null,
+      "format": "pe",
+      "analysisId": "an_20261225084036_8560b75215b2dd35",
+      "counts": {
+        "entities": 242,
+        "imports": 160,
+        "libraries": 12,
+        "sections": 8,
+        "stringEntities": 60,
+        "claims": 8,
+        "evidence": 5,
+        "unknowns": 3
+      },
+      "evidenceKinds": [
+        "triage",
+        "binary-structure",
+        "strings",
+        "tool-routing",
+        "sample-bytes"
+      ],
+      "claimCategories": [
+        "dynamic-load",
+        "file-system",
+        "gui",
+        "network",
+        "potential-hooking",
+        "process-control",
+        "process-memory",
+        "registry"
+      ],
+      "fakeUiTokensFound": [],
+      "uiSurfaceState": "Empty",
+      "checks": [
+        {
+          "id": "static-analysis",
+          "status": "pass",
+          "detail": "--analyze exit 0; format=pe; 242 entities; 8 claims; 5 evidence; 3 unknowns; dynamicExecuted=false"
+        },
+        {
+          "id": "workbench-real-tabs-provenance",
+          "status": "pass",
+          "detail": "IR-backed imports=160, libraries=12, stringEntities=60, claims=8, evidence=5; no hard-coded fake UI tokens: true"
+        },
+        {
+          "id": "ui-surface-policy",
+          "status": "pass",
+          "detail": "state=Empty; dedicatedAppModel=false; runtimeCaptured=false. No simulated Dock rendered."
+        },
+        {
+          "id": "static-report-generation",
+          "status": "pass",
+          "detail": "reportPath exists=true"
+        },
+        {
+          "id": "case-report-workflow",
+          "status": "pass",
+          "detail": "--case-add-run exit 0; --case-report exit 0; reports/index.html created (23573 bytes)"
+        },
+        {
+          "id": "guest-dynamic-runtime",
+          "status": "skip",
+          "reason": "Static-only matrix target; the real Guest dynamic path is covered separately by the self-authored uia-test-app.exe Frida validation record (docs/30-v31-dynamic-validation.md)."
+        },
+        {
+          "id": "guest-render-uia-behavior",
+          "status": "not-applicable",
+          "reason": "No render/UIA/behavior dynamic experiment was scoped for this target in the static regression matrix; these adapters remain separate and are not claimed for this sample."
+        },
+        {
+          "id": "local-model-8-role-pipeline",
+          "status": "skip",
+          "reason": "Optional local llama.cpp model server/GGUF was not configured for this matrix run; static heuristic pipeline only."
+        }
+      ]
+    },
+    {
+      "id": "mydockfinder-dock",
+      "label": "MyDockFinder dock.exe",
+      "sourceClass": "third_party_authorized_local",
+      "sha256": "3659fbb6786abdce61a2c77b5928e0747d88e18ec85d3b68b4c1c567d3f7ee9c",
+      "size": null,
+      "format": "pe",
+      "analysisId": "an_20261225084037_d4b513b68cdd80f8",
+      "counts": {
+        "entities": 325,
+        "imports": 160,
+        "libraries": 96,
+        "sections": 7,
+        "stringEntities": 60,
+        "claims": 9,
+        "evidence": 5,
+        "unknowns": 4
+      },
+      "evidenceKinds": [
+        "triage",
+        "binary-structure",
+        "strings",
+        "tool-routing",
+        "sample-bytes"
+      ],
+      "claimCategories": [
+        "crypto",
+        "dynamic-load",
+        "file-system",
+        "gui",
+        "potential-hooking",
+        "process-control",
+        "process-memory",
+        "registry",
+        "render"
+      ],
+      "fakeUiTokensFound": [],
+      "uiSurfaceState": "DedicatedAppModel",
+      "checks": [
+        {
+          "id": "static-analysis",
+          "status": "pass",
+          "detail": "--analyze exit 0; format=pe; 325 entities; 9 claims; 5 evidence; 4 unknowns; dynamicExecuted=false"
+        },
+        {
+          "id": "workbench-real-tabs-provenance",
+          "status": "pass",
+          "detail": "IR-backed imports=160, libraries=96, stringEntities=60, claims=9, evidence=5; no hard-coded fake UI tokens: true"
+        },
+        {
+          "id": "ui-surface-policy",
+          "status": "pass",
+          "detail": "state=DedicatedAppModel; dedicatedAppModel=true; runtimeCaptured=false. Dedicated MyDockFinder app model matched; simulated dock is explicitly allowed and labelled SIMULATED."
+        },
+        {
+          "id": "static-report-generation",
+          "status": "pass",
+          "detail": "reportPath exists=true"
+        },
+        {
+          "id": "case-report-workflow",
+          "status": "pass",
+          "detail": "--case-add-run exit 0; --case-report exit 0; reports/index.html created (25201 bytes)"
+        },
+        {
+          "id": "guest-dynamic-runtime",
+          "status": "skip",
+          "reason": "Static-only matrix target; the real Guest dynamic path is covered separately by the self-authored uia-test-app.exe Frida validation record (docs/30-v31-dynamic-validation.md)."
+        },
+        {
+          "id": "guest-render-uia-behavior",
+          "status": "not-applicable",
+          "reason": "No render/UIA/behavior dynamic experiment was scoped for this target in the static regression matrix; these adapters remain separate and are not claimed for this sample."
+        },
+        {
+          "id": "local-model-8-role-pipeline",
+          "status": "skip",
+          "reason": "Optional local llama.cpp model server/GGUF was not configured for this matrix run; static heuristic pipeline only."
+        }
+      ]
+    },
+    {
+      "id": "notepad",
+      "label": "notepad.exe",
+      "sourceClass": "windows_builtin_win32_gui",
+      "sha256": "da5807bb0997cc6b5132950ec87eda2b33b1ac4533cf1f7a22a6f3b576ed7c5b",
+      "size": null,
+      "format": "pe",
+      "analysisId": "an_20261225084037_c6d65b00a01f519c",
+      "counts": {
+        "entities": 257,
+        "imports": 160,
+        "libraries": 28,
+        "sections": 7,
+        "stringEntities": 60,
+        "claims": 4,
+        "evidence": 5,
+        "unknowns": 3
+      },
+      "evidenceKinds": [
+        "triage",
+        "binary-structure",
+        "strings",
+        "tool-routing",
+        "sample-bytes"
+      ],
+      "claimCategories": [
+        "dynamic-load",
+        "file-system",
+        "gui",
+        "potential-hooking"
+      ],
+      "fakeUiTokensFound": [],
+      "uiSurfaceState": "Empty",
+      "checks": [
+        {
+          "id": "static-analysis",
+          "status": "pass",
+          "detail": "--analyze exit 0; format=pe; 257 entities; 4 claims; 5 evidence; 3 unknowns; dynamicExecuted=false"
+        },
+        {
+          "id": "workbench-real-tabs-provenance",
+          "status": "pass",
+          "detail": "IR-backed imports=160, libraries=28, stringEntities=60, claims=4, evidence=5; no hard-coded fake UI tokens: true"
+        },
+        {
+          "id": "ui-surface-policy",
+          "status": "pass",
+          "detail": "state=Empty; dedicatedAppModel=false; runtimeCaptured=false. No simulated Dock rendered."
+        },
+        {
+          "id": "static-report-generation",
+          "status": "pass",
+          "detail": "reportPath exists=true"
+        },
+        {
+          "id": "case-report-workflow",
+          "status": "pass",
+          "detail": "--case-add-run exit 0; --case-report exit 0; reports/index.html created (19911 bytes)"
+        },
+        {
+          "id": "guest-dynamic-runtime",
+          "status": "skip",
+          "reason": "Static-only matrix target; the real Guest dynamic path is covered separately by the self-authored uia-test-app.exe Frida validation record (docs/30-v31-dynamic-validation.md)."
+        },
+        {
+          "id": "guest-render-uia-behavior",
+          "status": "not-applicable",
+          "reason": "No render/UIA/behavior dynamic experiment was scoped for this target in the static regression matrix; these adapters remain separate and are not claimed for this sample."
+        },
+        {
+          "id": "local-model-8-role-pipeline",
+          "status": "skip",
+          "reason": "Optional local llama.cpp model server/GGUF was not configured for this matrix run; static heuristic pipeline only."
+        }
+      ]
+    },
+    {
+      "id": "mspaint",
+      "label": "mspaint.exe",
+      "sourceClass": "windows_builtin_win32_gui",
+      "sha256": "378fbb861a835bf745dd97fb73a23e476f910c21c6b2dfde0e9d9e1102b501e1",
+      "size": null,
+      "format": "pe",
+      "analysisId": "an_20261225084038_77adc588f3e20751",
+      "counts": {
+        "entities": 268,
+        "imports": 160,
+        "libraries": 39,
+        "sections": 7,
+        "stringEntities": 60,
+        "claims": 7,
+        "evidence": 5,
+        "unknowns": 3
+      },
+      "evidenceKinds": [
+        "triage",
+        "binary-structure",
+        "strings",
+        "tool-routing",
+        "sample-bytes"
+      ],
+      "claimCategories": [
+        "crypto",
+        "dynamic-load",
+        "file-system",
+        "gui",
+        "process-control",
+        "process-memory",
+        "registry"
+      ],
+      "fakeUiTokensFound": [],
+      "uiSurfaceState": "Empty",
+      "checks": [
+        {
+          "id": "static-analysis",
+          "status": "pass",
+          "detail": "--analyze exit 0; format=pe; 268 entities; 7 claims; 5 evidence; 3 unknowns; dynamicExecuted=false"
+        },
+        {
+          "id": "workbench-real-tabs-provenance",
+          "status": "pass",
+          "detail": "IR-backed imports=160, libraries=39, stringEntities=60, claims=7, evidence=5; no hard-coded fake UI tokens: true"
+        },
+        {
+          "id": "ui-surface-policy",
+          "status": "pass",
+          "detail": "state=Empty; dedicatedAppModel=false; runtimeCaptured=false. No simulated Dock rendered."
+        },
+        {
+          "id": "static-report-generation",
+          "status": "pass",
+          "detail": "reportPath exists=true"
+        },
+        {
+          "id": "case-report-workflow",
+          "status": "pass",
+          "detail": "--case-add-run exit 0; --case-report exit 0; reports/index.html created (22364 bytes)"
+        },
+        {
+          "id": "guest-dynamic-runtime",
+          "status": "skip",
+          "reason": "Static-only matrix target; the real Guest dynamic path is covered separately by the self-authored uia-test-app.exe Frida validation record (docs/30-v31-dynamic-validation.md)."
+        },
+        {
+          "id": "guest-render-uia-behavior",
+          "status": "not-applicable",
+          "reason": "No render/UIA/behavior dynamic experiment was scoped for this target in the static regression matrix; these adapters remain separate and are not claimed for this sample."
+        },
+        {
+          "id": "local-model-8-role-pipeline",
+          "status": "skip",
+          "reason": "Optional local llama.cpp model server/GGUF was not configured for this matrix run; static heuristic pipeline only."
+        }
+      ]
+    },
+    {
+      "id": "registry-udp-probe",
+      "label": "注册表 UDP 探针.exe",
+      "sourceClass": "self_authored_probe",
+      "sha256": "393fc1d13ce15e31cc0d13d7b8e87f7fac54b5528bcec7a7b5fc96d73b437401",
+      "size": null,
+      "format": "pe",
+      "analysisId": "an_20261225084039_a3b0f2a77bdf2e5c",
+      "counts": {
+        "entities": 54,
+        "imports": 1,
+        "libraries": 1,
+        "sections": 3,
+        "stringEntities": 47,
+        "claims": 0,
+        "evidence": 5,
+        "unknowns": 1
+      },
+      "evidenceKinds": [
+        "triage",
+        "binary-structure",
+        "strings",
+        "tool-routing",
+        "sample-bytes"
+      ],
+      "claimCategories": [],
+      "fakeUiTokensFound": [],
+      "uiSurfaceState": "Empty",
+      "checks": [
+        {
+          "id": "static-analysis",
+          "status": "pass",
+          "detail": "--analyze exit 0; format=pe; 54 entities; 0 claims; 5 evidence; 1 unknowns; dynamicExecuted=false"
+        },
+        {
+          "id": "workbench-real-tabs-provenance",
+          "status": "pass",
+          "detail": "IR-backed imports=1, libraries=1, stringEntities=47, claims=0, evidence=5; no hard-coded fake UI tokens: true"
+        },
+        {
+          "id": "ui-surface-policy",
+          "status": "pass",
+          "detail": "state=Empty; dedicatedAppModel=false; runtimeCaptured=false. No simulated Dock rendered."
+        },
+        {
+          "id": "static-report-generation",
+          "status": "pass",
+          "detail": "reportPath exists=true"
+        },
+        {
+          "id": "case-report-workflow",
+          "status": "pass",
+          "detail": "--case-add-run exit 0; --case-report exit 0; reports/index.html created (15064 bytes)"
+        },
+        {
+          "id": "guest-dynamic-runtime",
+          "status": "skip",
+          "reason": "Static-only matrix target; the real Guest dynamic path is covered separately by the self-authored uia-test-app.exe Frida validation record (docs/30-v31-dynamic-validation.md)."
+        },
+        {
+          "id": "guest-render-uia-behavior",
+          "status": "not-applicable",
+          "reason": "No render/UIA/behavior dynamic experiment was scoped for this target in the static regression matrix; these adapters remain separate and are not claimed for this sample."
+        },
+        {
+          "id": "local-model-8-role-pipeline",
+          "status": "skip",
+          "reason": "Optional local llama.cpp model server/GGUF was not configured for this matrix run; static heuristic pipeline only."
+        }
+      ]
+    }
+  ],
+  "notExecutedOrLimited": [
+    "No third-party sample binary was committed or attached.",
+    "Guest dynamic execution of the 5 real samples was not performed; dynamic validation is a separate self-authored probe record.",
+    "Local model 8-role pipeline was not run (no model server/GGUF configured).",
+    "Render/UIA/behavior dynamic adapters were not exercised against these samples."
+  ]
+}

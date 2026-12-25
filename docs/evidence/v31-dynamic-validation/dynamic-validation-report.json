@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "kind": "v31-guest-dynamic-validation",
+  "status": "confirmed",
+  "productVersion": "3.1.0",
+  "generatedAt": "2026-12-25T08:43:21Z",
+  "command": {
+    "binary": "target/release/OmniREStudio.exe (v3.1.0)",
+    "cli": "--guest-frida --sample <target/release/uia-test-app.exe> --ir <static analysis-ir.json> --out <guest-frida-evidence> --duration 5 --accel whpx --data-dir <target/v31-dynamic-validation> --json",
+    "accelerator": "whpx",
+    "durationSec": 5,
+    "elapsedSeconds": 124,
+    "exitCode": 0
+  },
+  "sample": {
+    "file": "uia-test-app.exe",
+    "sourceClass": "self_authored_benign_probe",
+    "sha256": "0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+    "size": 1214747,
+    "committed": false,
+    "note": "Built from examples/uia-test-app; binary not committed."
+  },
+  "runtime": {
+    "qemu": null,
+    "whpx": true,
+    "fridaTransport": "QEMU SLIRP restrict=on + per-run token loopback hostfwd",
+    "fridaVersion": "17.32.1",
+    "note": "Guest runtime/evidence artifacts were produced from the local Windows qcow2 with QEMU/WHPX."
+  },
+  "evidenceV3": {
+    "path": "docs/evidence/v31-dynamic-validation/api-sequence-evidence.v3.json",
+    "sha256": "55247e1a3e6f90f0c7b88947a852ff47459b6332cb4b0164188959e9140fbaa1",
+    "bytes": 21239,
+    "status": "confirmed",
+    "totalCalls": 41,
+    "distinctApiCount": 6,
+    "distinctApis": [
+      "CreateFileW",
+      "CreateWindowExW",
+      "GetProcAddress",
+      "LoadLibraryExW",
+      "RegOpenKeyExW",
+      "RegQueryValueExW"
+    ],
+    "categories": [
+      {
+        "category": "dynamic-load",
+        "callCount": 8,
+        "apis": [
+          "GetProcAddress",
+          "LoadLibraryExW"
+        ],
+        "callSeqs": [
+          0,
+          1,
+          8,
+          15,
+          21,
+          23,
+          24,
+          31
+        ]
+      },
+      {
+        "category": "file-system",
+        "callCount": 2,
+        "apis": [
+          "CreateFileW"
+        ],
+        "callSeqs": [
+          9,
+          37
+        ]
+      },
+      {
+        "category": "gui",
+        "callCount": 10,
+        "apis": [
+          "CreateWindowExW"
+        ],
+        "callSeqs": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          11,
+          13,
+          22,
+          30,
+          32
+        ]
+      },
+      {
+        "category": "registry",
+        "callCount": 21,
+        "apis": [
+          "RegOpenKeyExW",
+          "RegQueryValueExW"
+        ],
+        "callSeqs": [
+          2,
+          10,
+          12,
+          14,
+          16,
+          17,
+          18,
+          19,
+          20,
+          25,
+          26,
+          27,
+          28,
+          29,
+          33,
+          34,
+          35,
+          36,
+          38,
+          39,
+          40
+        ]
+      }
+    ],
+    "completeness": {
+      "allowlistSize": 15,
+      "allowlistSizeBasis": "bundled-probe-allowlist-v1",
+      "hookedCount": 12,
+      "hookedApis": [
+        "kernel32.dll!CreateFileW",
+        "kernel32.dll!CreateFileA",
+        "kernel32.dll!LoadLibraryW",
+        "kernel32.dll!LoadLibraryExW",
+        "kernel32.dll!GetProcAddress",
+        "kernel32.dll!CreateProcessW",
+        "advapi32.dll!RegOpenKeyExW",
+        "advapi32.dll!RegQueryValueExW",
+        "advapi32.dll!RegCreateKeyExW",
+        "user32.dll!MessageBoxW",
+        "user32.dll!CreateWindowExW",
+        "shell32.dll!ShellExecuteExW"
+      ],
+      "observedDistinctApis": 6,
+      "totalCallsObserved": 41,
+      "callsIncludedInSequence": 41,
+      "droppedCalls": 0,
+      "unreadableArgs": 2,
+      "sequenceTruncated": false,
+      "sequenceOrdering": "onLeave-completion-order"
+    }
+  },
+  "irLink": {
+    "analysisId": "an_20261225084051_1037b2b1631b167b",
+    "irEvidenceId": "ev_cb9e67b22f44f242",
+    "observedCategories": [
+      "dynamic-load",
+      "file-system",
+      "gui",
+      "registry"
+    ],
+    "confirmedClaimIds": [
+      "cl_30ffd9beba902f0b",
+      "cl_f2ca90f9d0d114ee",
+      "cl_3a07e6c902a8d9a9",
+      "cl_673b73487228cfc1"
+    ],
+    "unobservedClaimIds": [
+      "cl_09f705d05dccfbc8",
+      "cl_ba05394b4d0d7f7a"
+    ],
+    "dynamicOnlyCategories": [
+      "registry"
+    ],
+    "claimsEvaluated": 5,
+    "claimsUpgraded": 3,
+    "claimsCreated": 1,
+    "claimsNotObserved": 2,
+    "irCanonicalSha256": "c6605ca95bd44093a1877d5a021709671cb1a0613cdaae1f938edb2cbda329dc"
+  },
+  "analysisIr": {
+    "staticPath": "docs/evidence/v31-dynamic-validation/analysis-ir.static.json",
+    "staticSha256": "239d08f9b69de9a9f74fc2885c8921337075c07a61163af1f5a3c9059e0a832b",
+    "staticEvidenceCount": 5,
+    "staticClaimCount": 5,
+    "dynamicPath": "docs/evidence/v31-dynamic-validation/analysis-ir.dynamic.json",
+    "dynamicSha256": "7deb2e0f37f3caeb8a36103666c5655cf4cd1f0119d3009af2ac606ac1bcd7fc",
+    "dynamicEvidenceCount": 6,
+    "dynamicClaimCount": 6,
+    "guestObservedEvidence": [
+      {
+        "id": "ev_cb9e67b22f44f242",
+        "kind": "api-sequence",
+        "title": "Frida API sequence · uia-test-app.exe",
+        "method": "frida-interceptor-guest",
+        "trustDomain": "guest_observed",
+        "artifactRef": "D:/AI WORK/omni-studio/target/v31-dynamic-validation/guest-frida-evidence/api-sequence-evidence.v3.json",
+        "tags": [
+          "dynamic",
+          "frida",
+          "api-sequence",
+          "evidence-v3"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "id": "cl_30ffd9beba902f0b",
+        "category": "dynamic-load",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed"
+      },
+      {
+        "id": "cl_f2ca90f9d0d114ee",
+        "category": "file-system",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed"
+      },
+      {
+        "id": "cl_3a07e6c902a8d9a9",
+        "category": "gui",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed"
+      },
+      {
+        "id": "cl_09f705d05dccfbc8",
+        "category": "network",
+        "state": "Detected",
+        "dynamicObservation": "NotObserved"
+      },
+      {
+        "id": "cl_ba05394b4d0d7f7a",
+        "category": "process-control",
+        "state": "Detected",
+        "dynamicObservation": "NotObserved"
+      },
+      {
+        "id": "cl_673b73487228cfc1",
+        "category": "registry",
+        "state": "Confirmed",
+        "dynamicObservation": "Confirmed"
+      }
+    ]
+  },
+  "evidenceExplorerIntegration": {
+    "sessionDataDir": "target/v31-dynamic-validation",
+    "sessionId": "an_20261225084051_1037b2b1631b167b",
+    "sessionIrReplacedWithEnriched": true,
+    "note": "The enriched analysis-ir.dynamic.json is installed as the session analysis-ir.json, so GUI Evidence Explorer / Workbench Evidence tab load the GuestObserved api-sequence evidence and upgraded Confirmed claims from AnalysisIR."
+  },
+  "artifacts": [
+    {
+      "file": "docs/evidence/v31-dynamic-validation/analysis-ir.static.json",
+      "bytes": 115993,
+      "sha256": "239d08f9b69de9a9f74fc2885c8921337075c07a61163af1f5a3c9059e0a832b"
+    },
+    {
+      "file": "docs/evidence/v31-dynamic-validation/analysis-ir.dynamic.json",
+      "bytes": 118452,
+      "sha256": "7deb2e0f37f3caeb8a36103666c5655cf4cd1f0119d3009af2ac606ac1bcd7fc"
+    },
+    {
+      "file": "docs/evidence/v31-dynamic-validation/api-sequence-evidence.v3.json",
+      "bytes": 21239,
+      "sha256": "55247e1a3e6f90f0c7b88947a852ff47459b6332cb4b0164188959e9140fbaa1"
+    },
+    {
+      "file": "docs/evidence/v31-dynamic-validation/api-sequence-link.json",
+      "bytes": 650,
+      "sha256": "65c28089b08a2ea87b26e536a86e3aa71368e621f01fc85d7e0b8bc0c7d8fc27"
+    },
+    {
+      "file": "docs/evidence/v31-dynamic-validation/frida-hook-report.json",
+      "bytes": 17777,
+      "sha256": "8b031ab7e58bbb1e2818579ca06ae4f24d3f0fb6178c4b1119d45854e9ae6e85"
+    }
+  ],
+  "limitations": [
+    "One self-authored benign probe (uia-test-app.exe) only; does not establish generic third-party dynamic coverage.",
+    "Sequence order is Frida onLeave completion order; concurrent calls may interleave.",
+    "Frida evidence is GuestObserved for the observed allowlisted API calls/categories only; NotObserved claims are not proof of absence.",
+    "Frida transport uses QEMU SLIRP restrict=on with per-run token loopback hostfwd; separate from WS8 VirtIO-serial runtime channel."
+  ]
+}

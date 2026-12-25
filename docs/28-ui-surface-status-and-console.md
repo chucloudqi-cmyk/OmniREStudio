@@ -55,7 +55,7 @@ OmniREStudio.exe --doctor --json   (no QEMU/image env override; repo cwd)
 - `main.rs` starts with `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]`: release builds use the Windows GUI subsystem (no black console window on double-click); debug builds remain console-subsystem for local logs.
 - `attach_parent_console_if_cli()` runs first in `main()`. When any argument is present on Windows it calls `AttachConsole(ATTACH_PARENT_PROCESS = 0xFFFF_FFFF)` so `--version`, `--doctor --json`, `--analyze`, etc. keep writing to PowerShell/CMD stdout. Double-click GUI (no args) does not attach a console.
 - Verified PE Optional Header `Subsystem`: release `2` (Windows GUI), debug `3` (Windows Console).
-- Verified release CLI: `OmniREStudio.exe --version` prints `OmniRE Studio 3.0.0`; `--doctor --json` emits parseable JSON and exits 0.
+- Verified release CLI: `OmniREStudio.exe --version` prints `OmniRE Studio 3.1.0`; `--doctor --json` emits parseable JSON and exits 0.
 
 ## 4. Quality gates and honest limits
 

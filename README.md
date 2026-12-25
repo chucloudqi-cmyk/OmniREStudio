@@ -1,10 +1,10 @@
-[![CI](https://github.com/chucloudqi-cmyk/OmniREStudio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chucloudqi-cmyk/OmniREStudio/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/chucloudqi-cmyk/OmniREStudio/badge)](https://scorecard.dev/viewer/?uri=github.com/chucloudqi-cmyk/OmniREStudio) [![Release v3.0.0](https://img.shields.io/badge/release-v3.0.0-blue.svg)](https://github.com/chucloudqi-cmyk/OmniREStudio/releases/tag/v3.0.0) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/chucloudqi-cmyk/OmniREStudio/blob/main/licenses/OmniRE-Studio-MIT.txt) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18623/badge)](https://www.bestpractices.dev/projects/18623)
-<!-- Supply-chain badges: CI · OpenSSF Scorecard · Release v3.0.0 · License MIT · OpenSSF Best Practices -->
+[![CI](https://github.com/chucloudqi-cmyk/OmniREStudio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chucloudqi-cmyk/OmniREStudio/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/chucloudqi-cmyk/OmniREStudio/badge)](https://scorecard.dev/viewer/?uri=github.com/chucloudqi-cmyk/OmniREStudio) [![Release v3.0.0](https://img.shields.io/badge/release-v3.1.0-blue.svg)](https://github.com/chucloudqi-cmyk/OmniREStudio/releases/tag/v3.1.0) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/chucloudqi-cmyk/OmniREStudio/blob/main/licenses/OmniRE-Studio-MIT.txt) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18623/badge)](https://www.bestpractices.dev/projects/18623)
+<!-- Supply-chain badges: CI · OpenSSF Scorecard · Release v3.1.0 · License MIT · OpenSSF Best Practices -->
 
 # I got tired of risking my host PC for Windows app reversing, so I built an offline QEMU reverse-engineering workstation in Rust
 
-**Latest tagged release: v3.0.0; current `main`: v3.1.0 release-ready — a verifiable local reverse-engineering workstation (可验证的本地逆向工作站工程版), source-only.** Static analysis, isolated guest execution and schema-checked evidence live in one Rust desktop app; no VM images, model weights, binaries or third-party samples are shipped.
-**Version evolution, release notes and audit evidence:** [CHANGELOG.md](CHANGELOG.md) · [v3.1.0 main-ready notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [v3.1–v4.0 roadmap](ROADMAP.md)
+**Latest tagged release: v3.1.0 — a verifiable local reverse-engineering workstation (可验证的本地逆向工作站工程版), source-only.** Static analysis, isolated guest execution and schema-checked evidence live in one Rust desktop app; no VM images, model weights, binaries or third-party samples are shipped.
+**Version evolution, release notes and audit evidence:** [CHANGELOG.md](CHANGELOG.md) · [v3.1.0 release notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [v3.1–v4.0 roadmap](ROADMAP.md)
 
 ![Workflow overview](docs/github/demo.gif)
 
@@ -51,6 +51,7 @@ These spawn the target on your host. Use only for self-authored or fully trusted
 | **WS4 behavior diff** | BehaviorSpec v2, clean-room guard, differential runner | Bounded — self-authored CLI | [Behavior record](docs/20-ws4-behavior-spec-differential.md) |
 | **WS5 models & Ghidra** | Local model routing, Ghidra headless adapter, tool manifests | Verified — inventory + decompile | [Ghidra evidence](docs/evidence/m3-workbench/ghidra-real-install-decompile.json) · [Inventory](docs/evidence/m3-workbench/ghidra-real-install-smoke.json) |
 | **Desktop UI** | Bilingual zh/en shell, live Settings, drag-drop import | Verified — local GUI | [Settings + i18n](docs/27-settings-and-i18n.md) |
+| **v3.1 validation** | Real-software static matrix + Guest Frida dynamic IR | 5 samples · 25 checks pass | [Matrix](docs/29-v31-regression-matrix.md) · [Dynamic](docs/30-v31-dynamic-validation.md) |
 | **Engineering gates** | CI, audit/deny, SBOM, installer, Scorecard, SLSA | Verified — local + CI | [Supply chain](docs/23-supply-chain-baseline.md) · [Release gates](docs/evidence/v3.0.0-release-gates.json) |
 
 ## Known limits
@@ -74,6 +75,6 @@ Open-source reverse engineering is a mature, complementary ecosystem. Without na
 
 - **Architecture:** Rust egui host (static IR, evidence, models) + QEMU guest execution plane — [docs/01-system-architecture.md](docs/01-system-architecture.md) · [docs/09-security-boundaries.md](docs/09-security-boundaries.md)
 - **Knowledge base:** 68 embedded RE seeds across 30 categories in [knowledge/re-seeds.json](knowledge/re-seeds.json); convert recordings with `--knowledge --record-sample`.
-- **Releases & roadmap:** [v3.1.0 main-ready notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [version evolution](CHANGELOG.md) · [v3.1–v4.0 roadmap](ROADMAP.md) · [test records](docs/10-test-records.md)
+- **Releases & roadmap:** [v3.1.0 release notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [version evolution](CHANGELOG.md) · [v3.1–v4.0 roadmap](ROADMAP.md) · [test records](docs/10-test-records.md)
 - **Supply chain & notices:** [docs/23-supply-chain-baseline.md](docs/23-supply-chain-baseline.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - **Launch playbook:** [docs/github-launch-kit.md](docs/github-launch-kit.md)
