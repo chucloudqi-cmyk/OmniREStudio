@@ -1,9 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![recursion_limit = "512"]
+mod app;
+mod design_system;
 mod file_dialog;
 mod i18n;
+mod layout;
+mod pages;
+mod services;
 mod settings;
+mod themes;
 mod ui;
+#[allow(dead_code)]
+mod ui_surface;
 
 use std::env;
 use std::fs;

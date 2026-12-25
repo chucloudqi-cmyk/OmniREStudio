@@ -22,6 +22,19 @@ Current state: the latest tagged release is **v3.1.0** (source-only, immutable);
 - [x] **Real third-party authorized software regression matrix (static scope).** 5 local authorized samples — SodaMusicLauncher.exe, MyDockFinder dock.exe, Windows built-in notepad.exe / mspaint.exe, and a self-authored Win32 UDP probe — 25 pass / 0 fail / 10 skip / 5 not-applicable across static analysis, Workbench provenance, UI Surface honesty, static report and case-report workflow. Samples not committed. Guest dynamic/render/UIA were explicitly skipped/not-applicable for these static targets. See [docs/29-v31-regression-matrix.md](docs/29-v31-regression-matrix.md). Dynamic validation is a separate self-authored probe record: [docs/30-v31-dynamic-validation.md](docs/30-v31-dynamic-validation.md).
 - [x] **v3.1.0 release cut:** workspace version bumped to `3.1.0`; final gates passed; annotated tag `v3.1.0` and source-only GitHub Release published. `v3.0.0` remains immutable.
 
+## Post-v3.1.0 main — Modern workstation UI foundation (unreleased)
+
+> This work sits on `main` after the immutable `v3.1.0` tag and will ship in the next release cut; workspace version stays `3.1.0` for now. It replaces the presentation/interaction layer only and does not change Evidence trust rules.
+
+- [x] **M1 — Design system + workstation shell + dual themes:** reusable components/icons/typography, dark `#11151B` / light `#F5F7FA` palettes with unified status semantics, 52 px top bar, 220/56 px navigation, 300 px Inspector, resizable bottom panel and 24 px status bar; theme switch preserves state.
+- [x] **M2 — Home overview + persistent layout:** import/case cards, layout preferences persisted in `config/ui.json`, bottom-panel hide/drag and reset; narrow-window auto-collapse.
+- [x] **M3 — Workbench + Evidence Center + retrieval:** 11-tab IR viewer, entity tree, context menu, two-pane Evidence Center with Claims/Evidence/Unknowns and trust filters, cross-IR top-bar search, Ctrl+K command palette.
+- [x] **M4 — Behavior Graph + Runtime Lab + Agent Workspace:** 5-column real-IR relationship canvas with static/dynamic/model distinctions and timeline; runtime probes, isolation preview and dangerous Guest-capture confirmation; 4-stage plan, 8-role panel, ModelInferred approval boundary (sign-off only) and local assistant panel; keyboard shortcuts.
+- [x] **Verification:** 179 workspace tests pass, workspace clippy `-D warnings` clean, release CLI/PE subsystem compatibility preserved; local visual/interaction QA documented in [docs/31-ui-redesign.md](docs/31-ui-redesign.md). Screenshots are local-only and not committed.
+- [ ] **Next release cut:** bump workspace version and publish release notes including the UI refactor (do not rewrite the immutable v3.1.0 tag/release).
+- [ ] **Follow-up QA:** real keyboard-input end-to-end pass for top-bar search/palette filtering, real Ghidra decompile rendered in the new Decompiler tab, ModelInferred approval click-through with real model evidence, and 980×640 / 200% DPI visual checks.
+
+
 ## v3.2 — Deep behavior analysis (core differentiator)
 
 **Goal:** make behavior understandable as a connected graph instead of isolated artifacts.

@@ -24,5 +24,13 @@
 - [Supply-Chain & OpenSSF Scorecard Baseline](23-supply-chain-baseline.md)
 - [v3.0 Roadmap](24-v3.0-roadmap.md)
 
+- [WS9 Frida API Sequence Evidence v3](25-ws9-frida-evidence-v3.md)
+- [VirtIO-serial Primary Acceptance](26-virtio-serial-primary-acceptance.md)
+- [Settings and i18n](27-settings-and-i18n.md)
+- [UI Surface Status and Console](28-ui-surface-status-and-console.md)
+- [v3.1 Regression Matrix](29-v31-regression-matrix.md)
+- [v3.1 Dynamic Validation](30-v31-dynamic-validation.md)
+- [Modern Workstation UI Refactor (post-v3.1.0 main)](31-ui-redesign.md)
+
 Repository README: [../README.md](../README.md)
 

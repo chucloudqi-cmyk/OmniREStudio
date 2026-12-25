@@ -4,16 +4,30 @@ OmniRE Studio is a **source-only** local reverse-engineering workstation enginee
 
 **Release state:** the latest tagged release is **v3.1.0** (source-only, immutable); `v3.0.0` remains immutable and historic. Workspace version is **3.1.0**. Records below are engineering milestones, not a claim of complete or certified reverse-engineering capability.
 
+> **Unreleased on main (post-v3.1.0):** the modern workstation UI refactor M1–M4 is merged on `main` after the immutable `v3.1.0` tag. The workspace version stays `3.1.0` until the next release cut; see [docs/31-ui-redesign.md](docs/31-ui-redesign.md).
+
 ## At a glance
 
 | Version | Date | Status | Theme | Detailed notes |
 |---|---|---|---|---|
+| **main (post-v3.1.0)** | 2026-12-25 | Unreleased on main — not in v3.1.0 tag/Release | Modern workstation UI M1–M4: design system, dual themes, six-page shell, command palette, search, layout persistence | [docs/31-ui-redesign.md](docs/31-ui-redesign.md) |
 | **v0.1.0** | 2026-12-23 | Initial open-source prototype (no git tag) | Base framework, offline static analysis, QEMU-isolated prototype, built-in RE knowledge | commit `18da44b` |
 | **v2.0.0-alpha** | 2026-12-23 | Pre-release tag | Automated Frida loop, pre-authorized guest firewall, per-run token, 10/10 acceptance | [docs/releases/v2.0.0-alpha.md](docs/releases/v2.0.0-alpha.md) |
 | **v2.0.0-rc** | 2026-12-23 | Pre-release tag | WS2–WS5 implementation, WS6 engineering baseline, P1/P2 hardening | [docs/releases/v2.0.0-rc.md](docs/releases/v2.0.0-rc.md) |
 | **v2.0.0** | 2026-12-23 | Formal source-only release | Six workstreams WS1–WS6 + P1/P2 security hardening | [docs/releases/v2.0.0.md](docs/releases/v2.0.0.md) |
 | **v3.0.0** | 2026-12-24 | Formal source-only release (immutable tag) | M1 COM2 runtime transport · M2 Render Evidence v3 + QPC · M3 workbench, dependency closeout and real smokes | [docs/releases/v3.0.0.md](docs/releases/v3.0.0.md) |
 | **v3.1.0** | 2026-12-25 | **Formal source-only release (immutable tag)** | WS9 Frida API sequence → Evidence v3 · VirtIO-serial primary path (signed driver, unpaced stream, scheduled-task launch, 10/10) · real Ghidra 12.2 decompile · README slimming · regression matrix + real Guest dynamic validation | [docs/releases/v3.1.0.md](docs/releases/v3.1.0.md) |
+
+## Unreleased on main — Modern workstation UI refactor (M1–M4)
+
+> **Not part of the immutable `v3.1.0` tag or GitHub Release.** This is a presentation/interaction-layer refactor on `main`; backends, CLI flags, AnalysisIR and Evidence trust semantics are unchanged.
+
+- **M1 — Design system + app shell + dual themes.** Added `design_system/`, `themes/`, `layout/`, `pages/`, `services/` and `app/`; 52 px top bar, 220/56 px left navigation, 300 px Inspector, 180 px resizable bottom panel, 24 px status bar. Dark `#11151B` and light `#F5F7FA` palettes share semantic `Confirmed/Detected/Unknown/Contradicted/Pending/Running/Failed` colors; `ThemeMode` and `LayoutPreferences` persist in `config/ui.json`. Theme switching preserves case, selection and tabs; narrow windows auto-collapse navigation.
+- **M2 — Home, case switching and persistent layout.** Overview cards, local import/drag-drop, recent cases, next steps, environment/recent-evidence cards; bottom panel hide (Ctrl+J) and drag height (96–360 px) persist; layout reset supported.
+- **M3 — Analysis Workbench + Evidence Center + retrieval.** 11-tab workbench viewer with entity tree, context menu, Inspector and bottom dock; Evidence Center two-pane `Claims / Evidence / Unknowns` with trust-domain filters and Claim↔Evidence navigation; top-bar cross-IR search; Ctrl+K command palette for pages, import, analysis, theme/layout toggles and runtime probes.
+- **M4 — Behavior Graph + Runtime Lab + Agent Workspace.** Five-column IR relationship canvas (Sample/modules → Static clues → Imports/APIs → Claims → Evidence) with filters, static/dynamic/model edge distinctions and evidence timeline; Runtime Lab with live probes, isolation/preset checks, safe command preview and explicit confirmation for dangerous Guest capture; Agent Workspace with four-stage plan, eight-role panel, ModelInferred advisory approval gate (sign-off only, trust domain unchanged) and local assistant chat. Shortcuts: Ctrl+K/B/J/I, Ctrl+Shift+L, Ctrl+O, Esc.
+- **Honest boundaries.** Decompiler tab renders only the real Ghidra CLI adapter boundary (no fabricated pseudocode); Exports/Resources are IR-backed only; UI Surface keeps `Empty / RuntimeCaptured / DedicatedAppModel`; human approval does not promote ModelInferred to Verified. Dangerous Guest capture confirmation was exercised, but final launch was not confirmed in UI automation; no QEMU run was started for UI QA.
+- **Verification (2026-12-25).** `cargo test --workspace` **179 passed / 0 failed** (new unit tests for theme tokens/status mapping, six primary pages + workbench tabs, theme parsing and layout clamps); `cargo clippy --workspace --all-targets -- -D warnings` 0 warnings; release build `--version` reported `OmniRE Studio 3.1.0`, `--doctor --json` exited 0 with `ready=true`, PE subsystem 2 preserved. Local-only screenshots (not committed) covered dark/light zh/en pages, theme-switch state retention, 1400×1050 responsiveness, bottom-panel hide/drag persistence, Ctrl+K navigation and the dangerous-capture confirmation modal. Details and gaps: [docs/31-ui-redesign.md](docs/31-ui-redesign.md).
 
 ## v3.1.0 — Engineering reliability & real-software validation (formal source-only release)
 

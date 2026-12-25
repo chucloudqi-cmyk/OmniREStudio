@@ -25,6 +25,78 @@ impl ThemeDensity {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    #[default]
+    Dark,
+    Light,
+}
+
+impl ThemeMode {
+    pub fn label(self, lang: Lang) -> &'static str {
+        match self {
+            ThemeMode::Dark => tr(lang, "settings.theme.dark"),
+            ThemeMode::Light => tr(lang, "settings.theme.light"),
+        }
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            ThemeMode::Dark => "dark",
+            ThemeMode::Light => "light",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "dark" | "night" => Some(ThemeMode::Dark),
+            "light" | "day" => Some(ThemeMode::Light),
+            _ => None,
+        }
+    }
+
+    pub fn toggled(self) -> Self {
+        match self {
+            ThemeMode::Dark => ThemeMode::Light,
+            ThemeMode::Light => ThemeMode::Dark,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct LayoutPreferences {
+    /// 220 px expanded / 56 px icon rail when collapsed.
+    pub left_nav_collapsed: bool,
+    /// 300 px inspector under the top bar; can be collapsed to reclaim reading width.
+    pub right_inspector_collapsed: bool,
+    /// Bottom log / calls / tasks panel (180 px default, drag-resizable).
+    pub bottom_panel_visible: bool,
+    pub bottom_panel_height: f32,
+    pub inspector_width: f32,
+}
+
+impl Default for LayoutPreferences {
+    fn default() -> Self {
+        Self {
+            left_nav_collapsed: false,
+            right_inspector_collapsed: false,
+            bottom_panel_visible: true,
+            bottom_panel_height: 180.0,
+            inspector_width: 300.0,
+        }
+    }
+}
+
+impl LayoutPreferences {
+    pub fn clamped(mut self) -> Self {
+        self.bottom_panel_height = self.bottom_panel_height.clamp(96.0, 360.0);
+        self.inspector_width = self.inspector_width.clamp(260.0, 420.0);
+        self
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum GuestTransportPref {
@@ -62,6 +134,9 @@ pub struct UiPreferences {
     pub schema_version: u32,
     pub language: Lang,
     pub density: ThemeDensity,
+    pub theme: ThemeMode,
+    #[serde(default)]
+    pub layout: LayoutPreferences,
     /// Empty = data/reports. Env: OMNI_STUDIO_REPORT_DIR.
     pub report_dir: String,
     /// Empty = auto-detect. Env: OMNI_QEMU_PATH.
@@ -84,6 +159,8 @@ struct StoredUiPreferences {
     schema_version: Option<u32>,
     language: Option<Lang>,
     density: Option<ThemeDensity>,
+    theme: Option<ThemeMode>,
+    layout: Option<LayoutPreferences>,
     report_dir: Option<String>,
     qemu_path: Option<String>,
     guest_image_path: Option<String>,
@@ -103,10 +180,13 @@ impl UiPreferences {
         let no_web = env::var("OMNI_STUDIO_NO_WEB")
             .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off"))
             .unwrap_or(true);
+        let theme = env::var("OMNI_STUDIO_THEME").ok().and_then(|v| ThemeMode::parse(&v)).unwrap_or_default();
         Self {
             schema_version: 1,
             language: default_language(),
             density: ThemeDensity::Comfortable,
+            theme,
+            layout: LayoutPreferences::default(),
             report_dir: env::var("OMNI_STUDIO_REPORT_DIR").unwrap_or_default(),
             qemu_path: env::var("OMNI_QEMU_PATH").unwrap_or_default(),
             guest_image_path: env::var("OMNI_QEMU_IMAGE")
@@ -134,6 +214,8 @@ impl UiPreferences {
                 if let Some(v) = stored.schema_version { prefs.schema_version = v.max(1); }
                 if let Some(v) = stored.language { prefs.language = v; }
                 if let Some(v) = stored.density { prefs.density = v; }
+                if let Some(v) = stored.theme { prefs.theme = v; }
+                if let Some(v) = stored.layout { prefs.layout = v.clamped(); }
                 if let Some(v) = stored.report_dir { prefs.report_dir = v; }
                 if let Some(v) = stored.qemu_path { prefs.qemu_path = v; }
                 if let Some(v) = stored.guest_image_path { prefs.guest_image_path = v; }
@@ -143,6 +225,7 @@ impl UiPreferences {
                 if let Some(v) = stored.no_web { prefs.no_web = v; }
             }
         }
+        prefs.layout = prefs.layout.clamped();
         prefs
     }
 
@@ -165,6 +248,7 @@ impl UiPreferences {
         set_or_clear("OMNI_STUDIO_REPORT_DIR", &self.report_dir);
         set_or_clear("OMNI_STUDIO_GUEST_TRANSPORT", self.guest_transport.code());
         set_or_clear("OMNI_STUDIO_LANG", self.language.code());
+        set_or_clear("OMNI_STUDIO_THEME", self.theme.code());
         env::set_var("OMNI_STUDIO_NO_WEB", if self.no_web { "1" } else { "0" });
     }
 
@@ -350,6 +434,9 @@ mod tests {
         let mut prefs = UiPreferences::from_env();
         prefs.language = Lang::En;
         prefs.density = ThemeDensity::Compact;
+        prefs.theme = ThemeMode::Light;
+        prefs.layout.bottom_panel_height = 236.0;
+        prefs.layout.right_inspector_collapsed = true;
         prefs.report_dir = dir.join("reports-out").display().to_string();
         prefs.qemu_path = "C:/qemu/qemu-system-x86_64.exe".into();
         prefs.guest_image_path = "D:/vm/windows10-pro.qcow2".into();
@@ -363,9 +450,14 @@ mod tests {
         let raw: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(raw["language"], "en");
         assert_eq!(raw["guestTransport"], "com2");
+        assert_eq!(raw["theme"], "light");
+        assert_eq!(raw["layout"]["bottomPanelHeight"], 236.0);
         let loaded = UiPreferences::load(&dir);
         assert_eq!(loaded.language, Lang::En);
         assert_eq!(loaded.density, ThemeDensity::Compact);
+        assert_eq!(loaded.theme, ThemeMode::Light);
+        assert_eq!(loaded.layout.bottom_panel_height, 236.0);
+        assert!(loaded.layout.right_inspector_collapsed);
         assert_eq!(loaded.guest_transport, GuestTransportPref::Com2);
         assert_eq!(loaded.report_dir, prefs.report_dir);
         assert!(loaded.no_web);
@@ -375,6 +467,9 @@ mod tests {
         let partial = UiPreferences::load(&dir);
         assert_eq!(partial.language, Lang::Zh);
         assert_eq!(partial.density, ThemeDensity::Compact);
+        assert_eq!(partial.theme, ThemeMode::Dark);
+        assert!(partial.layout.bottom_panel_visible);
+        assert_eq!(partial.layout.bottom_panel_height, 180.0);
         fs::remove_dir_all(&dir).ok();
     }
 
@@ -399,5 +494,41 @@ mod tests {
         assert_eq!(st.scheduled_task.state, CheckState::Ok);
         assert!(st.scheduled_task.detail.contains("OmniREVirtioRuntime"));
         assert_eq!(st.image_sha256.as_deref(), Some("abc123"));
+    }
+
+    #[test]
+    fn theme_mode_parse_toggle_and_layout_bounds() {
+        assert_eq!(ThemeMode::parse(" Light "), Some(ThemeMode::Light));
+        assert_eq!(ThemeMode::parse("night"), Some(ThemeMode::Dark));
+        assert_eq!(ThemeMode::parse("sepia"), None);
+        assert_eq!(ThemeMode::Dark.code(), "dark");
+        assert_eq!(ThemeMode::Light.code(), "light");
+        assert_eq!(ThemeMode::Dark.toggled(), ThemeMode::Light);
+        assert_eq!(ThemeMode::Light.toggled(), ThemeMode::Dark);
+
+        let defaults = LayoutPreferences::default();
+        assert!(!defaults.left_nav_collapsed);
+        assert!(!defaults.right_inspector_collapsed);
+        assert!(defaults.bottom_panel_visible);
+        assert_eq!(defaults.bottom_panel_height, 180.0);
+        assert_eq!(defaults.inspector_width, 300.0);
+
+        let low = LayoutPreferences {
+            bottom_panel_height: 10.0,
+            inspector_width: 10.0,
+            ..Default::default()
+        }
+        .clamped();
+        assert_eq!(low.bottom_panel_height, 96.0);
+        assert_eq!(low.inspector_width, 260.0);
+
+        let high = LayoutPreferences {
+            bottom_panel_height: 999.0,
+            inspector_width: 999.0,
+            ..Default::default()
+        }
+        .clamped();
+        assert_eq!(high.bottom_panel_height, 360.0);
+        assert_eq!(high.inspector_width, 420.0);
     }
 }
