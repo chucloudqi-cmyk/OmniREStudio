@@ -219,6 +219,9 @@ fn approval_panel(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, the
                     ui.add_space(2.0);
                     ui.label(RichText::new(truncate_chars(&title, 80)).color(p.text).size(12.0).strong());
                     ui.add(egui::Label::new(RichText::new(truncate_chars(&summary, 140)).color(p.muted).size(11.0)).wrap());
+                    if approved {
+                        ui.add(egui::Label::new(RichText::new(tr(lang, "agent.approval.signed_only")).color(p.muted).size(10.8)).wrap());
+                    }
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&id).monospace().color(p.muted).size(10.2));
                         let _ = i;
@@ -230,6 +233,7 @@ fn approval_panel(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, the
                                     confirm_label: tr(lang, "agent.approval.confirm_action").to_owned(),
                                     cancel_label: tr(lang, "common.cancel").to_owned(),
                                     danger: false,
+                                    born: std::time::Instant::now(),
                                     action: ConfirmAction::ApproveModelEvidence(id.clone()),
                                 });
                             }
@@ -246,6 +250,13 @@ fn approval_panel(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, the
         ui.add_space(4.0);
         hline(ui, theme);
         ui.add_space(6.0);
+        ui.add(egui::Label::new(RichText::new(tr(lang, "agent.approval.signed_only")).color(p.muted).size(10.8)).wrap());
+        let approved_count = ir.evidence.iter().filter(|e| matches!(e.trust_domain, TrustDomain::ModelInferred) && app.approved_model_evidence.contains(&e.id)).count();
+        if approved_count > 0 {
+            let log = crate::services::evidence_service::advisory_approval_log_path(&app.data_dir);
+            ui.add(egui::Label::new(RichText::new(format!("{}: {}", tr(lang, "agent.approval.logged"), log.display())).monospace().color(p.muted).size(10.2)).wrap());
+        }
+        ui.add_space(4.0);
         let conflicts = ir.claims.iter().filter(|c| matches!(c.state, studio_core::ir::ClaimState::Contradicted)).count();
         ui.horizontal(|ui| {
             badge(ui, theme, &format!("{} {}", conflicts, tr(lang, "status.contradicted")), if conflicts > 0 { Status::Contradicted } else { Status::Unknown });

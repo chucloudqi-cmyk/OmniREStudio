@@ -132,7 +132,7 @@ impl GhidraHeadlessAdapter {
                 return Ok(Self { home, analyze_headless: exe, version, license: GHIDRA_LICENSE });
             }
         }
-        for key in ["OMNI_GHIDRA_HOME", "GHIDRA_HOME"] {
+        for key in ["OMNI_GHIDRA_HOME", "GHIDRA_HOME", "GHIDRA_INSTALL_DIR"] {
             if let Ok(v) = env::var(key) {
                 let home = PathBuf::from(v.trim());
                 if !v.trim().is_empty() {

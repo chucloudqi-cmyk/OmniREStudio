@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "analysisId": "an_model_inferred_fixture",
+  "environmentFingerprint": "fp_model_inferred_fixture",
+  "environment": {
+    "schemaVersion": 1,
+    "product": "OmniRE Studio",
+    "omniVersion": "3.1.0",
+    "rulesVersion": "2026.12.22.r1",
+    "platform": "windows",
+    "arch": "x86_64",
+    "executionLevel": "L2",
+    "networkPolicy": "none",
+    "dynamicEnabled": false,
+    "vmBackend": "qemu:ready",
+    "modelMode": "local-only; heuristic-offline when local llama.cpp endpoint is not reachable",
+    "toolPacks": [
+      "org.omnire.static-disasm@1.0.0",
+      "org.omnire.ghidra-headless@1.0.0",
+      "org.omnire.dynamic-frida@1.0.0",
+      "org.omnire.gui-uia@1.0.0",
+      "org.omnire.render-capture@1.0.0",
+      "org.omnire.diff-verify@1.0.0"
+    ],
+    "sampleFingerprint": "0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+    "analysisProfileHash": "a62377bb528b6eef92478d6ac2dca603b2856cb56f784807d119dc83038ba5b2",
+    "createdAt": "2026-12-25T10:13:06Z"
+  },
+  "sample": {
+    "target": "fixture://uia-test-app.exe",
+    "kind": "file",
+    "format": "pe",
+    "sha256": "0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+    "size": 1214747,
+    "files": 1,
+    "entropy": 6.5807,
+    "primaryCandidate": null
+  },
+  "entities": [],
+  "relations": [],
+  "evidence": [
+    {
+      "id": "ev_8682aed29ab089ad",
+      "kind": "model-role:planner",
+      "title": "Model role · Planner / Router (Plan)",
+      "method": "llama.cpp-local",
+      "confidence": "inferred",
+      "trustDomain": "model_inferred",
+      "summary": "schema=planner-output/v1 validJson=true :: {\n  \"goals\": [\n    {\n      \"id\": \"goal1\",\n      \"title\": \"Identify all static imports in the executable\",\n      \"why\": \"To understand the dependencies and potential vulnerabilities.\"\n    },\n    {\n      \"id\": \"goal2\",\n      \"title\": \"Analyze the static clues to determine the type of each import\",\n      \"why\": \"To understand the nature of the imports and their potential impact.\"\n    },\n    {\n      \"id\": \"goal3\",\n      \"title\": \"Validate the static clues using the provided evidence\",\n      \"why\": \"To ensure the accuracy of the static clues.\"\n    }\n  ],\n  \"questions\": [\n    \"What are the static imports in the executable?\",\n    \"What is the type of each static import?\",\n    \"How do I validate the static clues using the provided evidence?\"\n  ],\n  \"toolPlan\": [\n    \"Use a static analysis tool to identify all static imports in the executable.\",\n    \"Analyze the static clues to determine the type of each import.\",\n    \"Validate the static clues using the provided evidence.\",\n    \"Review the results to ensure accuracy.\"\n  ]\n}",
+      "anchor": null,
+      "artifactRef": null,
+      "tags": [
+        "model-role",
+        "planner",
+        "json-valid"
+      ],
+      "createdAt": "2026-12-25T10:27:37Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "cl_fixture_model_advisory",
+      "statement": "Model advisory: validate static imports against independent evidence before drawing conclusions",
+      "category": "model-note",
+      "state": "Unverified",
+      "confidence": "low",
+      "evidenceIds": [
+        "ev_8682aed29ab089ad"
+      ],
+      "dynamicObservation": "NotObserved",
+      "note": "Advisory only; human sign-off must never promote trust domain or claim state."
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "unk_fixture_model_advisory",
+      "question": "ModelInferred advisory requires independent validation before promotion",
+      "impact": "Planner output is advisory planning only, not Confirmed behavior",
+      "priority": "medium",
+      "evidenceIds": [
+        "ev_8682aed29ab089ad"
+      ]
+    }
+  ],
+  "capabilityStates": {
+    "items": [],
+    "counts": {},
+    "dynamicExecuted": false,
+    "note": "visual/approval fixture"
+  },
+  "toolRouting": []
+}

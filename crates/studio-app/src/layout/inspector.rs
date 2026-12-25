@@ -163,7 +163,20 @@ fn draw_evidence(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, ev: &studio_
             }
         }
     }
-    let _ = idx;
+    ui.add_space(8.0);
+    ui.horizontal_wrapped(|ui| {
+        if button(ui, theme, tr(lang, "inspector.open_behavior"), ButtonKind::Ghost) {
+            app.behavior_selected_node = Some(format!("evidence:{}", idx));
+            app.page = Page::Behavior;
+        }
+        if let Some(eid) = crate::services::evidence_service::first_entity_for_evidence(ir, idx) {
+            if button(ui, theme, tr(lang, "inspector.open_workbench"), ButtonKind::Secondary) {
+                app.select_entity(eid);
+                app.wb_tab = crate::app::navigation::WbTab::Evidence;
+                app.page = Page::Workbench;
+            }
+        }
+    });
 }
 
 fn draw_claim(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, claim: &studio_core::ir::Claim, _idx: usize, theme: &Theme) {
@@ -208,9 +221,21 @@ fn draw_claim(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, claim: &studio_
         }
     }
     ui.add_space(8.0);
-    if button(ui, theme, tr(lang, "inspector.open_evidence"), ButtonKind::Secondary) {
-        app.page = Page::Evidence;
-    }
+    ui.horizontal_wrapped(|ui| {
+        if button(ui, theme, tr(lang, "inspector.open_evidence"), ButtonKind::Secondary) {
+            app.evidence_tab = crate::app::navigation::EvidenceTab::Claims;
+            app.page = Page::Evidence;
+        }
+        if button(ui, theme, tr(lang, "inspector.open_behavior"), ButtonKind::Ghost) {
+            if let Some(i) = ir.claims.iter().position(|c| c.id == claim.id) {
+                app.behavior_selected_node = Some(format!("claim:{}", i));
+            }
+            app.page = Page::Behavior;
+        }
+        if button(ui, theme, tr(lang, "inspector.open_workbench"), ButtonKind::Ghost) {
+            app.open_workbench_for_focus(ir);
+        }
+    });
 }
 
 fn draw_unknown(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, u: &studio_core::ir::Unknown, _idx: usize, theme: &Theme) {

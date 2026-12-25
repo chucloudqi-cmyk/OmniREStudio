@@ -31,6 +31,7 @@
 - [v3.1 Regression Matrix](29-v31-regression-matrix.md)
 - [v3.1 Dynamic Validation](30-v31-dynamic-validation.md)
 - [Modern Workstation UI Refactor (post-v3.1.0 main)](31-ui-redesign.md)
+- [UI E2E and Visual Polish, second pass (post-v3.1.0 main)](32-ui-e2e-and-visual-polish.md)
 
 Repository README: [../README.md](../README.md)
 

@@ -1,0 +1,64 @@
+{
+  "schema": "omni-ui-workflow-linkage-verification/v1",
+  "verifiedAt": "2026-12-25",
+  "session": {
+    "dataDir": "target/ui-qa/agent-data",
+    "theme": "dark",
+    "language": "zh",
+    "viewport": "full window 2852x1722 outer (client 2826x1651)",
+    "sample": "uia-test-app.exe (self-authored probe)",
+    "analysisId": "an_20261225101306_920eeb173276c951",
+    "entities": 239,
+    "evidence": 13,
+    "claims": 5,
+    "unknowns": 4
+  },
+  "method": "Win32 mouse clicks and Unicode keyboard input against the release executable through target/ui-qa/ui_auto.ps1; screenshots captured from the live window and inspected; no direct state injection.",
+  "flow": [
+    {
+      "step": 1,
+      "action": "Typed \"window\" into the top-bar global search field and clicked the CreateWindowExW entity result",
+      "observed": "Workbench stayed on the Analysis Workbench page; CreateWindowExW (en_c9f14a07a453a022, import) became the selected entity; the focus strip read 实体 CreateWindowExW · import · en_c9f14a07a453a022 and the right Inspector showed selected import details and 打开分析工作台 / 在行为图中查看 actions.",
+      "screenshot": "target/ui-qa/out/link-3-entity.png"
+    },
+    {
+      "step": 2,
+      "action": "Clicked focus-strip button 证据中心",
+      "observed": "Navigated to Evidence Center (04 · 证据中心), Evidence tab active, ev_08b41bccf1971a81 selected (binary-structure, 工具推导). Focus strip read 证据 Binary structure · uia-test-app.exe · binary-structure · ev_08b41bccf1971a81. Detail pane listed 关联断言 (5), including the gui claim.",
+      "screenshot": "target/ui-qa/out/link-4-evidence.png"
+    },
+    {
+      "step": 3,
+      "action": "Clicked the gui linked claim card cl_512eef8caa596c96 in the evidence detail pane",
+      "observed": "Evidence Center switched to the Claims tab with Static import clue [gui] selected; focus strip read 断言 Static import clue [gui]… · gui · cl_512eef8caa596c96; the right Inspector listed supporting evidence ev_08b41bccf1971a81, and the detail pane offered 在行为图中查看 / 打开分析工作台 actions.",
+      "screenshot": "target/ui-qa/out/link-5-claim.png"
+    },
+    {
+      "step": 4,
+      "action": "Clicked focus-strip button 行为图 while the gui claim was focused",
+      "observed": "Behavior Graph opened with the gui · 已发现 claim node (claim:2) visibly highlighted in the Claims column; the focus strip retained the gui claim; the right Inspector continued to show its evidence and metadata.",
+      "screenshot": "target/ui-qa/out/link-6-behavior.png"
+    },
+    {
+      "step": 5,
+      "action": "Clicked focus-strip button 工作台 while on Behavior Graph with the gui claim focused",
+      "observed": "Workbench opened directly on the Evidence tab; the claim→evidence→entity mapping selected the sample uia-test-app.exe entity en_0c1df6aa943f445d; focus strip read 实体 uia-test-app.exe · sample · en_0c1df6aa943f445d, and the Inspector showed its sample metadata and static relation. The evidence list showed all 13 evidence objects.",
+      "screenshot": "target/ui-qa/out/link-7-workbench-evidence.png"
+    },
+    {
+      "step": 6,
+      "action": "Selected model-inferred evidence ev_8682aed29ab089ad (Model role · Planner / Router) in Evidence Center, then clicked focus-strip button 行为图",
+      "observed": "Behavior Graph opened with the evidence:5 planner node highlighted in the evidence column (Model role · Planner / Router (Plan), model-role:planner · 模型推断); focus strip read 证据 Model role · Planner / Router (Plan) · model-role:planner · ev_8682aed29ab089ad; the right Inspector displayed the planner evidence metadata.",
+      "screenshots": [
+        "target/ui-qa/out/link-8-model-evidence.png",
+        "target/ui-qa/out/link-9-model-behavior.png"
+      ]
+    }
+  ],
+  "assertions": [
+    "Focus selection survives page switches across Workbench, Evidence Center and Behavior Graph.",
+    "Entity→Evidence, Evidence→Claim and Claim→Evidence→Entity mappings resolve to concrete selected records rather than only changing pages.",
+    "Behavior Graph applies selected_claim / selected_evidence to the matching node, including the model-inferred evidence column.",
+    "All screenshots are local QA artifacts under target/ and are not committed to the repository."
+  ]
+}

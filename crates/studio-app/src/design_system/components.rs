@@ -288,15 +288,14 @@ pub fn tab_button(ui: &mut Ui, theme: &Theme, label: &str, selected: bool) -> Re
 
 pub fn tab_bar(ui: &mut Ui, theme: &Theme, id: &str, tabs: &[(&str, bool)]) -> Option<usize> {
     let mut clicked = None;
-    egui::ScrollArea::horizontal().id_salt(id).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for (i, (label, selected)) in tabs.iter().enumerate() {
-                if tab_button(ui, theme, label, *selected).clicked() {
-                    clicked = Some(i);
-                }
+    let _ = id;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::new(2.0, 4.0);
+        for (i, (label, selected)) in tabs.iter().enumerate() {
+            if tab_button(ui, theme, label, *selected).clicked() {
+                clicked = Some(i);
             }
-        });
+        }
     });
     clicked
 }
@@ -327,11 +326,15 @@ pub fn tree_leaf(ui: &mut Ui, theme: &Theme, label: &str, detail: &str, indent: 
     }
     let text_color = if selected || resp.hovered() { p.text } else { p.muted };
     let x = rect.left() + indent;
-    let max_chars = (((rect.width() - indent - 76.0) / 6.5).max(8.0)) as usize;
+    let detail_galley = if detail.is_empty() { None } else { Some(ui.painter().layout_no_wrap(detail.to_owned(), typography::aux(), p.muted)) };
+    // Reserve the real right-aligned detail width plus a readable 10 px gutter before truncating the label.
+    let detail_w = detail_galley.as_ref().map(|g| g.size().x + 10.0).unwrap_or(0.0);
+    let label_w = (rect.right() - x - detail_w - 8.0).max(24.0);
+    let max_chars = ((label_w / 7.0).floor().max(4.0)) as usize;
     let truncated: String = if label.chars().count() > max_chars { label.chars().take(max_chars.saturating_sub(1)).collect::<String>() + "…" } else { label.to_owned() };
     ui.painter().text(Pos2::new(x, rect.center().y), Align2::LEFT_CENTER, truncated, typography::body(), text_color);
-    if !detail.is_empty() {
-        ui.painter().text(Pos2::new(rect.right() - 6.0, rect.center().y), Align2::RIGHT_CENTER, detail, typography::aux(), p.muted);
+    if let Some(g) = detail_galley {
+        ui.painter().galley(Pos2::new(rect.right() - 6.0 - g.size().x, rect.center().y - g.size().y * 0.5), g, p.muted);
     }
     resp
 }

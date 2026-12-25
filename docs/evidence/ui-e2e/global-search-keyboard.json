@@ -1,0 +1,48 @@
+{
+  "schema": "omni-ui-global-search-verification/v1",
+  "verifiedAt": "2026-12-25",
+  "inputMethod": "Win32 SendInput KEYEVENTF_UNICODE real keyboard events delivered to the focused egui TextEdit; no OMNI_STUDIO_SEARCH prefill and no direct text mutation",
+  "session": {
+    "sample": "uia-test-app.exe (self-authored probe)",
+    "entities": 239,
+    "claims": 5,
+    "evidence": 5,
+    "unknowns": 3,
+    "analysisId": "an_20261225101306_920eeb173276c951"
+  },
+  "sequence": [
+    {
+      "typed": "w",
+      "observed": "Broad result list (api-ms-win-core-synch-l1-2-0.dll, ws2_32.dll, WaitOnAddress, WakeByAddressAll, WakeByAddressSingle, CopyFileExW, CreateDirectoryW, CreateFileW, CreateEventW, ...)"
+    },
+    {
+      "typed": "indow (query becomes \"window\")",
+      "observedHits": [
+        "GetWindowsDirectoryW (entity/import)",
+        "CreateWindowExW (entity/import)",
+        "DefWindowProcW (entity/import)",
+        "SetWindowTextW (entity/import)",
+        "ShowWindow (entity/import)",
+        "UpdateWindow (entity/import)",
+        "Static import clue [gui] (claim cl_512eef8caa596c96)"
+      ]
+    }
+  ],
+  "jumps": [
+    {
+      "action": "Clicked the claim row in the overlay",
+      "result": "Search query cleared; navigated to Evidence Center; Claims tab active; cl_512eef8caa596c96 selected; supporting binary-structure evidence ev_08b41bccf1971a81 displayed"
+    },
+    {
+      "action": "Typed \"window\" and clicked entity CreateWindowExW (separate run)",
+      "result": "Search query cleared; navigated to Workbench; CreateWindowExW selected in entity tree/Inspector"
+    }
+  ],
+  "screenshotsLocalOnly": [
+    "target/ui-qa/out/search-1-w.png",
+    "target/ui-qa/out/search-2-window.png",
+    "target/ui-qa/out/search-5-entity-click.png",
+    "target/ui-qa/out/search-6-claim-jump2.png"
+  ],
+  "automationNote": "Text injection only succeeded after using real Win32 keyboard input with explicit foreground-window focus; this validates the actual egui TextEdit path."
+}

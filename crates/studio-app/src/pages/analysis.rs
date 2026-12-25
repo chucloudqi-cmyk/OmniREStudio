@@ -9,7 +9,7 @@ use studio_core::ir::{AnalysisIR, TrustDomain};
 use crate::app::app::StudioApp;
 use crate::app::app_state::ToastTone;
 use crate::app::navigation::{Page, WbTab};
-use crate::design_system::components::{badge, button, caption, card, code_block, empty_state, hline, section_title, tab_bar, tag, tree_group, tree_leaf, trust_tag, ButtonKind, Status};
+use crate::design_system::components::{badge, button, button_enabled, caption, card, code_block, empty_state, hline, metric_card, section_title, tab_bar, tag, tree_group, tree_leaf, trust_tag, ButtonKind, Status};
 use crate::design_system::typography;
 use crate::i18n::tr;
 use crate::services::analysis_service::{entity_kind_count, file_name_of, hex_lines, read_preview_lines, truncate_chars};
@@ -56,11 +56,12 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
             )).color(p.muted).size(12.5));
         });
         ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-            if button(ui, theme, tr(lang_key, "wb.open_evidence"), ButtonKind::Secondary) { app.page = Page::Evidence; }
-            if button(ui, theme, tr(lang_key, "wb.behavior_arrow"), ButtonKind::Ghost) { app.page = Page::Behavior; }
+            if button(ui, theme, tr(lang_key, "wb.open_evidence"), ButtonKind::Secondary) { app.open_evidence_for_focus(ir); }
+            if button(ui, theme, tr(lang_key, "wb.behavior_arrow"), ButtonKind::Ghost) { app.open_behavior_for_focus(); }
         });
     });
     ui.add_space(8.0);
+    super::focus_strip(app, ui, Some(ir), theme, Page::Workbench);
 
     let body_h = ui.available_height().max(260.0);
     ui.horizontal_top(|ui| {
@@ -190,7 +191,7 @@ fn center_viewer(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, theme: &Them
                 WbTab::Preview => tab_preview(ui, ir, theme),
                 WbTab::Hex => tab_hex(ui, ir, theme),
                 WbTab::Disassembly => tab_disassembly(app, ui, ir, theme),
-                WbTab::Decompiler => tab_decompiler(ui, ir, theme),
+                WbTab::Decompiler => tab_decompiler(app, ui, ir, theme),
                 WbTab::Strings => tab_strings(app, ui, ir, theme),
                 WbTab::Imports => tab_entities(app, ui, ir, theme, &["import"], "wb.imports_hint"),
                 WbTab::Exports => tab_entities(app, ui, ir, theme, &["export", "exports", "symbol"], "wb.exports_hint"),
@@ -275,22 +276,170 @@ fn tab_disassembly(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, theme: &Th
     empty_state(ui, theme, tr(lang, "wb.no_disasm_title"), tr(lang, "wb.no_disasm_desc"), None);
 }
 
-fn tab_decompiler(ui: &mut Ui, ir: &AnalysisIR, theme: &Theme) {
+fn tab_decompiler(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, theme: &Theme) {
+    app.ensure_ghidra_loaded_for_current(ir);
     let p = theme.palette;
-    let lang = crate::i18n::default_language();
+    let lang = app.lang;
+    let sample = ir.sample.primary_candidate.clone().unwrap_or_else(|| ir.sample.target.clone());
+    let sample_ok = std::path::Path::new(&sample).is_file();
+    let adapter = crate::services::ghidra_service::discover(&app.prefs.ghidra_home);
+    let job_running = app.ghidra_job_active && app.ghidra_job_analysis_id.as_deref() == Some(ir.analysis_id.as_str());
+    let mut launch = false;
+
     Frame::none().fill(p.elevated).stroke(Stroke::new(1.0_f32, p.border)).rounding(egui::Rounding::same(6.0)).inner_margin(Margin::same(12.0)).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         section_title(ui, theme, tr(lang, "wb.decompiler.title"), tr(lang, "wb.decompiler.desc"));
         ui.add_space(4.0);
-        ui.label(RichText::new(tr(lang, "wb.decompiler.note")).color(p.muted).size(11.8));
+        ui.add(egui::Label::new(RichText::new(tr(lang, "wb.decompiler.note")).color(p.muted).size(11.6)).wrap());
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(|ui| {
+            match &adapter {
+                Ok(a) => {
+                    let _ = badge(ui, theme, tr(lang, "wb.decompiler.adapter_ready"), Status::Confirmed);
+                    tag(ui, theme, &format!("Ghidra {}", a.version));
+                    tag(ui, theme, &crate::services::analysis_service::truncate_chars(&a.home.display().to_string(), 64));
+                }
+                Err(e) => {
+                    let _ = badge(ui, theme, tr(lang, "wb.decompiler.adapter_missing"), Status::Failed);
+                    tag(ui, theme, &crate::services::analysis_service::truncate_chars(e, 96));
+                }
+            }
+            tag(ui, theme, &format!("sample: {}", crate::services::analysis_service::truncate_chars(&sample, 48)));
+        });
+        ui.add_space(7.0);
+        ui.horizontal_wrapped(|ui| {
+            if job_running {
+                ui.spinner();
+                ui.label(RichText::new(tr(lang, "wb.decompiler.running")).color(p.text).size(12.0).strong());
+            } else if button_enabled(ui, theme, tr(lang, "wb.decompiler.run"), ButtonKind::Primary, sample_ok && adapter.is_ok()) {
+                launch = true;
+            }
+            caption(ui, theme, tr(lang, "wb.decompiler.launch_hint"));
+        });
+        if !sample_ok { caption(ui, theme, tr(lang, "wb.decompiler.no_sample")); }
+        if let Some(err) = &app.ghidra_error {
+            ui.add_space(4.0);
+            ui.add(egui::Label::new(RichText::new(format!("{}: {}", tr(lang, "wb.decompiler.failed"), crate::services::analysis_service::truncate_chars(err, 600))).color(p.danger).size(11.2)).wrap());
+        }
+        if let Some(ms) = app.ghidra_last_elapsed_ms {
+            if !job_running { caption(ui, theme, &format!("{} · {:.1} s", tr(lang, "wb.decompiler.last_run"), ms as f64 / 1000.0)); }
+        }
+        if let Some(tr) = &app.ghidra_tool_result {
+            let line = if let Some(reason) = tr.get("unavailableReason").and_then(|v| v.as_str()) {
+                format!("ToolRunResult unavailable: {}", crate::services::analysis_service::truncate_chars(reason, 180))
+            } else {
+                let ver = tr.get("version").and_then(|v| v.as_str()).unwrap_or("?");
+                let cov = tr.get("coverage").and_then(|v| v.as_str()).unwrap_or("?");
+                let hash = tr.get("outputHash").and_then(|v| v.as_str()).map(|h| crate::services::analysis_service::truncate_chars(h, 16)).unwrap_or_else(|| "none".into());
+                format!("ToolRunResult · Ghidra {} · coverage={} · outputHash={}…", ver, cov, hash)
+            };
+            caption(ui, theme, &line);
+        }
     });
+    if launch { app.start_ghidra_decompile(); }
     ui.add_space(8.0);
+
+    if let Some(view) = app.ghidra_exports.get_mut(&ir.analysis_id) {
+        ui.columns(4, |cols| {
+            metric_card(&mut cols[0], theme, tr(lang, "wb.decompiler.functions"), &view.total_functions.to_string(), &view.program, Some(Status::Detected));
+            metric_card(&mut cols[1], theme, tr(lang, "wb.decompiler.decompiled"), &view.decompiled_count.to_string(), &format!("{:.2}%", view.coverage_percent()), Some(Status::Confirmed));
+            metric_card(&mut cols[2], theme, tr(lang, "wb.decompiler.coverage"), &format!("{:.2}%", view.coverage_percent()), &view.language, None);
+            metric_card(&mut cols[3], theme, tr(lang, "wb.decompiler.chars"), &view.pseudocode_chars.to_string(), "ExportFunctions.java", None);
+        });
+        ui.add_space(8.0);
+        let total_w = ui.available_width();
+        let list_w = (total_w * 0.36).clamp(220.0, 360.0);
+        ui.horizontal_top(|ui| {
+            ui.allocate_ui_with_layout(Vec2::new(list_w, 384.0), Layout::top_down(egui::Align::Min), |ui| {
+                card(theme).show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    ui.set_min_height(340.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(tr(lang, "wb.decompiler.list_title")).color(p.text).font(typography::module_title()).strong());
+                        ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| { tag(ui, theme, &view.functions.len().to_string()); });
+                    });
+                    ui.add_space(4.0);
+                    let fw = ui.available_width();
+                    super::text_input(ui, theme, "ghidra_fn_filter", &mut view.filter, tr(lang, "wb.decompiler.filter_hint"), fw);
+                    ui.add_space(4.0);
+                    hline(ui, theme);
+                    ui.add_space(2.0);
+                    let q = view.filter.trim().to_lowercase();
+                    let matches: Vec<usize> = view.functions.iter().enumerate()
+                        .filter(|(_, f)| q.is_empty() || f.name.to_lowercase().contains(&q) || f.entry.to_lowercase().contains(&q))
+                        .map(|(i, _)| i).collect();
+                    if matches.is_empty() {
+                        ui.label(RichText::new(tr(lang, "wb.decompiler.no_match")).color(p.muted).size(11.8));
+                    } else {
+                        let selected_raw = view.selected_raw_index;
+                        let mut clicked_raw: Option<usize> = None;
+                        ScrollArea::vertical().id_salt("ghidra_fn_list").max_height(288.0).auto_shrink([false, false]).show_rows(ui, 28.0, matches.len(), |ui, range| {
+                            for pos in range {
+                                let f = &view.functions[matches[pos]];
+                                let label = format!("{}  {}", f.entry, crate::services::analysis_service::truncate_chars(&f.name, 25));
+                                let detail = if f.decompiled_chars > 0 { format!("{}c", f.decompiled_chars) } else { "—".into() };
+                                if tree_leaf(ui, theme, &label, &detail, 2.0, selected_raw == Some(f.raw_index)).clicked() {
+                                    clicked_raw = Some(f.raw_index);
+                                }
+                            }
+                        });
+                        if let Some(raw) = clicked_raw { view.selected_raw_index = Some(raw); }
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            let code_w = ui.available_width().max(240.0);
+            ui.allocate_ui_with_layout(Vec2::new(code_w, 384.0), Layout::top_down(egui::Align::Min), |ui| {
+                let Some(sel) = view.selected_raw_index else {
+                    card(theme).show(ui, |ui| {
+                        ui.set_min_width(ui.available_width()); ui.set_min_height(340.0);
+                        ui.label(RichText::new(tr(lang, "wb.decompiler.pick_function")).color(p.muted).size(12.0));
+                    });
+                    return;
+                };
+                let f = &view.raw["functions"][sel];
+                let name = f.get("name").and_then(|v| v.as_str()).unwrap_or("(unnamed)");
+                let entry = f.get("entry").and_then(|v| v.as_str()).unwrap_or("?");
+                let size = f.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
+                let text = f.get("decompiled").and_then(|v| v.as_str()).unwrap_or("");
+                ui.horizontal_wrapped(|ui| {
+                    tag(ui, theme, name);
+                    tag(ui, theme, entry);
+                    tag(ui, theme, &format!("{} bytes", size));
+                    if !text.is_empty() { let _ = badge(ui, theme, &format!("{} chars", text.chars().count()), Status::Confirmed); }
+                });
+                ui.add_space(5.0);
+                if text.is_empty() {
+                    Frame::none().fill(p.elevated).stroke(Stroke::new(1.0_f32, p.border)).rounding(egui::Rounding::same(6.0)).inner_margin(Margin::same(12.0)).show(ui, |ui| {
+                        ui.set_min_width(ui.available_width());
+                        ui.add(egui::Label::new(RichText::new(tr(lang, "wb.decompiler.no_pseudocode")).color(p.muted).size(11.8)).wrap());
+                    });
+                } else {
+                    code_block(ui, theme, text, 330.0);
+                }
+            });
+        });
+    } else if job_running {
+        Frame::none().fill(p.elevated).stroke(Stroke::new(1.0_f32, p.border)).rounding(egui::Rounding::same(6.0)).inner_margin(Margin::same(12.0)).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new(tr(lang, "wb.decompiler.running")).color(p.text).size(12.0).strong()); });
+            ui.add_space(4.0);
+            caption(ui, theme, tr(lang, "wb.decompiler.launch_hint"));
+        });
+    } else if empty_state(ui, theme, tr(lang, "wb.decompiler.empty_title"), tr(lang, "wb.decompiler.empty_desc"), None) {
+        // no action button: the primary button lives in the header card above
+    }
+
+    ui.add_space(12.0);
+    section_title(ui, theme, tr(lang, "wb.decompiler.capabilities"), "");
+    ui.add_space(4.0);
     let decompile_routes: Vec<_> = ir.tool_routing.iter().filter(|r| r.capability.to_lowercase().contains("decomp")).collect();
     if decompile_routes.is_empty() {
         ui.label(RichText::new(tr(lang, "wb.decompiler.no_route")).color(p.muted).size(11.8));
     } else {
         for r in decompile_routes {
             Frame::none().fill(p.surface).stroke(Stroke::new(1.0_f32, p.border)).rounding(egui::Rounding::same(5.0)).inner_margin(Margin::same(9.0)).show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
                     tag(ui, theme, &r.capability);
                     badge(ui, theme, if r.selected.is_some() { tr(lang, "status.detected") } else { tr(lang, "status.unknown") }, if r.selected.is_some() { Status::Detected } else { Status::Unknown });
@@ -438,7 +587,7 @@ fn tab_evidence(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, theme: &Theme
     ui.horizontal(|ui| {
         caption(ui, theme, &format!("{} evidence objects linked to this Analysis IR", ir.evidence.len()));
         ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-            if button(ui, theme, tr(lang, "wb.open_evidence"), ButtonKind::Secondary) { app.page = Page::Evidence; }
+            if button(ui, theme, tr(lang, "wb.open_evidence"), ButtonKind::Secondary) { app.open_evidence_for_focus(ir); }
         });
     });
     ui.add_space(6.0);

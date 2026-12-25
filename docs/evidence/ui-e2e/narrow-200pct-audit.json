@@ -1,0 +1,70 @@
+{
+  "schema": "omni-ui-narrow-highdpi-audit/v1",
+  "verifiedAt": "2026-12-25",
+  "environment": {
+    "qaViewport": "980x640 logical @ 2.0 pixels-per-point",
+    "physicalClient": "1960x1280 (full app client area, 200% DPI rasterization)",
+    "theme": "dark",
+    "language": "zh",
+    "pagesVisited": [
+      "home",
+      "workbench",
+      "behavior",
+      "evidence",
+      "runtime",
+      "agent"
+    ]
+  },
+  "findingsAndFixes": [
+    {
+      "page": "Workbench",
+      "finding": "11-tab bar hid the last tab (UI 表面) at 980 logical width because the horizontal ScrollArea scrollbar was AlwaysHidden.",
+      "fix": "tab_bar now wraps tabs on narrow widths; all 11 tabs visible (2 rows)."
+    },
+    {
+      "page": "Behavior Graph",
+      "finding": "At narrow width the 5 semantic columns collapsed to 4 and mapped NodeRef::Evidence col 4 into the Claims column, making evidence nodes appear under the Claims header.",
+      "fix": "All filter always uses 5 columns with adaptive 82-210 px nodes; StaticClues/DynamicObserved/Claims use 3 semantically correct columns. Evidence column and model-inferred nodes now visible at 980."
+    },
+    {
+      "page": "Runtime Lab",
+      "finding": "4 environment status cards stayed in one row and squeezed QEMU/guest paths into ragged 3-line wraps.",
+      "fix": "Switch to 2x2 cards below 920 logical content width; paths render on one line; hint typography 10.5 -> 11.0."
+    },
+    {
+      "page": "Home",
+      "finding": "5th KPI card (动态执行) wrapped out of the first row at 980 logical width.",
+      "fix": "KPI gap 8 and floor(width - gaps - 2px) / 5; all 5 KPI cards fit in one row at 980."
+    },
+    {
+      "page": "All pages at 980x640",
+      "finding": "180 px bottom dock left only 384 logical px of vertical page space; lists/cards clipped at the dock boundary and needed scrolling.",
+      "fix": "Viewports shorter than 720 logical px start the dock at its 96 px compact height; desktop preference is not overwritten. Pages that exceed remaining height still scroll vertically (expected, no overlap)."
+    },
+    {
+      "page": "Workbench entity tree",
+      "finding": "Long entity labels and right-aligned detail (sha256 / entity id) touched with no visual gutter.",
+      "fix": "tree_leaf measures the actual detail text width and reserves a 10 px gutter before truncating the label."
+    },
+    {
+      "page": "Top bar at narrow width",
+      "finding": "Inspector toggle rendered active even when the Inspector was auto-hidden below 1120 logical px.",
+      "fix": "Active icon state now reflects actual Inspector visibility."
+    }
+  ],
+  "typographyResult": "At 2.0 px-per-point all vector text/icons rendered crisply (no blur). Small metadata was raised slightly in focus strip/runtime hints (10.2-10.5 -> 10.8-11.0). No overlapping text remained in the six re-captured pages.",
+  "screenshotsLocalOnly": [
+    "target/ui-qa/out/qa-home-980x640-200.png",
+    "target/ui-qa/out/qa-workbench-980x640-200.png",
+    "target/ui-qa/out/qa-behavior-980x640-200.png",
+    "target/ui-qa/out/qa-evidence-980x640-200.png",
+    "target/ui-qa/out/qa-runtime-980x640-200.png",
+    "target/ui-qa/out/qa-agent-980x640-200.png",
+    "target/ui-qa/out/qa2-home-980x640-200.png",
+    "target/ui-qa/out/qa2-workbench-980x640-200.png",
+    "target/ui-qa/out/qa2-behavior-980x640-200.png",
+    "target/ui-qa/out/qa2-evidence-980x640-200.png",
+    "target/ui-qa/out/qa2-runtime-980x640-200.png",
+    "target/ui-qa/out/qa2-agent-980x640-200.png"
+  ]
+}

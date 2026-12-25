@@ -1,0 +1,58 @@
+{
+  "schema": "omni-ui-agent-approval-e2e/v1",
+  "verifiedAt": "2026-12-25",
+  "fixture": {
+    "kind": "real ModelInferred evidence produced by the local 8-role llama.cpp pipeline over the self-authored uia-test-app.exe static IR",
+    "modelEndpoint": "http://127.0.0.1:8080 (local loopback)",
+    "evidenceTotal": 13,
+    "claims": 5,
+    "unknowns": 4,
+    "modelInferredEvidenceCount": 8,
+    "modelEvidenceIds": [
+      "ev_8682aed29ab089ad",
+      "ev_1b5ac65513ea4c2f",
+      "ev_7032899b0b402304",
+      "ev_c143a5a03dda1e40",
+      "ev_138338962e826f4f",
+      "ev_bee0c3339ee6a850",
+      "ev_0eb185105b7d78c7",
+      "ev_7f676d96c2ad6ece"
+    ],
+    "claimStatesBefore": {
+      "Detected": 5
+    }
+  },
+  "uiFlow": [
+    "Agent Workspace showed 8 ModelInferred advisory cards and stage 04 \"0/8 ModelInferred approved\".",
+    "Clicked \"审批为建议\" on ev_8682aed29ab089ad → confirmation dialog \"确认审批模型建议\" (explicitly states trust domain stays ModelInferred).",
+    "Clicked \"记录审批\" → card badge \"已审批（建议）\", trust tag unchanged \"模型推断\", stage 04 \"1/8 ModelInferred approved\", toast + log recorded sign-off and log path.",
+    "Fresh restart of the app restored \"1/8 ModelInferred approved\" from the persisted sign-off log."
+  ],
+  "approvalRecord": {
+    "schemaVersion": 1,
+    "recordedAt": "2026-12-25T10:44:19Z",
+    "analysisId": "an_20261225101306_920eeb173276c951",
+    "evidenceId": "ev_8682aed29ab089ad",
+    "decision": "advisory-approved",
+    "trustDomain": "model_inferred",
+    "claimStateMutated": false,
+    "verifiedPromoted": false
+  },
+  "invariants": {
+    "analysisIrSha256Before": "187fd34848ba63950abf24f7d66d6ec90fd682635e1979b7df08c637296efef3",
+    "analysisIrSha256After": "187fd34848ba63950abf24f7d66d6ec90fd682635e1979b7df08c637296efef3",
+    "irMutatedByApproval": false,
+    "modelEvidenceTrustDomainAfter": "model_inferred",
+    "confirmedClaimsBefore": 0,
+    "confirmedClaimsAfter": 0,
+    "verifiedPromoted": false,
+    "signOffPathLocal": "target/ui-qa/agent-data/approvals/advisory-approvals.jsonl"
+  },
+  "secondPassUi": "Approval now appends an immutable JSONL sign-off record outside the IR, restores issued sign-offs on restart, and the card/footer explicitly state that sign-off never promotes ModelInferred evidence to Verified.",
+  "screenshotsLocalOnly": [
+    "target/ui-qa/out/agent-0.png",
+    "target/ui-qa/out/agent-4-confirm.png",
+    "target/ui-qa/out/agent-5-approved.png",
+    "target/ui-qa/out/qa2-agent-980x640-200.png"
+  ]
+}

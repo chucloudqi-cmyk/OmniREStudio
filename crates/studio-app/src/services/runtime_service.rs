@@ -131,6 +131,29 @@ pub fn load_guest_sample(data_dir: &Path) -> (Option<serde_json::Value>, Option<
     (Some(rep), img)
 }
 
+
+/// Load the most recent Guest render-capture result written by the CLI child (`guest-actions/`).
+/// Returns (evidence JSON, decoded frame, mode) so Runtime Lab can surface the real artifact after
+/// a job completes or after restart without fabricating a preview.
+pub fn load_latest_guest_capture(data_dir: &Path) -> (Option<serde_json::Value>, Option<egui::ColorImage>, Option<GuestCaptureMode>) {
+    let dir = data_dir.join("guest-actions");
+    let rp = dir.join("render-evidence-v2.json");
+    let Ok(txt) = fs::read_to_string(&rp) else { return (None, None, None); };
+    let Ok(rep) = serde_json::from_str::<serde_json::Value>(&txt) else { return (None, None, None); };
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(p) = rep.pointer("/frames/0/artifactPath").and_then(|v| v.as_str()) { candidates.push(PathBuf::from(p)); }
+    candidates.push(dir.join("render-frame-l1-dxgi.png"));
+    candidates.push(dir.join("render-frame-l0-gdi.png"));
+    let img = candidates.iter().find_map(|p| fs::read(p).ok()).and_then(|bytes| {
+        image::load_from_memory(&bytes).ok().map(|im| {
+            let rgba = im.to_rgba8();
+            let (w, h) = rgba.dimensions();
+            egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], rgba.as_raw())
+        })
+    });
+    (Some(rep), img, Some(GuestCaptureMode::RenderCapture))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GuestCaptureMode {
     RenderCapture,

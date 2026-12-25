@@ -71,7 +71,7 @@ pub fn draw_top_bar(app: &mut StudioApp, ctx: &egui::Context, _ir: Option<&Analy
                     );
                     guest_badge.on_hover_text(tip);
                     ui.add_space(2.0);
-                    let inspector_visible = !app.prefs.layout.right_inspector_collapsed;
+                    let inspector_visible = !app.prefs.layout.right_inspector_collapsed && ui.ctx().screen_rect().width() >= 1120.0;
                     if icon_button(ui, theme, Icon::PanelRight, tr(lang, "top.toggle_inspector"), inspector_visible) {
                         app.toggle_right_inspector();
                     }
@@ -489,6 +489,9 @@ pub fn draw_confirm_dialog(app: &mut StudioApp, ctx: &egui::Context, theme: &The
     let Some(dlg) = app.confirm.clone() else { return; };
     let p = theme.palette;
     let screen = ctx.screen_rect();
+    // Ignore button clicks for the first 180 ms: on the frame a dialog is opened the pointer
+    // release that opened it can overlap a dialog button (e.g. bottom-right Approve cards).
+    let accept_clicks = dlg.born.elapsed() >= std::time::Duration::from_millis(180);
     let _backdrop = Area::new(Id::new("confirm_backdrop"))
         .order(Order::Foreground)
         .fixed_pos(screen.min)
@@ -523,8 +526,8 @@ pub fn draw_confirm_dialog(app: &mut StudioApp, ctx: &egui::Context, theme: &The
                 ui.horizontal(|ui| {
                     ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
                         let kind = if dlg.danger { ButtonKind::Danger } else { ButtonKind::Primary };
-                        if button(ui, theme, &dlg.confirm_label, kind) { confirmed = true; }
-                        if button(ui, theme, &dlg.cancel_label, ButtonKind::Secondary) { cancelled = true; }
+                        if button(ui, theme, &dlg.confirm_label, kind) && accept_clicks { confirmed = true; }
+                        if button(ui, theme, &dlg.cancel_label, ButtonKind::Secondary) && accept_clicks { cancelled = true; }
                     });
                 });
             });

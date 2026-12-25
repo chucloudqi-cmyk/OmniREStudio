@@ -1,6 +1,8 @@
 # 31 · 现代逆向工作站 UI 重构（M1–M4）
 
 > **状态：post-v3.1.0 main 后续工作。** 本次重构提交在 `main` 上，**不属于**不可变的 `v3.1.0` annotated tag 或已发布的 source-only GitHub Release；工作区版本在下一版发布切割前仍保持 `3.1.0`。历史 v3.1.0 能力与证据记录保持不变。
+>
+> **第二轮补记（2026-12-25）：** 本文记录首轮 M1–M4 实现与当时的诚实缺口；随后第二轮已完成真实 Ghidra UI 反编译、Agent 审批端到端、真实键盘搜索、跨视图联动、Runtime L1 UI 捕获、980×640@200% 收口与像素摘要基线，详见 [32-ui-e2e-and-visual-polish.md](32-ui-e2e-and-visual-polish.md)。首轮“未做/未运行”的表述仅代表首轮状态，以第二轮记录为准。
 
 本文记录 OmniRE Studio 桌面端从单页调试工具向现代多页面逆向工作站演进的 M1–M4 实现范围、设计系统、交互与真实验证结果，以及明确未覆盖的边界。原则是**渐进式重构**：保留全部 CLI、AnalysisIR、Evidence/Claim/Unknown 信任语义与后端适配器，只替换呈现层与交互壳。
 
@@ -168,3 +170,13 @@
 2. 用真实模型证据走通 Agent 审批确认流程，并在新 Workbench 中触发一次真实 Ghidra decompile 展示。
 3. 可补充 980×640、200% DPI 与高对比度主题的截图验收和像素/可访问性检查。
 4. 视需要在 v3.2 将 Behavior Graph 扩展为跨静态/动态/UI 的统一证据图，同时保持每条边引用证据与信任域。
+## 8. 第二轮补记（2026-12-25）
+
+首轮文档第 6.2 节列出的主要缺口已在第二轮闭环，完整步骤、命令、真实数字与诚实边界见 [32-ui-e2e-and-visual-polish.md](32-ui-e2e-and-visual-polish.md)。摘要：
+
+- **真实后端绑定：** Workbench Decompiler 标签触发真实 Ghidra 12.2 headless，并在 CLI 退出后由后台线程轮询自动切换为结果视图（2,473 函数 / 2,456 含伪代码 / 99.31% / 5,150,548 字符 / 108.7 s）；Agent 审批写入 IR 外审计日志（`claimStateMutated=false`、`verifiedPromoted=false`），IR SHA-256 不变、信任域仍为 ModelInferred；Runtime Lab 危险操作确认后真实启动 L1 `dxgi-duplication` 捕获并显示结果卡（`coverage=frame-only`、`pipelineHooksUsed=false`）。
+- **交互与联动：** 真实 Win32 Unicode 键盘输入验证顶栏全局搜索；`focus_strip` 与 `open_*_for_focus` 打通 Workbench / Evidence Center / Behavior Graph 的实体↔证据↔断言↔图节点映射。
+- **窄窗与视觉回归：** 980×640@200% 六页复测并修复标签换行、Behavior 5 列、Runtime 2×2、KPI 单行、紧凑底栏、树间距等；新增 `scripts/ui/visual-regression.ps1` 与 `docs/evidence/ui-visual/baseline.json`，8 用例 × 4 稳定 chrome 区域摘要验证 `VISUAL_REGRESSION_PASS cases=8`（最终 release 重建后再次通过）。
+- **最终门禁：** `cargo test --workspace` **184 passed / 0 failed**（studio-app 15）；`cargo clippy --workspace --all-targets -- -D warnings` 0 warnings；release CLI/PE subsystem 2 兼容；`v3.1.0` 与 `v3.0.0` 发布物未改动，下一版 release cut 仍未执行。
+
+首轮第 7 节列出的后续事项（真实键盘手测、Agent 审批实跑、Ghidra UI 真运行、980×640@200% 截图验收）已由第二轮完成；剩余的下一版版本提升与发布说明仍待 release cut。

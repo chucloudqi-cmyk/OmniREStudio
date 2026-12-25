@@ -1,0 +1,423 @@
+{
+    "schema":  "omni-ui-visual-baseline/v1",
+    "generatedAt":  "2026-12-25T19:00:22Z",
+    "viewport":  "980x640@2.0",
+    "language":  "zh",
+    "description":  "Pixel-digest baseline for the stable chrome regions (top bar, left navigation, page header, status bar) of key workstation pages. Captured from a local tested session; screenshots are not committed.",
+    "gatingRegions":  [
+                          "topbar",
+                          "nav",
+                          "header",
+                          "statusbar"
+                      ],
+    "cases":  [
+                  {
+                      "id":  "home-dark",
+                      "page":  "home",
+                      "theme":  "dark",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/home-dark.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "71a6808ca061e9e18a469cc3ddd161dc0a0922948b51b46f0841882894c9fd5b",
+                                                     "meanRgb":  [
+                                                                     36.4,
+                                                                     47.3,
+                                                                     59.2
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "f8311aaf7d5dd9e3a582bef34c8860fcf443468aca393932b89b7356297a04f4",
+                                                  "meanRgb":  [
+                                                                  25.5,
+                                                                  30.7,
+                                                                  38.2
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "c698b7412364ac3477a6174bb23c28bc7b9e9223cebf827679ffeadc67388d50",
+                                                     "meanRgb":  [
+                                                                     23.8,
+                                                                     28.2,
+                                                                     34.6
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "d8303de3a5f91326c55d7f5b86ca9c5e941d7383d82b97908c18bcb0595e0c3a",
+                                                        "meanRgb":  [
+                                                                        44.6,
+                                                                        51.8,
+                                                                        60.7
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "workbench-dark",
+                      "page":  "workbench",
+                      "theme":  "dark",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/workbench-dark.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "71a6808ca061e9e18a469cc3ddd161dc0a0922948b51b46f0841882894c9fd5b",
+                                                     "meanRgb":  [
+                                                                     36.4,
+                                                                     47.3,
+                                                                     59.2
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "548a76f97039a1287e1fd8afbab986c3f33b8ab4d7561658550bc2c470e85775",
+                                                  "meanRgb":  [
+                                                                  25.3,
+                                                                  30.6,
+                                                                  38.2
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "d3b24dfd3ff8a2e859e670fbb473dd407481e779c694db9dbf30f72a1daab22a",
+                                                     "meanRgb":  [
+                                                                     21.6,
+                                                                     25.8,
+                                                                     32.1
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "d8303de3a5f91326c55d7f5b86ca9c5e941d7383d82b97908c18bcb0595e0c3a",
+                                                        "meanRgb":  [
+                                                                        44.6,
+                                                                        51.8,
+                                                                        60.7
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "behavior-dark",
+                      "page":  "behavior",
+                      "theme":  "dark",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/behavior-dark.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "71a6808ca061e9e18a469cc3ddd161dc0a0922948b51b46f0841882894c9fd5b",
+                                                     "meanRgb":  [
+                                                                     36.4,
+                                                                     47.3,
+                                                                     59.2
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "eb3599f64f7d7756652e2f8400cea8364105d23540645d2aaab48bc1f1379f66",
+                                                  "meanRgb":  [
+                                                                  25.5,
+                                                                  30.7,
+                                                                  38.2
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "956d4837720219a97d29c58158dedf6a88ceb0cef06d9219ab51c2eaeeb107e7",
+                                                     "meanRgb":  [
+                                                                     23.4,
+                                                                     27.8,
+                                                                     34.2
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "d8303de3a5f91326c55d7f5b86ca9c5e941d7383d82b97908c18bcb0595e0c3a",
+                                                        "meanRgb":  [
+                                                                        44.6,
+                                                                        51.8,
+                                                                        60.7
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "evidence-dark",
+                      "page":  "evidence",
+                      "theme":  "dark",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/evidence-dark.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "71a6808ca061e9e18a469cc3ddd161dc0a0922948b51b46f0841882894c9fd5b",
+                                                     "meanRgb":  [
+                                                                     36.4,
+                                                                     47.3,
+                                                                     59.2
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "9ffae3427b5eabd2b159207c07d41c6f1e025dbec5e28b3eb4f3053e7fa3a780",
+                                                  "meanRgb":  [
+                                                                  25.4,
+                                                                  30.6,
+                                                                  38.2
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "3294b573663a8d5700ca5d663b76ba4db41a25c9bceee353f08ae49cfb96fd84",
+                                                     "meanRgb":  [
+                                                                     23.7,
+                                                                     28.3,
+                                                                     34.8
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "d8303de3a5f91326c55d7f5b86ca9c5e941d7383d82b97908c18bcb0595e0c3a",
+                                                        "meanRgb":  [
+                                                                        44.6,
+                                                                        51.8,
+                                                                        60.7
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "runtime-dark",
+                      "page":  "runtime",
+                      "theme":  "dark",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/runtime-dark.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "71a6808ca061e9e18a469cc3ddd161dc0a0922948b51b46f0841882894c9fd5b",
+                                                     "meanRgb":  [
+                                                                     36.4,
+                                                                     47.3,
+                                                                     59.2
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "a109bf2edc6572c78e3e8d8c5c35a73d0f94812ac86aa32a61f91c7fcee1113f",
+                                                  "meanRgb":  [
+                                                                  25.4,
+                                                                  30.6,
+                                                                  38.2
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "a754f9ae6f7b0d3ad0acab80a9033ba43bf0839db7ba6392d2357258ef0e812e",
+                                                     "meanRgb":  [
+                                                                     28.9,
+                                                                     34.6,
+                                                                     42.9
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "d8303de3a5f91326c55d7f5b86ca9c5e941d7383d82b97908c18bcb0595e0c3a",
+                                                        "meanRgb":  [
+                                                                        44.6,
+                                                                        51.8,
+                                                                        60.7
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "agent-dark",
+                      "page":  "agent",
+                      "theme":  "dark",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/agent-dark.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "71a6808ca061e9e18a469cc3ddd161dc0a0922948b51b46f0841882894c9fd5b",
+                                                     "meanRgb":  [
+                                                                     36.4,
+                                                                     47.3,
+                                                                     59.2
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "81952e3717cbbd7966893c20be69ce57c922ed5a24e01e6d0f01dde49dd3bcae",
+                                                  "meanRgb":  [
+                                                                  25.5,
+                                                                  30.6,
+                                                                  38.2
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "570814df201cce827946a995698b214a2921cd26dba960f11134190aaafe35be",
+                                                     "meanRgb":  [
+                                                                     28.8,
+                                                                     35,
+                                                                     44.6
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "d8303de3a5f91326c55d7f5b86ca9c5e941d7383d82b97908c18bcb0595e0c3a",
+                                                        "meanRgb":  [
+                                                                        44.6,
+                                                                        51.8,
+                                                                        60.7
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "home-light",
+                      "page":  "home",
+                      "theme":  "light",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/home-light.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "0564ac50a9f6c2a76a976163cce9e672c7bbb203fa844c5c6d46f2d980d29b4f",
+                                                     "meanRgb":  [
+                                                                     234.4,
+                                                                     239,
+                                                                     244.5
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "5ffd27a2536c1be5ac16111b79a843111c7a7fea9da164ada46633a1bd767ec0",
+                                                  "meanRgb":  [
+                                                                  238.4,
+                                                                  241.4,
+                                                                  245.7
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "027dfc711799611379ec4edff3cd7e5e7772700d7b30fa081a0b824849244cb2",
+                                                     "meanRgb":  [
+                                                                     238.2,
+                                                                     240.7,
+                                                                     244.2
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "50b7132da67a9df1c58f85b27bf8dcea848db91fe509dada5dec5e74cfd9f494",
+                                                        "meanRgb":  [
+                                                                        235.4,
+                                                                        236.7,
+                                                                        238
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  },
+                  {
+                      "id":  "workbench-light",
+                      "page":  "workbench",
+                      "theme":  "light",
+                      "language":  "zh",
+                      "viewport":  "980x640@2.0",
+                      "clientSize":  "1960x1280",
+                      "screenshot":  "target/ui-visual/current/workbench-light.png",
+                      "regions":  {
+                                      "topbar":  {
+                                                     "sha256":  "0564ac50a9f6c2a76a976163cce9e672c7bbb203fa844c5c6d46f2d980d29b4f",
+                                                     "meanRgb":  [
+                                                                     234.4,
+                                                                     239,
+                                                                     244.5
+                                                                 ],
+                                                     "pixels":  "1960x104",
+                                                     "logicalRect":  "0,0,1960,104"
+                                                 },
+                                      "nav":  {
+                                                  "sha256":  "0d0f90e52f512bb90377831e4cc49dcec9bbd41f2822f2007087cbf298c4cc63",
+                                                  "meanRgb":  [
+                                                                  238.3,
+                                                                  241.4,
+                                                                  245.8
+                                                              ],
+                                                  "pixels":  "112x896",
+                                                  "logicalRect":  "0,104,112,896"
+                                              },
+                                      "header":  {
+                                                     "sha256":  "56bebcca2c561a4471a89e3c354e2c77a07c2f153d7f31caadb491f351b9da41",
+                                                     "meanRgb":  [
+                                                                     240.5,
+                                                                     242.8,
+                                                                     246.1
+                                                                 ],
+                                                     "pixels":  "1848x192",
+                                                     "logicalRect":  "112,104,1848,192"
+                                                 },
+                                      "statusbar":  {
+                                                        "sha256":  "50b7132da67a9df1c58f85b27bf8dcea848db91fe509dada5dec5e74cfd9f494",
+                                                        "meanRgb":  [
+                                                                        235.4,
+                                                                        236.7,
+                                                                        238
+                                                                    ],
+                                                        "pixels":  "1960x48",
+                                                        "logicalRect":  "0,1232,1960,48"
+                                                    }
+                                  }
+                  }
+              ]
+}

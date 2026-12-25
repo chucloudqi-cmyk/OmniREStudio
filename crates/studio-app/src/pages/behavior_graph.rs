@@ -74,11 +74,12 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
                 ui.label(RichText::new(tr(lang, "behavior.desc")).color(p.muted).size(12.5));
             });
             ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                if button(ui, theme, tr(lang, "behavior.open_evidence"), ButtonKind::Secondary) { app.page = Page::Evidence; }
-                if button(ui, theme, tr(lang, "behavior.open_workbench"), ButtonKind::Ghost) { app.page = Page::Workbench; }
+                if button(ui, theme, tr(lang, "behavior.open_evidence"), ButtonKind::Secondary) { app.open_evidence_for_focus(ir); }
+                if button(ui, theme, tr(lang, "behavior.open_workbench"), ButtonKind::Ghost) { app.open_workbench_for_focus(ir); }
             });
         });
         ui.add_space(8.0);
+        super::focus_strip(app, ui, Some(ir), theme, Page::Behavior);
 
         // Filter bar
         card(theme).show(ui, |ui| {
@@ -102,7 +103,10 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
 
         let (nodes, edges) = build_graph(app, ir, theme);
         let avail_w = ui.available_width().max(360.0);
-        let ncols = if avail_w >= 1120.0 { 5 } else if avail_w >= 620.0 { 4 } else if avail_w >= 400.0 { 3 } else { 2 };
+        let ncols = match app.behavior_filter {
+            BehaviorFilter::All => 5,
+            BehaviorFilter::StaticClues | BehaviorFilter::DynamicObserved | BehaviorFilter::Claims => 3,
+        };
         let mut per_col: Vec<Vec<&GNode>> = vec![Vec::new(); ncols];
         for n in &nodes {
             let col = n.col.min(ncols - 1);
@@ -130,7 +134,7 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
             painter.rect_stroke(rect, 6.0, Stroke::new(1.0_f32, p.border));
             let pad_x = 12.0;
             let gap_x = 14.0;
-            let node_w = (((rect.width() - pad_x * 2.0 - gap_x * (ncols as f32 - 1.0)) as f64 / ncols as f64).clamp(86.0, 210.0)) as f32;
+            let node_w = (((rect.width() - pad_x * 2.0 - gap_x * (ncols as f32 - 1.0)) as f64 / ncols as f64).clamp(82.0, 210.0)) as f32;
             let total_w = node_w * ncols as f32 + gap_x * (ncols as f32 - 1.0);
             let left = rect.left() + ((rect.width() - total_w) * 0.5).max(pad_x);
             let node_h = 44.0;
@@ -141,7 +145,8 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
             let headers = match app.behavior_filter {
                 BehaviorFilter::DynamicObserved => ["", tr(lang, "behavior.col.dynamic_claims"), tr(lang, "behavior.col.evidence"), "", ""],
                 BehaviorFilter::Claims => ["", tr(lang, "behavior.col.claims"), tr(lang, "behavior.col.evidence"), "", ""],
-                _ => [tr(lang, "behavior.col.source"), tr(lang, "behavior.col.static_clues"), tr(lang, "behavior.col.imports"), tr(lang, "behavior.col.claims"), tr(lang, "behavior.col.evidence")],
+                BehaviorFilter::StaticClues => [tr(lang, "behavior.col.source"), tr(lang, "behavior.col.static_clues"), tr(lang, "behavior.col.imports"), "", ""],
+                BehaviorFilter::All => [tr(lang, "behavior.col.source"), tr(lang, "behavior.col.static_clues"), tr(lang, "behavior.col.imports"), tr(lang, "behavior.col.claims"), tr(lang, "behavior.col.evidence")],
             };
             for c in 0..ncols {
                 let x = left + c as f32 * (node_w + gap_x);
@@ -266,7 +271,7 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
                 let resp = timeline_item(ui, theme, st, &title, &time, &detail, selected);
                 if resp.clicked() { clicked_ev = Some(i); }
             }
-            if let Some(i) = clicked_ev { app.select_evidence(i); }
+            if let Some(i) = clicked_ev { app.select_evidence(i); app.behavior_selected_node = Some(format!("evidence:{}", i)); }
         });
     });
 }

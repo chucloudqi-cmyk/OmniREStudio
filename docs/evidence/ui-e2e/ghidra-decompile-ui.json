@@ -1,0 +1,88 @@
+{
+  "schema": "omni-ui-ghidra-decompile-verification/v1",
+  "verifiedAt": "2026-12-25",
+  "session": {
+    "dataDir": "target/ui-qa/agent-data",
+    "theme": "dark",
+    "language": "zh",
+    "sample": "uia-test-app.exe (self-authored probe)",
+    "sampleSha256": "0ec53762b7b13d51bf7437665c21f7801e5d6cb3e517f3e8bbec90bb4b111bf7",
+    "sampleBytes": 1214747,
+    "analysisId": "an_20261225101306_920eeb173276c951"
+  },
+  "adapter": {
+    "ghidraVersion": "12.2",
+    "java": "JDK 25",
+    "installDir": "C:\\Users\\RedMi\\AppData\\Local\\Programs\\ghidra-12.2",
+    "discoveredVia": "GHIDRA_INSTALL_DIR standard environment variable plus local tool-runner discovery",
+    "cliMode": "--ghidra-headless <sample> --mode decompile --out <session>/ghidra-decompile --json --data-dir <dataDir> --ghidra-home <installDir>",
+    "processChainObserved": [
+      "OmniREStudio.exe --ghidra-headless",
+      "cmd.exe analyzeHeadless.bat",
+      "java.exe"
+    ]
+  },
+  "uiFlow": {
+    "entry": "Workbench → 反编译 (Decompiler) tab → 运行 Ghidra 反编译",
+    "runButtonOuterPoint": "807,570",
+    "states": [
+      {
+        "state": "before",
+        "screenshot": "target/ui-qa/out/wb-13-before.png",
+        "observed": "Decompiler tab shows Ghidra adapter ready, sample path and run button."
+      },
+      {
+        "state": "running",
+        "screenshot": "target/ui-qa/out/wb-13-running.png",
+        "observed": "After clicking run, previous export view is cleared and the page shows the running spinner/state."
+      },
+      {
+        "state": "completed",
+        "screenshot": "target/ui-qa/out/wb-13-done.png",
+        "observed": "Without reopening the app, the page switched to the real result view after the CLI exited: 最近一次运行 · 108.7 s, ToolRunResult · Ghidra 12.2 · coverage=function-decompilation · outputHash=90b7df6e75c17638…, four stat cards, virtualized function list and real pseudocode viewer. Bottom log and status bar both reported Ghidra decompile complete: 2473 functions · 2456 with pseudocode (99.31%) · 5150548 chars · 108.7 s."
+      }
+    ],
+    "livePolling": {
+      "outputFileFirstAppearedMs": 66730,
+      "cliExitAfterFileAppearedMs": 39757,
+      "postExitScreenshotDelayMs": 3500,
+      "note": "The waitfile log checks existence only; the 5.69 MB export was observed complete after the CLI exited. UI polling is driven by CLI process completion, not by a file-existence shortcut."
+    }
+  },
+  "export": {
+    "artifact": "target/ui-qa/agent-data/sessions/an_20261225101306_920eeb173276c951/ghidra-decompile/ghidra-decompile.json",
+    "bytes": 5694726,
+    "sha256": "90b7df6e75c1763853502c2bac18f25063958106434b2a93dcda1baf42ffe5b2",
+    "program": "uia-test-app.exe",
+    "language": "x86:LE:64:default",
+    "mode": "decompile",
+    "functionCount": 2473,
+    "decompiledFunctions": 2456,
+    "coveragePercent": 99.31,
+    "pseudocodeChars": 5150548,
+    "firstFunction": {
+      "entry": "140001000",
+      "name": "FUN_140001000",
+      "chars": 49,
+      "preview": "void FUN_140001000(void)\\n\\n{\\n  return;\\n}"
+    },
+    "toolRunResult": {
+      "coverage": "function-decompilation",
+      "outputHashPrefix": "90b7df6e75c17638",
+      "elapsedLabel": "108.7 s"
+    }
+  },
+  "residualProcessesAfterRun": 0,
+  "artifactsLocalOnly": [
+    "target/ui-qa/agent-data/sessions/an_20261225101306_920eeb173276c951/ghidra-decompile/ghidra-decompile.json",
+    "target/ui-qa/agent-data/sessions/an_20261225101306_920eeb173276c951/ghidra-decompile/analyzeHeadless.stdout.log",
+    "target/ui-qa/out/wb-13-before.png",
+    "target/ui-qa/out/wb-13-running.png",
+    "target/ui-qa/out/wb-13-done.png"
+  ],
+  "notes": [
+    "The 5.69 MB Ghidra export and local screenshots are generated QA artifacts and are intentionally not committed.",
+    "Decompiled text is real Ghidra headless output for the self-authored probe executable; it is not a claim about any third-party binary.",
+    "The adapter launches the shared CLI tool runner and binds the export to the current analysis id; it does not alter trust domains or promote claims."
+  ]
+}

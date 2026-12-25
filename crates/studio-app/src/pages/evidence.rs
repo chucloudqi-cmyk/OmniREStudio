@@ -50,10 +50,11 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
             ui.label(RichText::new(tr(lang, "evidence.desc")).color(p.muted).size(12.5));
         });
         ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-            if button(ui, theme, tr(lang, "ev.open_workbench"), ButtonKind::Secondary) { app.page = Page::Workbench; }
+            if button(ui, theme, tr(lang, "ev.open_workbench"), ButtonKind::Secondary) { app.open_workbench_for_focus(ir); }
         });
     });
     ui.add_space(8.0);
+    super::focus_strip(app, ui, Some(ir), theme, Page::Evidence);
 
     // Trust-domain summary strip
     card(theme).show(ui, |ui| {
@@ -389,7 +390,7 @@ fn detail_evidence(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, ev: &studi
             app.behavior_selected_node = Some(format!("evidence:{}", idx));
             app.page = Page::Behavior;
         }
-        if button(ui, theme, tr(lang, "ev.open_workbench"), ButtonKind::Ghost) { app.page = Page::Workbench; }
+        if button(ui, theme, tr(lang, "ev.open_workbench"), ButtonKind::Ghost) { app.open_workbench_for_focus(ir); }
     });
 }
 
@@ -449,7 +450,7 @@ fn detail_claim(app: &mut StudioApp, ui: &mut Ui, ir: &AnalysisIR, c: &studio_co
             if let Some(i) = ir.claims.iter().position(|x| x.id == c.id) { app.behavior_selected_node = Some(format!("claim:{}", i)); }
             app.page = Page::Behavior;
         }
-        if button(ui, theme, tr(lang, "ev.open_workbench"), ButtonKind::Ghost) { app.page = Page::Workbench; }
+        if button(ui, theme, tr(lang, "ev.open_workbench"), ButtonKind::Ghost) { app.open_workbench_for_focus(ir); }
     });
 }
 

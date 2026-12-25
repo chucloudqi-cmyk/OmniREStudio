@@ -5,7 +5,7 @@
 
 **Latest tagged release: v3.1.0 — a verifiable local reverse-engineering workstation (可验证的本地逆向工作站工程版), source-only.** Static analysis, isolated guest execution and schema-checked evidence live in one Rust desktop app; no VM images, model weights, binaries or third-party samples are shipped.
 **Version evolution, release notes and audit evidence:** [CHANGELOG.md](CHANGELOG.md) · [v3.1.0 release notes](docs/releases/v3.1.0.md) · [v3.0.0 release notes](docs/releases/v3.0.0.md) · [v3.1–v4.0 roadmap](ROADMAP.md)
-**Unreleased on main (post-v3.1.0, not in the tagged release):** modern workstation UI refactor M1–M4 — design system, dark/light themes, six-page shell, Evidence Center, command palette and persistent layout — see [docs/31-ui-redesign.md](docs/31-ui-redesign.md).
+**Unreleased on main (post-v3.1.0, not in the tagged release):** modern workstation UI refactor M1–M4 plus second-pass real backend bindings and visual QA — design system, dark/light themes, six-page shell, real Ghidra decompile view, advisory approval audit, cross-view workflow linkage, command palette and persistent layout — see [docs/31-ui-redesign.md](docs/31-ui-redesign.md) · [docs/32-ui-e2e-and-visual-polish.md](docs/32-ui-e2e-and-visual-polish.md).
 
 ![Workflow overview](docs/github/demo.gif)
 

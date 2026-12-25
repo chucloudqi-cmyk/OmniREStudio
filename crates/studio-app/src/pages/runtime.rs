@@ -6,7 +6,7 @@ use studio_core::ir::AnalysisIR;
 use crate::app::app::{whpx_available, StudioApp};
 use crate::app::app_state::{ConfirmAction, ConfirmDialog, ToastTone};
 use crate::app::navigation::{BottomTab, Page};
-use crate::design_system::components::{badge, button, button_enabled, caption, card, dot, hline, kv_row, section_title, ButtonKind, Status};
+use crate::design_system::components::{badge, button, button_enabled, caption, card, dot, hline, kv_row, section_title, tag, ButtonKind, Status};
 use crate::design_system::typography;
 use crate::i18n::tr;
 use crate::services::runtime_service::{build_guest_command, find_gguf_model, find_llama_server, GuestCaptureMode};
@@ -54,9 +54,10 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
             (tr(lang, "runtime.env.whpx").to_owned(), if whpx_available(&app.vm_probe) { tr(lang, "status.ready").to_owned() } else { tr(lang, "status.unavailable").to_owned() }, app.vm_probe.whpx_acceleration.clone(), if whpx_available(&app.vm_probe) { Status::Confirmed } else { Status::Pending }),
             (tr(lang, "runtime.env.transport").to_owned(), app.prefs.guest_transport.code().to_owned(), tr(lang, "runtime.env.transport_hint").to_owned(), if app.prefs.guest_transport.code() == "virtio-serial" { Status::Detected } else { Status::Pending }),
         ];
-        let gap = 10.0;
-        let n = items.len() as f32;
-        let card_w = ((ui.available_width() - gap * (n - 1.0)) / n).max(160.0);
+        let gap = 8.0;
+        let content_w = ui.available_width();
+        let cols = if content_w < 920.0 { 2.0 } else { 4.0 };
+        let card_w = ((content_w - gap * (cols - 1.0) - 2.0) / cols).floor().max(160.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(gap, gap);
             for (label, value, hint, st) in &items {
@@ -72,7 +73,7 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
                         ui.add_space(4.0);
                         ui.label(RichText::new(value).color(p.status_color(*st)).size(19.0).strong());
                         ui.add_space(2.0);
-                        ui.add(egui::Label::new(RichText::new(crate::services::analysis_service::truncate_chars(hint, 60)).color(p.muted).size(10.5).monospace()).wrap());
+                        ui.add(egui::Label::new(RichText::new(crate::services::analysis_service::truncate_chars(hint, 60)).color(p.muted).size(11.0).monospace()).wrap());
                     });
                 });
             }
@@ -171,6 +172,12 @@ fn capture_column(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, the
     let p = theme.palette;
     let lang = app.lang;
     let ready = app.vm_probe.ready && whpx_available(&app.vm_probe);
+    if app.guest_last_tex.is_none() {
+        if let Some(img) = &app.guest_last_image {
+            app.guest_last_tex = Some(ui.ctx().load_texture("guest-render-last", img.clone(), egui::TextureOptions::LINEAR));
+        }
+    }
+    let last_report = app.guest_last_report.clone();
     card(theme).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         ui.horizontal(|ui| {
@@ -248,6 +255,7 @@ fn capture_column(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, the
                 confirm_label: tr(lang, "runtime.capture.confirm_action").to_owned(),
                 cancel_label: tr(lang, "common.cancel").to_owned(),
                 danger: true,
+                born: std::time::Instant::now(),
                 action: ConfirmAction::LaunchGuestCapture(mode),
             });
         }
@@ -267,6 +275,49 @@ fn capture_column(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, the
             for line in app.guest_job_log.iter().rev().take(6).collect::<Vec<_>>().into_iter().rev() {
                 ui.add(egui::Label::new(RichText::new(crate::services::analysis_service::truncate_chars(line, 170)).monospace().color(p.muted).size(10.5)).wrap());
             }
+        }
+        if let Some(rep) = &last_report {
+            ui.add_space(8.0);
+            hline(ui, theme);
+            ui.add_space(5.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(tr(lang, "runtime.result.title")).color(p.text).size(12.0).strong());
+                let backend = rep.get("backend").and_then(|v| v.as_str()).unwrap_or("?");
+                let coverage = rep.get("coverage").and_then(|v| v.as_str()).unwrap_or("?");
+                let fallback = rep.get("fallbackUsed").and_then(|v| v.as_bool()).unwrap_or(false);
+                let hooks = rep.get("pipelineHooksUsed").and_then(|v| v.as_bool()).unwrap_or(false);
+                let _ = badge(ui, theme, backend, Status::Confirmed);
+                tag(ui, theme, &format!("coverage={}", coverage));
+                tag(ui, theme, &format!("pipelineHooks={}", hooks));
+                tag(ui, theme, &format!("fallback={}", if fallback { tr(lang, "status.detected") } else { tr(lang, "runtime.result.none") }));
+            });
+            if let Some(frame) = rep.pointer("/frames/0") {
+                let w = frame.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+                let h = frame.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+                let bytes = frame.get("bytes").and_then(|v| v.as_u64()).unwrap_or(0);
+                let fmt = frame.get("format").and_then(|v| v.as_str()).unwrap_or("?");
+                let sha = frame.get("imageSha256").and_then(|v| v.as_str()).unwrap_or("");
+                let path = frame.get("artifactPath").and_then(|v| v.as_str()).unwrap_or("");
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    tag(ui, theme, &format!("{} {}×{} · {} B · {}", tr(lang, "runtime.result.frame"), w, h, bytes, fmt.to_uppercase()));
+                    if let Some(tex) = &app.guest_last_tex {
+                        if w > 0 && h > 0 {
+                            let tw = 380.0_f32;
+                            let th = (tw * h as f32 / w as f32).clamp(120.0, 300.0);
+                            ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), Vec2::new(tw, th))));
+                        }
+                    }
+                });
+                if !sha.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(format!("{}: {}", tr(lang, "runtime.result.sha"), sha)).monospace().color(p.muted).size(10.2)).wrap());
+                }
+                if !path.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(crate::services::analysis_service::truncate_chars(path, 150)).monospace().color(p.muted).size(10.2)).wrap());
+                }
+            }
+            ui.add_space(4.0);
+            ui.add(egui::Label::new(RichText::new(tr(lang, "runtime.result.frame_only_note")).color(p.muted).size(10.8)).wrap());
         }
     });
 }

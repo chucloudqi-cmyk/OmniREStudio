@@ -1,0 +1,64 @@
+{
+  "schema": "omni-ui-guest-capture-e2e/v1",
+  "verifiedAt": "2026-12-25",
+  "flow": [
+    {
+      "step": "Runtime Lab",
+      "state": "QEMU/Guest image/WHPX ready; mode selected: 渲染捕获 (Render capture)"
+    },
+    {
+      "step": "Click \"启动隔离 Guest 捕获…\"",
+      "state": "Danger confirmation dialog shown with command preview and isolation policy (network=none, hostMounts=none, loopback-only, per-action snapshot)"
+    },
+    {
+      "step": "Click \"确认启动\"",
+      "state": "Guest capture job launched via background CLI child: OmniREStudio.exe --guest-action render-capture --accel whpx --data-dir <data> --json"
+    },
+    {
+      "step": "During run",
+      "state": "UI showed Running badge, launch log, toast \"Guest capture started: 渲染捕获\", bottom dock Log tab"
+    },
+    {
+      "step": "Completion",
+      "state": "In-app completion log/toast: Guest capture SUCCESS finished: mode=render-capture exit=Some(0) elapsed=67487 ms; status bar updated"
+    }
+  ],
+  "evidence": {
+    "schemaVersion": 2,
+    "backend": "dxgi-duplication",
+    "requestedBackend": "dxgi-duplication",
+    "coverage": "frame-only",
+    "capturedAt": "2026-12-25T10:20:08Z",
+    "fallbackUsed": false,
+    "fallbackReason": null,
+    "pipelineHooksUsed": false,
+    "frames": [
+      {
+        "width": 1024,
+        "height": 768,
+        "format": "png",
+        "bytes": 331093,
+        "imageSha256": "0fc3f27ecd603d39f890c461173bca4d9d01c34c0c842ebe6e8d11a7da71898c",
+        "pixelSource": "IDXGIOutput1::DuplicateOutput + D3D11 staging readback",
+        "artifactLocal": "target/ui-qa/data/guest-actions/render-frame-l1-dxgi.png"
+      }
+    ],
+    "limitations": [
+      "L1 DXGI Desktop Duplication provides composited desktop frame pixels only; no D3D11/D2D DrawCall, Shader, Resource or Swapchain trace was captured.",
+      "L1 uses no graphics API hooks (pipelineHooksUsed=false)."
+    ]
+  },
+  "residualProcesses": {
+    "qemu": 0,
+    "java": 0,
+    "frida": 0
+  },
+  "secondPassUi": "Runtime Lab now loads the latest real render evidence + captured frame into a \"最近捕获结果\" card (backend, coverage, pipelineHooks, fallback, frame dimensions/bytes/SHA-256, pixel provenance note) instead of only tail logs.",
+  "screenshotsLocalOnly": [
+    "target/ui-qa/out/runtime-2-confirm.png",
+    "target/ui-qa/out/runtime-3-running.png",
+    "target/ui-qa/out/runtime-4-progress.png",
+    "target/ui-qa/out/runtime-5-done.png",
+    "target/ui-qa/out/runtime-6-resultcard.png"
+  ]
+}

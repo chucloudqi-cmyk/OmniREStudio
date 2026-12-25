@@ -32,9 +32,10 @@ use crate::i18n::{tr, Lang};
 use crate::layout::{app_shell, bottom_panel, inspector, workspace};
 use crate::pages;
 use crate::services::analysis_service::{self, load_sessions};
-use crate::services::evidence_service::SearchHit;
+use crate::services::evidence_service::{load_advisory_approvals, record_advisory_approval, SearchHit};
+use crate::services::ghidra_service::{self, GhidraExportView};
 use crate::services::runtime_service::{
-    load_guest_sample, maybe_autostart_llama, spawn_guest_job, GuestCaptureMode, GuestJobResult,
+    load_guest_sample, load_latest_guest_capture, maybe_autostart_llama, spawn_guest_job, GuestCaptureMode, GuestJobResult,
 };
 use crate::settings::{mirror_report_to_pref_dir, probe_guest_provisioning, ThemeMode, UiPreferences};
 use crate::themes::{apply_theme, Theme};
@@ -93,6 +94,28 @@ fn plan_viewport() -> UiViewportPlan {
         ((phys_w - win_phys_w) * 0.5 / scale).max(4.0 / scale),
         ((phys_h - win_phys_h) * 0.38 / scale).max(4.0 / scale),
     );
+    // QA / visual-regression viewport override: emulate a logical window at a target DPI scale.
+    // Format: OMNI_STUDIO_QA_VIEWPORT="980x640@2.0" (logical pixels @ egui pixels-per-point).
+    if let Ok(qa) = env::var("OMNI_STUDIO_QA_VIEWPORT") {
+        let qa = qa.trim();
+        let (size_part, ppp_part) = qa.split_once('@').unwrap_or((qa, ""));
+        let mut it = size_part.split(['x', 'X']);
+        if let (Some(w), Some(h)) = (
+            it.next().and_then(|v| v.parse::<f32>().ok()),
+            it.next().and_then(|v| v.parse::<f32>().ok()),
+        ) {
+            let ppp_env = env::var("OMNI_STUDIO_QA_PPP").ok().and_then(|v| v.trim().parse::<f32>().ok());
+            let ppp = ppp_env.or_else(|| ppp_part.trim().parse::<f32>().ok()).unwrap_or(2.0).clamp(0.5, 4.0);
+            let logical_w = w.clamp(320.0, 4096.0);
+            let logical_h = h.clamp(240.0, 4096.0);
+            let phys_w = logical_w * ppp;
+            let phys_h = logical_h * ppp;
+            let inner_logical = Vec2::new(phys_w / scale, phys_h / scale);
+            let outer_logical = Pos2::new(24.0 / scale, 16.0 / scale);
+            let zoom = (ppp / scale).clamp(0.35, 4.0);
+            return UiViewportPlan { inner_logical, outer_logical, zoom };
+        }
+    }
     UiViewportPlan { inner_logical, outer_logical, zoom }
 }
 
@@ -164,6 +187,8 @@ impl StudioApp {
         let initial_theme = prefs.theme;
         let initial_density = prefs.density;
         let initial_panel_height = prefs.layout.bottom_panel_height;
+        let (guest_last_report, guest_last_image, guest_last_mode) = load_latest_guest_capture(&data_dir);
+        let approved_model_evidence: BTreeSet<String> = load_advisory_approvals(&data_dir).into_iter().collect();
         let mut app = Self {
             data_dir, prefs, lang, guest_status, catalog, profile, model, model_status, vm_probe, role_states, history, current,
             page, path_input,
@@ -178,7 +203,11 @@ impl StudioApp {
             command_palette_open: false, command_query: String::new(), command_selected: 0,
             toast: None, confirm: None,
             guest_capture_mode: GuestCaptureMode::RenderCapture, guest_job_rx: None, guest_job_active: false, guest_job_log: Vec::new(),
-            approved_model_evidence: BTreeSet::new(),
+            guest_last_report, guest_last_image, guest_last_tex: None, guest_last_mode,
+            ghidra_job_rx: None, ghidra_job_active: false, ghidra_job_analysis_id: None,
+            ghidra_exports: BTreeMap::new(), ghidra_loaded_for: None, ghidra_tool_result: None,
+            ghidra_error: None, ghidra_last_elapsed_ms: None, ghidra_out_dir: None,
+            approved_model_evidence,
             docs_tab: 0, selected_role: None,
             plugin_paths, pipeline_rx: None, pipeline_active: false, output_log: Vec::new(), llama_child,
             last_probe: Instant::now(), smoke_start: Instant::now(), smoke_ms,
@@ -339,6 +368,7 @@ impl StudioApp {
         match hit.kind {
             SearchHitKind::Entity => {
                 if let Some(id) = &hit.entity_id { self.select_entity(id.clone()); }
+                if let Some(id) = &hit.entity_id { self.behavior_selected_node = Some(format!("entity:{}", id)); }
                 self.page = Page::Workbench;
             }
             SearchHitKind::Claim => {
@@ -346,12 +376,14 @@ impl StudioApp {
                 self.page = Page::Evidence;
                 self.evidence_tab = crate::app::navigation::EvidenceTab::Claims;
                 self.evidence_query.clear();
+                self.behavior_selected_node = Some(format!("claim:{}", hit.index));
             }
             SearchHitKind::Evidence => {
                 self.select_evidence(hit.index);
                 self.page = Page::Evidence;
                 self.evidence_tab = crate::app::navigation::EvidenceTab::Evidence;
                 self.evidence_query.clear();
+                self.behavior_selected_node = Some(format!("evidence:{}", hit.index));
             }
             SearchHitKind::Unknown => {
                 self.select_unknown(hit.index);
@@ -868,11 +900,193 @@ impl StudioApp {
                 self.guest_sample_image = img;
                 self.guest_sample_tex = None;
             }
+            let (latest_report, latest_img, latest_mode) = load_latest_guest_capture(&self.data_dir);
+            if latest_report.is_some() {
+                self.guest_last_report = latest_report;
+                self.guest_last_image = latest_img;
+                self.guest_last_tex = None;
+                self.guest_last_mode = latest_mode.or(Some(res.mode));
+            }
             if res.mode == GuestCaptureMode::FridaApiSequence {
                 let out = self.data_dir.join("guest-frida-evidence");
                 self.append_log(format!("Frida evidence output directory: {} (enriched IR remains as generated artifact, not auto-merged)", out.display()));
             }
         }
+    }
+
+    /// Load an existing Ghidra export for the current case once, when the Decompiler tab is shown.
+    pub fn ensure_ghidra_loaded_for_current(&mut self, ir: &AnalysisIR) {
+        if self.ghidra_loaded_for.as_deref() == Some(ir.analysis_id.as_str()) { return; }
+        self.ghidra_loaded_for = Some(ir.analysis_id.clone());
+        if !self.ghidra_exports.contains_key(&ir.analysis_id) {
+            if let Some(raw) = ghidra_service::load_export(&self.data_dir, &ir.analysis_id) {
+                if let Some(view) = GhidraExportView::from_value(&ir.analysis_id, raw) {
+                    self.ghidra_exports.insert(ir.analysis_id.clone(), view);
+                }
+            }
+        }
+        self.ghidra_error = None;
+        self.ghidra_tool_result = None;
+        self.ghidra_last_elapsed_ms = None;
+    }
+
+    /// Launch a real Ghidra 12.2 headless decompile through the shared CLI adapter. Output is
+    /// written under the session directory and shown only after the tool actually returns it.
+    pub fn start_ghidra_decompile(&mut self) {
+        if self.ghidra_job_active {
+            self.toast("Ghidra decompile is already running", ToastTone::Warning);
+            return;
+        }
+        let Some(ir) = self.current_ir().cloned() else {
+            self.status = "No sample loaded.".into();
+            self.toast(self.status.clone(), ToastTone::Warning);
+            return;
+        };
+        let primary = ir.sample.primary_candidate.clone().filter(|p| Path::new(p).is_file())
+            .or_else(|| { let t = ir.sample.target.clone(); if Path::new(&t).is_file() { Some(t) } else { None } });
+        let Some(primary) = primary else {
+            let msg = "Ghidra decompile requires a readable sample file on disk.".to_string();
+            self.ghidra_error = Some(msg.clone()); self.status = msg.clone(); self.append_log(msg.clone()); self.toast(msg, ToastTone::Danger);
+            return;
+        };
+        let exe = match env::current_exe() {
+            Ok(p) => p,
+            Err(e) => { let msg = format!("Cannot resolve current executable: {}", e); self.ghidra_error = Some(msg.clone()); self.status = msg.clone(); self.append_log(msg.clone()); self.toast(msg, ToastTone::Danger); return; }
+        };
+        let home = ghidra_service::resolve_ghidra_home(&self.prefs.ghidra_home);
+        if let Err(e) = ghidra_service::discover(&self.prefs.ghidra_home) {
+            let msg = format!("Ghidra headless unavailable: {}", e);
+            self.ghidra_error = Some(msg.clone()); self.append_log(msg.clone()); self.status = msg.clone(); self.toast(msg, ToastTone::Danger);
+            return;
+        }
+        match ghidra_service::spawn_decompile(&exe, Path::new(&primary), &self.data_dir, &ir.analysis_id, home.as_deref()) {
+            Ok((rx, out_dir, args)) => {
+                self.ghidra_job_rx = Some(rx);
+                self.ghidra_job_active = true;
+                self.ghidra_job_analysis_id = Some(ir.analysis_id.clone());
+                // Hide any previous export while the fresh tool run is in flight; it is
+                // re-inserted only when poll_ghidra_job receives the real CLI result.
+                self.ghidra_exports.remove(&ir.analysis_id);
+                self.ghidra_loaded_for = Some(ir.analysis_id.clone());
+                self.ghidra_error = None;
+                self.ghidra_tool_result = None;
+                self.ghidra_last_elapsed_ms = None;
+                self.ghidra_out_dir = Some(out_dir.clone());
+                let cmdline = format!("OmniREStudio.exe {}", args.join(" "));
+                self.append_log(format!("Ghidra decompile launched (official headless adapter) → {}", cmdline));
+                self.status = format!("Ghidra decompile running · {}", ir.analysis_id);
+                self.toast("Ghidra decompile started (official headless adapter)", ToastTone::Info);
+                self.prefs.layout.bottom_panel_visible = true;
+                self.bottom_tab = BottomTab::Log;
+                self.save_prefs();
+            }
+            Err(e) => {
+                let msg = format!("Ghidra decompile failed to start: {}", e);
+                self.ghidra_error = Some(msg.clone()); self.append_log(msg.clone()); self.status = msg.clone(); self.toast(msg, ToastTone::Danger);
+            }
+        }
+    }
+
+    pub fn poll_ghidra_job(&mut self) {
+        let mut done = None;
+        if let Some(rx) = &self.ghidra_job_rx {
+            if let Ok(res) = rx.try_recv() { done = Some(res); }
+        }
+        let Some(res) = done else { return; };
+        self.ghidra_job_active = false;
+        self.ghidra_job_rx = None;
+        self.ghidra_job_analysis_id = None;
+        self.ghidra_last_elapsed_ms = Some(res.elapsed_ms);
+        self.ghidra_out_dir = Some(res.output_dir.clone());
+        let tool_result = serde_json::from_str::<serde_json::Value>(res.stdout.trim()).ok().or_else(|| {
+            let a = res.stdout.find('{')?; let b = res.stdout.rfind('}')?;
+            serde_json::from_str::<serde_json::Value>(&res.stdout[a..=b]).ok()
+        });
+        self.ghidra_tool_result = tool_result.clone();
+        let explicit_error = tool_result.as_ref().and_then(|v| v.get("unavailableReason")).and_then(|v| v.as_str());
+        let ok = res.exit_code == Some(0) && explicit_error.is_none();
+        if ok {
+            if let Some(raw) = ghidra_service::load_export(&self.data_dir, &res.analysis_id) {
+                if let Some(view) = GhidraExportView::from_value(&res.analysis_id, raw) {
+                    let summary = format!(
+                        "Ghidra decompile complete: {} functions · {} with pseudocode ({:.2}%) · {} chars · {:.1} s",
+                        view.total_functions, view.decompiled_count, view.coverage_percent(), view.pseudocode_chars, res.elapsed_ms as f64 / 1000.0
+                    );
+                    self.ghidra_exports.insert(res.analysis_id.clone(), view);
+                    self.ghidra_loaded_for = Some(res.analysis_id.clone());
+                    self.ghidra_error = None;
+                    self.status = summary.clone();
+                    self.append_log(summary.clone());
+                    self.toast(summary, ToastTone::Success);
+                    return;
+                }
+            }
+            let msg = format!("Ghidra exited 0 but produced no valid export under {}", res.output_dir.display());
+            self.ghidra_error = Some(msg.clone()); self.append_log(msg.clone()); self.status = msg.clone(); self.toast(msg, ToastTone::Danger);
+        } else {
+            let reason = explicit_error.map(|s| s.to_string()).or_else(|| {
+                let err = res.stderr.trim();
+                if !err.is_empty() { Some(crate::services::analysis_service::truncate_chars(err, 600)) }
+                else { Some(format!("exit code {:?}", res.exit_code)) }
+            }).unwrap_or_else(|| "unknown error".into());
+            let msg = format!("Ghidra decompile failed: {}", reason);
+            self.ghidra_error = Some(msg.clone()); self.append_log(msg.clone()); self.status = msg.clone(); self.toast(msg, ToastTone::Danger);
+        }
+    }
+
+    // ---- Shared cross-view focus navigation (Workbench <-> Evidence Center <-> Behavior Graph) ----
+
+    pub fn open_workbench_for_focus(&mut self, ir: &AnalysisIR) {
+        use crate::services::evidence_service as es;
+        if let Some(ci) = self.selected_claim {
+            if let Some(ei) = es::evidence_indices_for_claim(ir, ci).first().copied() {
+                if let Some(eid) = es::first_entity_for_evidence(ir, ei) {
+                    self.selected_entity = Some(eid);
+                    self.selected_claim = None; self.selected_evidence = None; self.selected_unknown = None;
+                }
+            }
+            self.wb_tab = WbTab::Evidence;
+        } else if let Some(ei) = self.selected_evidence {
+            if let Some(eid) = es::first_entity_for_evidence(ir, ei) {
+                self.selected_entity = Some(eid);
+                self.selected_claim = None; self.selected_evidence = None; self.selected_unknown = None;
+            }
+            self.wb_tab = WbTab::Evidence;
+        } else if self.selected_unknown.is_some() {
+            self.wb_tab = WbTab::Evidence;
+        }
+        self.page = Page::Workbench;
+    }
+
+    pub fn open_evidence_for_focus(&mut self, ir: &AnalysisIR) {
+        use crate::services::evidence_service as es;
+        use crate::app::navigation::EvidenceTab;
+        self.evidence_query.clear();
+        if let Some(eid) = self.selected_entity.clone() {
+            if let Some(ei) = es::evidence_for_entity(ir, &eid) {
+                self.selected_evidence = Some(ei);
+                self.selected_entity = None; self.selected_claim = None; self.selected_unknown = None;
+                self.evidence_tab = EvidenceTab::Evidence;
+            }
+        } else if self.selected_claim.is_some() {
+            self.evidence_tab = EvidenceTab::Claims;
+        } else if self.selected_evidence.is_some() {
+            self.evidence_tab = EvidenceTab::Evidence;
+        } else if self.selected_unknown.is_some() {
+            self.evidence_tab = EvidenceTab::Unknowns;
+        }
+        self.page = Page::Evidence;
+    }
+
+    pub fn open_behavior_for_focus(&mut self) {
+        if let Some(id) = &self.selected_entity {
+            self.behavior_selected_node = Some(format!("entity:{}", id));
+        } else if let Some(i) = self.selected_claim {
+            self.behavior_selected_node = Some(format!("claim:{}", i));
+        } else if let Some(i) = self.selected_evidence {
+            self.behavior_selected_node = Some(format!("evidence:{}", i));
+        }
+        self.page = Page::Behavior;
     }
 
     pub fn execute_confirm_action(&mut self, action: ConfirmAction, ctx: &egui::Context) {
@@ -882,7 +1096,12 @@ impl StudioApp {
             }
             ConfirmAction::ApproveModelEvidence(id) => {
                 self.approved_model_evidence.insert(id.clone());
-                let msg = format!("Advisory approval recorded for {} · trust domain remains ModelInferred (not Verified)", id);
+                let aid = self.current_ir().map(|ir| ir.analysis_id.clone()).unwrap_or_default();
+                let audit = match record_advisory_approval(&self.data_dir, &aid, &id) {
+                    Ok(path) => format!(" · sign-off logged to {}", path.display()),
+                    Err(e) => format!(" · audit log error: {}", e),
+                };
+                let msg = format!("Advisory approval recorded for {} · trust domain remains ModelInferred (not Verified){}", id, audit);
                 self.append_log(msg.clone());
                 self.status = msg.clone();
                 self.toast(msg, ToastTone::Success);
@@ -928,7 +1147,8 @@ impl eframe::App for StudioApp {
         self.poll_repair();
         self.poll_chat();
         self.poll_guest_job();
-        if self.repair_active || self.chat_active || self.pipeline_active || self.guest_job_active {
+        self.poll_ghidra_job();
+        if self.repair_active || self.chat_active || self.pipeline_active || self.guest_job_active || self.ghidra_job_active {
             ctx.request_repaint_after(Duration::from_millis(150));
         }
         if self.last_probe.elapsed() >= Duration::from_secs(2) { self.refresh_runtime(); }
@@ -963,6 +1183,7 @@ impl eframe::App for StudioApp {
 
         let current = self.current_ir().cloned();
         let screen_w = ctx.screen_rect().width();
+        let screen_h = ctx.screen_rect().height();
         self.viewport_width = screen_w;
 
         app_shell::draw_top_bar(self, ctx, current.as_ref(), &theme);
@@ -973,16 +1194,19 @@ impl eframe::App for StudioApp {
             .show(ctx, |ui| app_shell::draw_status_bar(self, ui, &theme));
 
         if self.prefs.layout.bottom_panel_visible {
+            // Short viewports start with the dock at its 96 px compact height so pages keep
+            // enough vertical workspace; the desktop preference itself is left untouched.
+            let effective_bottom_h = if screen_h < 720.0 { self.prefs.layout.bottom_panel_height.min(crate::design_system::tokens::BOTTOM_PANEL_MIN_HEIGHT) } else { self.prefs.layout.bottom_panel_height };
             let resp = egui::TopBottomPanel::bottom("bottom_dock")
                 .resizable(true)
-                .default_height(self.prefs.layout.bottom_panel_height.clamp(crate::design_system::tokens::BOTTOM_PANEL_MIN_HEIGHT, crate::design_system::tokens::BOTTOM_PANEL_MAX_HEIGHT))
+                .default_height(effective_bottom_h.clamp(crate::design_system::tokens::BOTTOM_PANEL_MIN_HEIGHT, crate::design_system::tokens::BOTTOM_PANEL_MAX_HEIGHT))
                 .min_height(crate::design_system::tokens::BOTTOM_PANEL_MIN_HEIGHT)
                 .max_height(crate::design_system::tokens::BOTTOM_PANEL_MAX_HEIGHT)
                 .frame(Frame::none().fill(theme.palette.surface).inner_margin(Margin::symmetric(12.0, 4.0)))
                 .show(ctx, |ui| bottom_panel::draw(self, ui, current.as_ref(), &theme));
             let h = resp.response.rect.height();
             self.last_panel_height = h;
-            if (h - self.prefs.layout.bottom_panel_height).abs() > 1.0 && ctx.input(|i| i.pointer.any_released()) {
+            if (h - effective_bottom_h).abs() > 1.0 && ctx.input(|i| i.pointer.any_released()) {
                 self.prefs.layout.bottom_panel_height = h.clamp(crate::design_system::tokens::BOTTOM_PANEL_MIN_HEIGHT, crate::design_system::tokens::BOTTOM_PANEL_MAX_HEIGHT);
                 self.save_prefs();
             }

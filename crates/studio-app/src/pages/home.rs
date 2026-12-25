@@ -70,9 +70,9 @@ pub fn show(app: &mut StudioApp, ui: &mut Ui, ir: Option<&AnalysisIR>, theme: &T
             (tr(lang, "home.kpi.unknowns").to_owned(), unknowns.to_string(), if conflicts > 0 { format!("{} · {} {}", tr(lang, "status.contradicted"), conflicts, tr(lang, "home.kpi.conflicts_suffix")) } else { tr(lang, "home.kpi.unknowns_hint").to_owned() }, if unknowns > 0 { Some(Status::Pending) } else { Some(Status::Confirmed) }),
             (tr(lang, "home.kpi.runtime").to_owned(), if guest_ready { tr(lang, "status.ready").to_owned() } else { tr(lang, "home.kpi.fail_closed").to_owned() }, tr(lang, "home.kpi.runtime_hint").to_owned(), Some(if guest_ready { Status::Confirmed } else { Status::Pending })),
         ];
-        let gap = 10.0;
+        let gap = 8.0;
         let n = cards.len() as f32;
-        let card_w = ((ui.available_width() - gap * (n - 1.0)) / n).max(150.0);
+        let card_w = ((ui.available_width() - gap * (n - 1.0) - 2.0) / n).floor().max(142.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(gap, gap);
             for (label, value, hint, st) in &cards {
