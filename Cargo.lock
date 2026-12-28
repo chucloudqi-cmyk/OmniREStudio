@@ -2393,7 +2393,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "windows",
- "windows-sys 0.52.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -2603,7 +2603,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 name = "uia-test-app"
 version = "3.1.0"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
